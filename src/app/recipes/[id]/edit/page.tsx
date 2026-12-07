@@ -1,0 +1,233 @@
+"use client";
+
+import { useEffect, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import Link from "next/link";
+import { AuthGate } from "@/components/AuthGate";
+import { supabase } from "@/lib/supabase/client";
+import {
+  RecipeIngredientsEditor,
+  useIngredientOptions,
+} from "@/components/RecipeIngredientsEditor";
+import type { RecipeIngredientDraft } from "@/lib/supabase/types";
+
+function EditRecipeForm() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+  const { ingredients, units } = useIngredientOptions();
+
+  const [loading, setLoading] = useState(true);
+  const [name, setName] = useState("");
+  const [servings, setServings] = useState(2);
+  const [prepTimeMinutes, setPrepTimeMinutes] = useState(0);
+  const [cookTimeMinutes, setCookTimeMinutes] = useState(0);
+  const [stepsText, setStepsText] = useState("");
+  const [ingredientRows, setIngredientRows] = useState<RecipeIngredientDraft[]>([]);
+  const [saving, setSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    async function load() {
+      const [{ data: recipe }, { data: recipeIngredients }] = await Promise.all([
+        supabase.from("recipes").select("*").eq("id", id).single(),
+        supabase
+          .from("recipe_ingredients")
+          .select("*")
+          .eq("recipe_id", id)
+          .order("position", { ascending: true }),
+      ]);
+
+      if (recipe) {
+        setName(recipe.name);
+        setServings(recipe.servings);
+        setPrepTimeMinutes(recipe.prep_time_minutes);
+        setCookTimeMinutes(recipe.cook_time_minutes);
+        setStepsText(recipe.steps.join("\n"));
+      }
+
+      setIngredientRows(
+        (recipeIngredients ?? []).map((row) => ({
+          ingredient_id: row.ingredient_id,
+          raw_name: row.raw_name ?? "",
+          quantity: row.quantity,
+          unit_id: row.unit_id,
+        }))
+      );
+
+      setLoading(false);
+    }
+    load();
+  }, [id]);
+
+  async function handleSubmit(e: React.FormEvent) {
+    e.preventDefault();
+    setSaving(true);
+    setError(null);
+
+    const steps = stepsText
+      .split("\n")
+      .map((line) => line.trim())
+      .filter((line) => line.length > 0);
+
+    const { error: updateError } = await supabase
+      .from("recipes")
+      .update({
+        name,
+        servings,
+        prep_time_minutes: prepTimeMinutes,
+        cook_time_minutes: cookTimeMinutes,
+        steps,
+      })
+      .eq("id", id);
+
+    if (updateError) {
+      setSaving(false);
+      setError(updateError.message);
+      return;
+    }
+
+    const { error: deleteError } = await supabase
+      .from("recipe_ingredients")
+      .delete()
+      .eq("recipe_id", id);
+
+    if (deleteError) {
+      setSaving(false);
+      setError(deleteError.message);
+      return;
+    }
+
+    const validRows = ingredientRows.filter(
+      (row) => row.ingredient_id || row.raw_name.trim().length > 0
+    );
+
+    if (validRows.length > 0) {
+      const { error: insertError } = await supabase
+        .from("recipe_ingredients")
+        .insert(
+          validRows.map((row, index) => ({
+            recipe_id: id,
+            ingredient_id: row.ingredient_id,
+            raw_name: row.ingredient_id ? null : row.raw_name.trim(),
+            quantity: row.quantity,
+            unit_id: row.unit_id,
+            position: index,
+          }))
+        );
+
+      if (insertError) {
+        setSaving(false);
+        setError(insertError.message);
+        return;
+      }
+    }
+
+    router.push(`/recipes/${id}`);
+  }
+
+  if (loading) {
+    return (
+      <main className="mx-auto max-w-xl px-6 py-10">
+        <p className="text-sm text-neutral-500">Chargement...</p>
+      </main>
+    );
+  }
+
+  return (
+    <main className="mx-auto max-w-xl px-6 py-10">
+      <Link href={`/recipes/${id}`} className="text-sm text-neutral-500 underline">
+        ← Retour à la recette
+      </Link>
+
+      <h1 className="mt-4 mb-6 text-2xl font-bold">Modifier la recette</h1>
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Nom</span>
+          <input
+            required
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="rounded-lg border border-neutral-300 px-3 py-2"
+          />
+        </label>
+
+        <div className="flex gap-4">
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-sm font-medium">Portions</span>
+            <input
+              type="number"
+              min={1}
+              value={servings}
+              onChange={(e) => setServings(Number(e.target.value))}
+              className="rounded-lg border border-neutral-300 px-3 py-2"
+            />
+          </label>
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-sm font-medium">Prépa (min)</span>
+            <input
+              type="number"
+              min={0}
+              value={prepTimeMinutes}
+              onChange={(e) => setPrepTimeMinutes(Number(e.target.value))}
+              className="rounded-lg border border-neutral-300 px-3 py-2"
+            />
+          </label>
+          <label className="flex flex-1 flex-col gap-1">
+            <span className="text-sm font-medium">Cuisson (min)</span>
+            <input
+              type="number"
+              min={0}
+              value={cookTimeMinutes}
+              onChange={(e) => setCookTimeMinutes(Number(e.target.value))}
+              className="rounded-lg border border-neutral-300 px-3 py-2"
+            />
+          </label>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Ingrédients</span>
+            <Link href="/ingredients" className="text-xs text-green-700 underline">
+              Gérer la bibliothèque
+            </Link>
+          </div>
+          <RecipeIngredientsEditor
+            rows={ingredientRows}
+            onChange={setIngredientRows}
+            ingredients={ingredients}
+            units={units}
+            servings={servings}
+          />
+        </div>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Étapes (une par ligne)</span>
+          <textarea
+            rows={6}
+            value={stepsText}
+            onChange={(e) => setStepsText(e.target.value)}
+            className="rounded-lg border border-neutral-300 px-3 py-2"
+          />
+        </label>
+
+        {error && <p className="text-sm text-red-600">{error}</p>}
+
+        <button
+          type="submit"
+          disabled={saving}
+          className="rounded-lg bg-green-700 px-3 py-2 font-medium text-white disabled:opacity-50"
+        >
+          {saving ? "Enregistrement..." : "Enregistrer"}
+        </button>
+      </form>
+    </main>
+  );
+}
+
+export default function EditRecipePage() {
+  return (
+    <AuthGate>
+      <EditRecipeForm />
+    </AuthGate>
+  );
+}

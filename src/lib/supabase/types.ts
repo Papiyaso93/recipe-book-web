@@ -1,0 +1,53 @@
+export interface Recipe {
+  id: string;
+  name: string;
+  photo_url: string | null;
+  photo_focus_x: number;
+  photo_focus_y: number;
+  photo_zoom_scale: number;
+  servings: number;
+  prep_time_minutes: number;
+  cook_time_minutes: number;
+  steps: string[];
+  source_url: string | null;
+  is_favorite: boolean;
+  created_at: string;
+  favorited_at: string | null;
+}
+
+export interface Unit {
+  id: string;
+  name: string;
+  short_label: string;
+  conversion_to_grams: number | null;
+}
+
+export interface Ingredient {
+  id: string;
+  name: string;
+  group_id: string | null;
+  calories_per_100g: number;
+  proteins_per_100g: number;
+  carbs_per_100g: number;
+  fat_per_100g: number;
+  grams_per_unit: number | null;
+  grams_per_teaspoon: number | null;
+  grams_per_tablespoon: number | null;
+}
+
+export interface RecipeIngredient {
+  id: string;
+  recipe_id: string;
+  ingredient_id: string | null;
+  raw_name: string | null;
+  quantity: number;
+  unit_id: string | null;
+  position: number;
+}
+
+export interface RecipeIngredientDraft {
+  ingredient_id: string | null;
+  raw_name: string;
+  quantity: number;
+  unit_id: string | null;
+}
