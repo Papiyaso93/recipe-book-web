@@ -10,12 +10,14 @@ import {
   useIngredientOptions,
 } from "@/components/RecipeIngredientsEditor";
 import { TagPicker, useTags } from "@/components/TagPicker";
+import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
 import type { RecipeIngredientDraft } from "@/lib/supabase/types";
 
 function NewRecipeForm() {
   const router = useRouter();
   const { ingredients, units } = useIngredientOptions();
   const tags = useTags();
+  const materials = useMaterials();
   const [name, setName] = useState("");
   const [servings, setServings] = useState(2);
   const [prepTimeMinutes, setPrepTimeMinutes] = useState(0);
@@ -23,6 +25,7 @@ function NewRecipeForm() {
   const [stepsText, setStepsText] = useState("");
   const [ingredientRows, setIngredientRows] = useState<RecipeIngredientDraft[]>([]);
   const [tagIds, setTagIds] = useState<string[]>([]);
+  const [materialIds, setMaterialIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -87,6 +90,18 @@ function NewRecipeForm() {
       if (tagsError) {
         setSaving(false);
         setError(tagsError.message);
+        return;
+      }
+    }
+
+    if (materialIds.length > 0) {
+      const { error: materialsError } = await supabase
+        .from("recipe_materials")
+        .insert(materialIds.map((materialId) => ({ recipe_id: data.id, material_id: materialId })));
+
+      if (materialsError) {
+        setSaving(false);
+        setError(materialsError.message);
         return;
       }
     }
@@ -165,6 +180,20 @@ function NewRecipeForm() {
             </Link>
           </div>
           <TagPicker tags={tags} selectedIds={tagIds} onChange={setTagIds} />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Matériel</span>
+            <Link href="/materials" className="text-xs text-green-700 underline">
+              Gérer le matériel
+            </Link>
+          </div>
+          <MaterialPicker
+            materials={materials}
+            selectedIds={materialIds}
+            onChange={setMaterialIds}
+          />
         </div>
 
         <label className="flex flex-col gap-1">

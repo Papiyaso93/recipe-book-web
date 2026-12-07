@@ -57,6 +57,11 @@ export interface Tag {
   name: string;
 }
 
+export interface Material {
+  id: string;
+  name: string;
+}
+
 export interface Note {
   id: string;
   recipe_id: string;

@@ -7,6 +7,7 @@ import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
 import type {
   Ingredient,
+  Material,
   Note,
   Recipe,
   RecipeIngredient,
@@ -29,6 +30,7 @@ function RecipeDetail() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [recipeTags, setRecipeTags] = useState<Tag[]>([]);
+  const [recipeMaterials, setRecipeMaterials] = useState<Material[]>([]);
   const [notes, setNotes] = useState<Note[]>([]);
   const [newNote, setNewNote] = useState("");
   const [loading, setLoading] = useState(true);
@@ -52,6 +54,7 @@ function RecipeDetail() {
         { data: unitsData },
         { data: tagLinks },
         { data: notesData },
+        { data: materialLinks },
       ] = await Promise.all([
         supabase.from("recipes").select("*").eq("id", id).single(),
         supabase
@@ -67,6 +70,7 @@ function RecipeDetail() {
           .select("*")
           .eq("recipe_id", id)
           .order("created_at", { ascending: false }),
+        supabase.from("recipe_materials").select("materials(id, name)").eq("recipe_id", id),
       ]);
 
       setRecipe(recipeData);
@@ -77,6 +81,11 @@ function RecipeDetail() {
         (tagLinks ?? []).flatMap((link) => (link.tags ? [link.tags as unknown as Tag] : []))
       );
       setNotes(notesData ?? []);
+      setRecipeMaterials(
+        (materialLinks ?? []).flatMap((link) =>
+          link.materials ? [link.materials as unknown as Material] : []
+        )
+      );
       setLoading(false);
     }
     load();
@@ -201,6 +210,22 @@ function RecipeDetail() {
               {tag.name}
             </span>
           ))}
+        </div>
+      )}
+
+      {recipeMaterials.length > 0 && (
+        <div className="mt-6">
+          <h2 className="mb-2 font-semibold">Matériel</h2>
+          <ul className="flex flex-wrap gap-2">
+            {recipeMaterials.map((material) => (
+              <li
+                key={material.id}
+                className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-600"
+              >
+                {material.name}
+              </li>
+            ))}
+          </ul>
         </div>
       )}
 

@@ -10,6 +10,7 @@ import {
   useIngredientOptions,
 } from "@/components/RecipeIngredientsEditor";
 import { TagPicker, useTags } from "@/components/TagPicker";
+import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
 import type { RecipeIngredientDraft } from "@/lib/supabase/types";
 
 function EditRecipeForm() {
@@ -17,6 +18,7 @@ function EditRecipeForm() {
   const router = useRouter();
   const { ingredients, units } = useIngredientOptions();
   const tags = useTags();
+  const materials = useMaterials();
 
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
@@ -26,12 +28,13 @@ function EditRecipeForm() {
   const [stepsText, setStepsText] = useState("");
   const [ingredientRows, setIngredientRows] = useState<RecipeIngredientDraft[]>([]);
   const [tagIds, setTagIds] = useState<string[]>([]);
+  const [materialIds, setMaterialIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
-      const [{ data: recipe }, { data: recipeIngredients }, { data: recipeTags }] =
+      const [{ data: recipe }, { data: recipeIngredients }, { data: recipeTags }, { data: recipeMaterials }] =
         await Promise.all([
           supabase.from("recipes").select("*").eq("id", id).single(),
           supabase
@@ -40,6 +43,7 @@ function EditRecipeForm() {
             .eq("recipe_id", id)
             .order("position", { ascending: true }),
           supabase.from("recipe_tags").select("tag_id").eq("recipe_id", id),
+          supabase.from("recipe_materials").select("material_id").eq("recipe_id", id),
         ]);
 
       if (recipe) {
@@ -60,6 +64,7 @@ function EditRecipeForm() {
       );
 
       setTagIds((recipeTags ?? []).map((row) => row.tag_id));
+      setMaterialIds((recipeMaterials ?? []).map((row) => row.material_id));
 
       setLoading(false);
     }
@@ -152,6 +157,29 @@ function EditRecipeForm() {
       }
     }
 
+    const { error: deleteMaterialsError } = await supabase
+      .from("recipe_materials")
+      .delete()
+      .eq("recipe_id", id);
+
+    if (deleteMaterialsError) {
+      setSaving(false);
+      setError(deleteMaterialsError.message);
+      return;
+    }
+
+    if (materialIds.length > 0) {
+      const { error: materialsError } = await supabase
+        .from("recipe_materials")
+        .insert(materialIds.map((materialId) => ({ recipe_id: id, material_id: materialId })));
+
+      if (materialsError) {
+        setSaving(false);
+        setError(materialsError.message);
+        return;
+      }
+    }
+
     router.push(`/recipes/${id}`);
   }
 
@@ -238,6 +266,20 @@ function EditRecipeForm() {
             </Link>
           </div>
           <TagPicker tags={tags} selectedIds={tagIds} onChange={setTagIds} />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Matériel</span>
+            <Link href="/materials" className="text-xs text-green-700 underline">
+              Gérer le matériel
+            </Link>
+          </div>
+          <MaterialPicker
+            materials={materials}
+            selectedIds={materialIds}
+            onChange={setMaterialIds}
+          />
         </div>
 
         <label className="flex flex-col gap-1">
