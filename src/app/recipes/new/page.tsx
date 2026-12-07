@@ -12,7 +12,9 @@ import {
 import { TagPicker, useTags } from "@/components/TagPicker";
 import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
 import { PhotoPicker } from "@/components/PhotoPicker";
+import { ImportFromPhoto } from "@/components/ImportFromPhoto";
 import { emptyPhotoDraft, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
+import type { ExtractedRecipeDraft } from "@/lib/recipeImport";
 import type { RecipeIngredientDraft } from "@/lib/supabase/types";
 
 function NewRecipeForm() {
@@ -31,6 +33,45 @@ function NewRecipeForm() {
   const [materialIds, setMaterialIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [unmatchedMaterials, setUnmatchedMaterials] = useState<string[]>([]);
+
+  function handleImported(draft: ExtractedRecipeDraft, files: File[]) {
+    if (files[0]) {
+      setPhoto({ file: files[0], previewUrl: URL.createObjectURL(files[0]), removed: false, focusX: 0.5, focusY: 0.5, zoomScale: 1 });
+    }
+    setName(draft.name);
+    if (draft.servings != null) setServings(draft.servings);
+    if (draft.prepTimeMinutes != null) setPrepTimeMinutes(draft.prepTimeMinutes);
+    if (draft.cookTimeMinutes != null) setCookTimeMinutes(draft.cookTimeMinutes);
+    setStepsText(draft.steps.join("\n"));
+
+    setIngredientRows(
+      draft.ingredients.map((line) => {
+        const matched = line.matchedName
+          ? ingredients.find((i) => i.name.toLowerCase() === line.matchedName!.toLowerCase())
+          : undefined;
+        const matchedUnit = line.unit
+          ? units.find((u) => u.short_label.toLowerCase() === line.unit!.toLowerCase())
+          : undefined;
+        return {
+          ingredient_id: matched?.id ?? null,
+          raw_name: matched ? "" : line.name,
+          quantity: line.quantity ?? 0,
+          unit_id: matchedUnit?.id ?? null,
+        };
+      })
+    );
+
+    const matchedMaterialIds: string[] = [];
+    const unmatched: string[] = [];
+    for (const name of draft.materials) {
+      const matched = materials.find((m) => m.name.toLowerCase() === name.toLowerCase());
+      if (matched) matchedMaterialIds.push(matched.id);
+      else unmatched.push(name);
+    }
+    setMaterialIds(matchedMaterialIds);
+    setUnmatchedMaterials(unmatched);
+  }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -125,6 +166,14 @@ function NewRecipeForm() {
   return (
     <main className="mx-auto max-w-xl px-6 py-10">
       <h1 className="mb-6 text-2xl font-bold">Nouvelle recette</h1>
+
+      <div className="mb-6">
+        <ImportFromPhoto
+          knownIngredientNames={ingredients.map((i) => i.name)}
+          onImported={handleImported}
+        />
+      </div>
+
       <form onSubmit={handleSubmit} className="flex flex-col gap-4">
         <label className="flex flex-col gap-1">
           <span className="text-sm font-medium">Nom</span>
@@ -212,6 +261,12 @@ function NewRecipeForm() {
             selectedIds={materialIds}
             onChange={setMaterialIds}
           />
+          {unmatchedMaterials.length > 0 && (
+            <p className="text-xs text-amber-600">
+              Matériel détecté non reconnu : {unmatchedMaterials.join(", ")}. Ajoute-le via
+              &quot;Gérer le matériel&quot; si besoin.
+            </p>
+          )}
         </div>
 
         <label className="flex flex-col gap-1">

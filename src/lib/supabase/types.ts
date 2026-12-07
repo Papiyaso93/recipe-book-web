@@ -30,6 +30,7 @@ export interface Ingredient {
   proteins_per_100g: number;
   carbs_per_100g: number;
   fat_per_100g: number;
+  fiber_per_100g: number;
   grams_per_unit: number | null;
   grams_per_teaspoon: number | null;
   grams_per_tablespoon: number | null;
@@ -57,12 +58,14 @@ export type TagCategory = "typeDePlat" | "regime" | "autre";
 export interface Tag {
   id: string;
   name: string;
+  emoji: string | null;
   category: TagCategory;
 }
 
 export interface Material {
   id: string;
   name: string;
+  type: string | null;
 }
 
 export interface Note {
