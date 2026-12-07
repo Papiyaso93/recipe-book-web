@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import type { Tag } from "@/lib/supabase/types";
+import type { Tag, TagCategory } from "@/lib/supabase/types";
 
 export function useTags() {
   const [tags, setTags] = useState<Tag[]>([]);
@@ -17,6 +17,44 @@ export function useTags() {
 
   return tags;
 }
+
+function ChipGroup({
+  tags,
+  selectedIds,
+  onToggle,
+}: {
+  tags: Tag[];
+  selectedIds: string[];
+  onToggle: (id: string) => void;
+}) {
+  return (
+    <div className="flex flex-wrap gap-2">
+      {tags.map((tag) => {
+        const selected = selectedIds.includes(tag.id);
+        return (
+          <button
+            type="button"
+            key={tag.id}
+            onClick={() => onToggle(tag.id)}
+            className={`rounded-full border px-3 py-1 text-sm ${
+              selected
+                ? "border-green-700 bg-green-700 text-white"
+                : "border-neutral-300 text-neutral-700"
+            }`}
+          >
+            {tag.name}
+          </button>
+        );
+      })}
+    </div>
+  );
+}
+
+const CATEGORY_LABELS: Record<TagCategory, string> = {
+  typeDePlat: "Type de plat",
+  regime: "Régime",
+  autre: "Autre",
+};
 
 export function TagPicker({
   tags,
@@ -39,23 +77,18 @@ export function TagPicker({
     return <p className="text-sm text-neutral-500">Aucun tag disponible pour l&apos;instant.</p>;
   }
 
+  const categories: TagCategory[] = ["typeDePlat", "regime", "autre"];
+
   return (
-    <div className="flex flex-wrap gap-2">
-      {tags.map((tag) => {
-        const selected = selectedIds.includes(tag.id);
+    <div className="flex flex-col gap-3">
+      {categories.map((category) => {
+        const tagsInCategory = tags.filter((t) => t.category === category);
+        if (tagsInCategory.length === 0) return null;
         return (
-          <button
-            type="button"
-            key={tag.id}
-            onClick={() => toggle(tag.id)}
-            className={`rounded-full border px-3 py-1 text-sm ${
-              selected
-                ? "border-green-700 bg-green-700 text-white"
-                : "border-neutral-300 text-neutral-700"
-            }`}
-          >
-            {tag.name}
-          </button>
+          <div key={category}>
+            <p className="mb-1 text-xs text-neutral-500">{CATEGORY_LABELS[category]}</p>
+            <ChipGroup tags={tagsInCategory} selectedIds={selectedIds} onToggle={toggle} />
+          </div>
         );
       })}
     </div>

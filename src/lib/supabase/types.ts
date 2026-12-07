@@ -52,9 +52,12 @@ export interface RecipeIngredientDraft {
   unit_id: string | null;
 }
 
+export type TagCategory = "typeDePlat" | "regime" | "autre";
+
 export interface Tag {
   id: string;
   name: string;
+  category: TagCategory;
 }
 
 export interface Material {

@@ -4,12 +4,19 @@ import { useEffect, useState } from "react";
 import Link from "next/link";
 import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
-import type { Tag } from "@/lib/supabase/types";
+import type { Tag, TagCategory } from "@/lib/supabase/types";
+
+const CATEGORY_LABELS: Record<TagCategory, string> = {
+  typeDePlat: "Type de plat",
+  regime: "Régime",
+  autre: "Autre",
+};
 
 function TagsLibrary() {
   const [tags, setTags] = useState<Tag[]>([]);
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
+  const [category, setCategory] = useState<TagCategory>("autre");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -28,7 +35,7 @@ function TagsLibrary() {
     setSaving(true);
     setError(null);
 
-    const { error } = await supabase.from("tags").insert({ name });
+    const { error } = await supabase.from("tags").insert({ name, category });
 
     setSaving(false);
 
@@ -63,6 +70,17 @@ function TagsLibrary() {
           onChange={(e) => setName(e.target.value)}
           className="flex-1 rounded-lg border border-neutral-300 px-3 py-2"
         />
+        <select
+          value={category}
+          onChange={(e) => setCategory(e.target.value as TagCategory)}
+          className="rounded-lg border border-neutral-300 px-3 py-2"
+        >
+          {(Object.keys(CATEGORY_LABELS) as TagCategory[]).map((key) => (
+            <option key={key} value={key}>
+              {CATEGORY_LABELS[key]}
+            </option>
+          ))}
+        </select>
         <button
           type="submit"
           disabled={saving}
@@ -79,23 +97,34 @@ function TagsLibrary() {
       ) : tags.length === 0 ? (
         <p className="text-sm text-neutral-500">Aucun tag pour l&apos;instant.</p>
       ) : (
-        <ul className="flex flex-wrap gap-2">
-          {tags.map((tag) => (
-            <li
-              key={tag.id}
-              className="flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1 text-sm"
-            >
-              {tag.name}
-              <button
-                onClick={() => handleDelete(tag.id)}
-                className="text-red-600"
-                aria-label={`Supprimer ${tag.name}`}
-              >
-                ×
-              </button>
-            </li>
-          ))}
-        </ul>
+        (["typeDePlat", "regime", "autre"] as TagCategory[]).map((cat) => {
+          const tagsInCategory = tags.filter((t) => t.category === cat);
+          if (tagsInCategory.length === 0) return null;
+          return (
+            <div key={cat} className="mb-6">
+              <h2 className="mb-2 text-sm font-medium text-neutral-500">
+                {CATEGORY_LABELS[cat]}
+              </h2>
+              <ul className="flex flex-wrap gap-2">
+                {tagsInCategory.map((tag) => (
+                  <li
+                    key={tag.id}
+                    className="flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1 text-sm"
+                  >
+                    {tag.name}
+                    <button
+                      onClick={() => handleDelete(tag.id)}
+                      className="text-red-600"
+                      aria-label={`Supprimer ${tag.name}`}
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            </div>
+          );
+        })
       )}
     </main>
   );

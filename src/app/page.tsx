@@ -5,49 +5,163 @@ import Link from "next/link";
 import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
 import { useTags } from "@/components/TagPicker";
-import type { Recipe } from "@/lib/supabase/types";
+import {
+  RecipeFilterPanel,
+  emptyCharacteristicFilters,
+  type CharacteristicFilters,
+} from "@/components/RecipeFilterPanel";
+import { computeCharacteristics } from "@/lib/characteristics";
+import type { Ingredient, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
+
+type SortOrder = "recentFirst" | "oldestFirst" | "alphabetical";
+
+const SORT_LABELS: Record<SortOrder, string> = {
+  recentFirst: "Plus récent",
+  oldestFirst: "Plus ancien",
+  alphabetical: "Alphabétique",
+};
+
+const SORT_STORAGE_KEY = "recipesSortOrder";
 
 function RecipesList() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [recipeTagIdsById, setRecipeTagIdsById] = useState<Record<string, string[]>>({});
+  const [recipeIngredientsById, setRecipeIngredientsById] = useState<
+    Record<string, RecipeIngredient[]>
+  >({});
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
-  const [selectedTagId, setSelectedTagId] = useState<string | null>(null);
+  const [showFilters, setShowFilters] = useState(false);
+  const [sortOrder, setSortOrder] = useState<SortOrder>("recentFirst");
+  const [typeDePlatIds, setTypeDePlatIds] = useState<Set<string>>(new Set());
+  const [regimeIds, setRegimeIds] = useState<Set<string>>(new Set());
+  const [characteristics, setCharacteristics] = useState<CharacteristicFilters>(
+    emptyCharacteristicFilters
+  );
   const tags = useTags();
 
   useEffect(() => {
+    const stored = localStorage.getItem(SORT_STORAGE_KEY) as SortOrder | null;
+    if (stored) setSortOrder(stored);
+  }, []);
+
+  function updateSortOrder(order: SortOrder) {
+    setSortOrder(order);
+    localStorage.setItem(SORT_STORAGE_KEY, order);
+  }
+
+  useEffect(() => {
     async function load() {
-      const [{ data: recipesData }, { data: tagLinks }] = await Promise.all([
-        supabase.from("recipes").select("*").order("created_at", { ascending: false }),
+      const [
+        { data: recipesData },
+        { data: tagLinks },
+        { data: ingredientLinks },
+        { data: ingredientsData },
+        { data: unitsData },
+      ] = await Promise.all([
+        supabase.from("recipes").select("*"),
         supabase.from("recipe_tags").select("recipe_id, tag_id"),
+        supabase.from("recipe_ingredients").select("*"),
+        supabase.from("ingredients").select("*"),
+        supabase.from("units").select("*"),
       ]);
 
       setRecipes(recipesData ?? []);
+      setIngredients(ingredientsData ?? []);
+      setUnits(unitsData ?? []);
 
-      const map: Record<string, string[]> = {};
+      const tagMap: Record<string, string[]> = {};
       for (const link of tagLinks ?? []) {
-        if (!map[link.recipe_id]) map[link.recipe_id] = [];
-        map[link.recipe_id].push(link.tag_id);
+        if (!tagMap[link.recipe_id]) tagMap[link.recipe_id] = [];
+        tagMap[link.recipe_id].push(link.tag_id);
       }
-      setRecipeTagIdsById(map);
+      setRecipeTagIdsById(tagMap);
+
+      const ingredientMap: Record<string, RecipeIngredient[]> = {};
+      for (const row of ingredientLinks ?? []) {
+        if (!ingredientMap[row.recipe_id]) ingredientMap[row.recipe_id] = [];
+        ingredientMap[row.recipe_id].push(row);
+      }
+      setRecipeIngredientsById(ingredientMap);
+
       setLoading(false);
     }
     load();
   }, []);
 
+  const ingredientById = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
+  const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+
+  const hasActiveFilters =
+    typeDePlatIds.size > 0 ||
+    regimeIds.size > 0 ||
+    Object.values(characteristics).some(Boolean);
+
+  const sortedRecipes = useMemo(() => {
+    const copy = [...recipes];
+    switch (sortOrder) {
+      case "recentFirst":
+        return copy.sort((a, b) => b.created_at.localeCompare(a.created_at));
+      case "oldestFirst":
+        return copy.sort((a, b) => a.created_at.localeCompare(b.created_at));
+      case "alphabetical":
+        return copy.sort((a, b) => a.name.localeCompare(b.name));
+    }
+  }, [recipes, sortOrder]);
+
   const filteredRecipes = useMemo(() => {
-    return recipes.filter((recipe) => {
+    return sortedRecipes.filter((recipe) => {
       if (favoritesOnly && !recipe.is_favorite) return false;
-      if (selectedTagId && !(recipeTagIdsById[recipe.id] ?? []).includes(selectedTagId)) {
-        return false;
-      }
       if (search.trim() && !recipe.name.toLowerCase().includes(search.trim().toLowerCase())) {
         return false;
       }
+
+      const recipeTagIds = recipeTagIdsById[recipe.id] ?? [];
+      if (typeDePlatIds.size > 0 && ![...typeDePlatIds].some((id) => recipeTagIds.includes(id))) {
+        return false;
+      }
+      if (regimeIds.size > 0 && ![...regimeIds].some((id) => recipeTagIds.includes(id))) {
+        return false;
+      }
+
+      if (Object.values(characteristics).some(Boolean)) {
+        const recipeIngredients = recipeIngredientsById[recipe.id] ?? [];
+        const computed = computeCharacteristics(
+          recipe,
+          recipeIngredients,
+          ingredientById,
+          unitById
+        );
+        if (characteristics.sansCuisson && !computed.isSansCuisson) return false;
+        if (characteristics.rapide && !computed.isRapide) return false;
+        if (characteristics.peuDIngredients && !computed.hasPeuDIngredients) return false;
+        if (characteristics.hyperproteine && !computed.isHyperproteine) return false;
+      }
+
       return true;
     });
-  }, [recipes, favoritesOnly, selectedTagId, search, recipeTagIdsById]);
+  }, [
+    sortedRecipes,
+    favoritesOnly,
+    search,
+    typeDePlatIds,
+    regimeIds,
+    characteristics,
+    recipeTagIdsById,
+    recipeIngredientsById,
+    ingredientById,
+    unitById,
+  ]);
+
+  function toggleInSet(set: Set<string>, id: string, setter: (s: Set<string>) => void) {
+    const next = new Set(set);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setter(next);
+  }
 
   return (
     <main className="mx-auto max-w-2xl px-6 py-10">
@@ -88,6 +202,7 @@ function RecipesList() {
           placeholder="Rechercher une recette..."
           className="rounded-lg border border-neutral-300 px-3 py-2"
         />
+
         <div className="flex flex-wrap items-center gap-2">
           <button
             onClick={() => setFavoritesOnly((v) => !v)}
@@ -99,20 +214,49 @@ function RecipesList() {
           >
             ★ Favoris
           </button>
-          {tags.map((tag) => (
-            <button
-              key={tag.id}
-              onClick={() => setSelectedTagId(selectedTagId === tag.id ? null : tag.id)}
-              className={`rounded-full border px-3 py-1 text-sm ${
-                selectedTagId === tag.id
-                  ? "border-green-700 bg-green-700 text-white"
-                  : "border-neutral-300 text-neutral-700"
-              }`}
-            >
-              {tag.name}
-            </button>
-          ))}
+
+          <button
+            onClick={() => setShowFilters((v) => !v)}
+            className={`rounded-full border px-3 py-1 text-sm ${
+              hasActiveFilters
+                ? "border-green-700 bg-green-700 text-white"
+                : "border-neutral-300 text-neutral-700"
+            }`}
+          >
+            Filtres{hasActiveFilters ? ` (${typeDePlatIds.size + regimeIds.size + Object.values(characteristics).filter(Boolean).length})` : ""}
+          </button>
+
+          <select
+            value={sortOrder}
+            onChange={(e) => updateSortOrder(e.target.value as SortOrder)}
+            className="rounded-full border border-neutral-300 px-3 py-1 text-sm"
+          >
+            {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
+              <option key={key} value={key}>
+                {SORT_LABELS[key]}
+              </option>
+            ))}
+          </select>
         </div>
+
+        {showFilters && (
+          <RecipeFilterPanel
+            tags={tags}
+            typeDePlatIds={typeDePlatIds}
+            onToggleTypeDePlat={(id) => toggleInSet(typeDePlatIds, id, setTypeDePlatIds)}
+            regimeIds={regimeIds}
+            onToggleRegime={(id) => toggleInSet(regimeIds, id, setRegimeIds)}
+            characteristics={characteristics}
+            onToggleCharacteristic={(key) =>
+              setCharacteristics((prev) => ({ ...prev, [key]: !prev[key] }))
+            }
+            onReset={() => {
+              setTypeDePlatIds(new Set());
+              setRegimeIds(new Set());
+              setCharacteristics(emptyCharacteristicFilters);
+            }}
+          />
+        )}
       </div>
 
       {loading ? (
