@@ -33,15 +33,16 @@ interface ImageInput {
 }
 
 export async function POST(req: NextRequest) {
-  const apiKey = process.env.ANTHROPIC_API_KEY;
+  const { images, knownIngredientNames, apiKey: clientApiKey } = (await req.json()) as {
+    images: ImageInput[];
+    knownIngredientNames: string[];
+    apiKey?: string;
+  };
+
+  const apiKey = clientApiKey?.trim() || process.env.ANTHROPIC_API_KEY;
   if (!apiKey) {
     return NextResponse.json({ error: "no_api_key" }, { status: 500 });
   }
-
-  const { images, knownIngredientNames } = (await req.json()) as {
-    images: ImageInput[];
-    knownIngredientNames: string[];
-  };
 
   if (!Array.isArray(images) || images.length === 0) {
     return NextResponse.json({ error: "no_images" }, { status: 400 });

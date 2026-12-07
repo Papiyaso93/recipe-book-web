@@ -1,3 +1,5 @@
+import { getSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
+
 export interface ExtractedIngredient {
   name: string;
   matchedName: string | null;
@@ -25,7 +27,7 @@ export type ImportErrorCode =
   | "network_error";
 
 export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
-  no_api_key: "La clé API Anthropic n'est pas configurée côté serveur.",
+  no_api_key: "Aucune clé API Anthropic configurée — ajoute-la dans Réglages.",
   no_images: "Choisis au moins une photo.",
   invalid_key: "La clé API Anthropic est invalide ou a expiré.",
   insufficient_credits: "Le compte Anthropic associé n'a plus de crédit.",
@@ -57,10 +59,12 @@ export async function importRecipeFromPhotos(
       }))
     );
 
+    const apiKey = await getSetting(ANTHROPIC_API_KEY_SETTING);
+
     const res = await fetch("/api/import-recipe", {
       method: "POST",
       headers: { "content-type": "application/json" },
-      body: JSON.stringify({ images, knownIngredientNames }),
+      body: JSON.stringify({ images, knownIngredientNames, apiKey }),
     });
 
     const data = await res.json();

@@ -181,6 +181,9 @@ function RecipesList() {
           <Link href="/materials" className="text-sm text-neutral-500 underline">
             Matériel
           </Link>
+          <Link href="/settings" className="text-sm text-neutral-500 underline">
+            Réglages
+          </Link>
           <Link
             href="/recipes/new"
             className="rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white"
