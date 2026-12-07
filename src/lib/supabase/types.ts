@@ -51,3 +51,25 @@ export interface RecipeIngredientDraft {
   quantity: number;
   unit_id: string | null;
 }
+
+export interface Tag {
+  id: string;
+  name: string;
+}
+
+export interface Note {
+  id: string;
+  recipe_id: string;
+  body: string;
+  created_at: string;
+}
+
+export interface ShoppingListItem {
+  id: string;
+  ingredient_id: string | null;
+  raw_name: string | null;
+  quantity: number | null;
+  unit_id: string | null;
+  is_checked: boolean;
+  created_at: string;
+}

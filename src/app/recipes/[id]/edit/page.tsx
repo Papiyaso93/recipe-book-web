@@ -9,12 +9,14 @@ import {
   RecipeIngredientsEditor,
   useIngredientOptions,
 } from "@/components/RecipeIngredientsEditor";
+import { TagPicker, useTags } from "@/components/TagPicker";
 import type { RecipeIngredientDraft } from "@/lib/supabase/types";
 
 function EditRecipeForm() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const { ingredients, units } = useIngredientOptions();
+  const tags = useTags();
 
   const [loading, setLoading] = useState(true);
   const [name, setName] = useState("");
@@ -23,19 +25,22 @@ function EditRecipeForm() {
   const [cookTimeMinutes, setCookTimeMinutes] = useState(0);
   const [stepsText, setStepsText] = useState("");
   const [ingredientRows, setIngredientRows] = useState<RecipeIngredientDraft[]>([]);
+  const [tagIds, setTagIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
     async function load() {
-      const [{ data: recipe }, { data: recipeIngredients }] = await Promise.all([
-        supabase.from("recipes").select("*").eq("id", id).single(),
-        supabase
-          .from("recipe_ingredients")
-          .select("*")
-          .eq("recipe_id", id)
-          .order("position", { ascending: true }),
-      ]);
+      const [{ data: recipe }, { data: recipeIngredients }, { data: recipeTags }] =
+        await Promise.all([
+          supabase.from("recipes").select("*").eq("id", id).single(),
+          supabase
+            .from("recipe_ingredients")
+            .select("*")
+            .eq("recipe_id", id)
+            .order("position", { ascending: true }),
+          supabase.from("recipe_tags").select("tag_id").eq("recipe_id", id),
+        ]);
 
       if (recipe) {
         setName(recipe.name);
@@ -53,6 +58,8 @@ function EditRecipeForm() {
           unit_id: row.unit_id,
         }))
       );
+
+      setTagIds((recipeTags ?? []).map((row) => row.tag_id));
 
       setLoading(false);
     }
@@ -118,6 +125,29 @@ function EditRecipeForm() {
       if (insertError) {
         setSaving(false);
         setError(insertError.message);
+        return;
+      }
+    }
+
+    const { error: deleteTagsError } = await supabase
+      .from("recipe_tags")
+      .delete()
+      .eq("recipe_id", id);
+
+    if (deleteTagsError) {
+      setSaving(false);
+      setError(deleteTagsError.message);
+      return;
+    }
+
+    if (tagIds.length > 0) {
+      const { error: tagsError } = await supabase
+        .from("recipe_tags")
+        .insert(tagIds.map((tagId) => ({ recipe_id: id, tag_id: tagId })));
+
+      if (tagsError) {
+        setSaving(false);
+        setError(tagsError.message);
         return;
       }
     }
@@ -198,6 +228,16 @@ function EditRecipeForm() {
             units={units}
             servings={servings}
           />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Tags</span>
+            <Link href="/tags" className="text-xs text-green-700 underline">
+              Gérer les tags
+            </Link>
+          </div>
+          <TagPicker tags={tags} selectedIds={tagIds} onChange={setTagIds} />
         </div>
 
         <label className="flex flex-col gap-1">

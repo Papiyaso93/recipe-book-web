@@ -5,7 +5,14 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
-import type { Ingredient, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
+import type {
+  Ingredient,
+  Note,
+  Recipe,
+  RecipeIngredient,
+  Tag,
+  Unit,
+} from "@/lib/supabase/types";
 import {
   gramsFor,
   macrosForGrams,
@@ -21,26 +28,55 @@ function RecipeDetail() {
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
+  const [recipeTags, setRecipeTags] = useState<Tag[]>([]);
+  const [notes, setNotes] = useState<Note[]>([]);
+  const [newNote, setNewNote] = useState("");
   const [loading, setLoading] = useState(true);
+  const [addedToList, setAddedToList] = useState(false);
+
+  async function loadNotes() {
+    const { data } = await supabase
+      .from("notes")
+      .select("*")
+      .eq("recipe_id", id)
+      .order("created_at", { ascending: false });
+    setNotes(data ?? []);
+  }
 
   useEffect(() => {
     async function load() {
-      const [{ data: recipeData }, { data: riData }, { data: ingredientsData }, { data: unitsData }] =
-        await Promise.all([
-          supabase.from("recipes").select("*").eq("id", id).single(),
-          supabase
-            .from("recipe_ingredients")
-            .select("*")
-            .eq("recipe_id", id)
-            .order("position", { ascending: true }),
-          supabase.from("ingredients").select("*"),
-          supabase.from("units").select("*"),
-        ]);
+      const [
+        { data: recipeData },
+        { data: riData },
+        { data: ingredientsData },
+        { data: unitsData },
+        { data: tagLinks },
+        { data: notesData },
+      ] = await Promise.all([
+        supabase.from("recipes").select("*").eq("id", id).single(),
+        supabase
+          .from("recipe_ingredients")
+          .select("*")
+          .eq("recipe_id", id)
+          .order("position", { ascending: true }),
+        supabase.from("ingredients").select("*"),
+        supabase.from("units").select("*"),
+        supabase.from("recipe_tags").select("tags(id, name)").eq("recipe_id", id),
+        supabase
+          .from("notes")
+          .select("*")
+          .eq("recipe_id", id)
+          .order("created_at", { ascending: false }),
+      ]);
 
       setRecipe(recipeData);
       setRecipeIngredients(riData ?? []);
       setIngredients(ingredientsData ?? []);
       setUnits(unitsData ?? []);
+      setRecipeTags(
+        (tagLinks ?? []).flatMap((link) => (link.tags ? [link.tags as unknown as Tag] : []))
+      );
+      setNotes(notesData ?? []);
       setLoading(false);
     }
     load();
@@ -50,6 +86,44 @@ function RecipeDetail() {
     if (!confirm("Supprimer cette recette ?")) return;
     await supabase.from("recipes").delete().eq("id", id);
     router.push("/");
+  }
+
+  async function toggleFavorite() {
+    if (!recipe) return;
+    const nextFavorite = !recipe.is_favorite;
+    await supabase
+      .from("recipes")
+      .update({
+        is_favorite: nextFavorite,
+        favorited_at: nextFavorite ? new Date().toISOString() : null,
+      })
+      .eq("id", id);
+    setRecipe({ ...recipe, is_favorite: nextFavorite });
+  }
+
+  async function handleAddNote(e: React.FormEvent) {
+    e.preventDefault();
+    if (!newNote.trim()) return;
+    await supabase.from("notes").insert({ recipe_id: id, body: newNote.trim() });
+    setNewNote("");
+    loadNotes();
+  }
+
+  async function handleDeleteNote(noteId: string) {
+    await supabase.from("notes").delete().eq("id", noteId);
+    loadNotes();
+  }
+
+  async function handleAddToShoppingList() {
+    const rowsToAdd = recipeIngredients.map((row) => ({
+      ingredient_id: row.ingredient_id,
+      raw_name: row.raw_name,
+      quantity: row.quantity,
+      unit_id: row.unit_id,
+    }));
+    if (rowsToAdd.length === 0) return;
+    await supabase.from("shopping_list_items").insert(rowsToAdd);
+    setAddedToList(true);
   }
 
   if (loading) {
@@ -91,7 +165,16 @@ function RecipeDetail() {
       </Link>
 
       <div className="mt-4 flex items-start justify-between">
-        <h1 className="text-2xl font-bold">{recipe.name}</h1>
+        <div className="flex items-center gap-2">
+          <h1 className="text-2xl font-bold">{recipe.name}</h1>
+          <button
+            onClick={toggleFavorite}
+            aria-label="Basculer favori"
+            className="text-xl"
+          >
+            {recipe.is_favorite ? "★" : "☆"}
+          </button>
+        </div>
         <div className="flex items-center gap-3">
           <Link href={`/recipes/${id}/edit`} className="text-sm text-green-700 underline">
             Modifier
@@ -108,9 +191,31 @@ function RecipeDetail() {
         cuisson
       </p>
 
+      {recipeTags.length > 0 && (
+        <div className="mt-3 flex flex-wrap gap-2">
+          {recipeTags.map((tag) => (
+            <span
+              key={tag.id}
+              className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-600"
+            >
+              {tag.name}
+            </span>
+          ))}
+        </div>
+      )}
+
       {recipeIngredients.length > 0 && (
         <div className="mt-6">
-          <h2 className="mb-2 font-semibold">Ingrédients</h2>
+          <div className="mb-2 flex items-center justify-between">
+            <h2 className="font-semibold">Ingrédients</h2>
+            <button
+              onClick={handleAddToShoppingList}
+              disabled={addedToList}
+              className="text-sm text-green-700 underline disabled:text-neutral-400"
+            >
+              {addedToList ? "Ajouté ✓" : "Ajouter à la liste de courses"}
+            </button>
+          </div>
           <ul className="flex flex-col gap-1">
             {recipeIngredients.map((row) => {
               const ingredient = row.ingredient_id
@@ -153,6 +258,45 @@ function RecipeDetail() {
           </ol>
         </div>
       )}
+
+      <div className="mt-6">
+        <h2 className="mb-2 font-semibold">Notes</h2>
+        <form onSubmit={handleAddNote} className="mb-3 flex gap-2">
+          <input
+            value={newNote}
+            onChange={(e) => setNewNote(e.target.value)}
+            placeholder="Ajouter une note..."
+            className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm"
+          />
+          <button
+            type="submit"
+            className="rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white"
+          >
+            Ajouter
+          </button>
+        </form>
+        {notes.length === 0 ? (
+          <p className="text-sm text-neutral-500">Aucune note.</p>
+        ) : (
+          <ul className="flex flex-col gap-2">
+            {notes.map((note) => (
+              <li
+                key={note.id}
+                className="flex items-start justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-sm"
+              >
+                <span>{note.body}</span>
+                <button
+                  onClick={() => handleDeleteNote(note.id)}
+                  className="text-red-600"
+                  aria-label="Supprimer la note"
+                >
+                  ×
+                </button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </div>
     </main>
   );
 }

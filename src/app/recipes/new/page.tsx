@@ -9,17 +9,20 @@ import {
   RecipeIngredientsEditor,
   useIngredientOptions,
 } from "@/components/RecipeIngredientsEditor";
+import { TagPicker, useTags } from "@/components/TagPicker";
 import type { RecipeIngredientDraft } from "@/lib/supabase/types";
 
 function NewRecipeForm() {
   const router = useRouter();
   const { ingredients, units } = useIngredientOptions();
+  const tags = useTags();
   const [name, setName] = useState("");
   const [servings, setServings] = useState(2);
   const [prepTimeMinutes, setPrepTimeMinutes] = useState(0);
   const [cookTimeMinutes, setCookTimeMinutes] = useState(0);
   const [stepsText, setStepsText] = useState("");
   const [ingredientRows, setIngredientRows] = useState<RecipeIngredientDraft[]>([]);
+  const [tagIds, setTagIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -72,6 +75,18 @@ function NewRecipeForm() {
       if (ingredientsError) {
         setSaving(false);
         setError(ingredientsError.message);
+        return;
+      }
+    }
+
+    if (tagIds.length > 0) {
+      const { error: tagsError } = await supabase
+        .from("recipe_tags")
+        .insert(tagIds.map((tagId) => ({ recipe_id: data.id, tag_id: tagId })));
+
+      if (tagsError) {
+        setSaving(false);
+        setError(tagsError.message);
         return;
       }
     }
@@ -140,6 +155,16 @@ function NewRecipeForm() {
             units={units}
             servings={servings}
           />
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <div className="flex items-center justify-between">
+            <span className="text-sm font-medium">Tags</span>
+            <Link href="/tags" className="text-xs text-green-700 underline">
+              Gérer les tags
+            </Link>
+          </div>
+          <TagPicker tags={tags} selectedIds={tagIds} onChange={setTagIds} />
         </div>
 
         <label className="flex flex-col gap-1">
