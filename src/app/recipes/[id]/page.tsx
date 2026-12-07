@@ -211,6 +211,13 @@ function RecipeDetail() {
         cuisson
       </p>
 
+      <Link
+        href={`/recipes/${id}/cook`}
+        className="mt-4 block w-full rounded-xl bg-green-700 py-3 text-center text-sm font-semibold text-white"
+      >
+        👨‍🍳 Mode cuisine
+      </Link>
+
       {recipeTags.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">
           {recipeTags.map((tag) => (

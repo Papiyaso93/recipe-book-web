@@ -1,0 +1,358 @@
+"use client";
+
+import { useEffect, useMemo, useState } from "react";
+import { useParams, useRouter } from "next/navigation";
+import { AuthGate } from "@/components/AuthGate";
+import { supabase } from "@/lib/supabase/client";
+import type { Ingredient, Material, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
+
+interface ChecklistRow {
+  id: string;
+  label: string;
+}
+
+type Phase = { kind: "beginning" } | { kind: "step"; index: number } | { kind: "finished" };
+
+function CookingMode() {
+  const { id } = useParams<{ id: string }>();
+  const router = useRouter();
+
+  const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
+  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [units, setUnits] = useState<Unit[]>([]);
+  const [materials, setMaterials] = useState<Material[]>([]);
+  const [loading, setLoading] = useState(true);
+
+  const [phase, setPhase] = useState<Phase>({ kind: "beginning" });
+  const [showingChecklist, setShowingChecklist] = useState(false);
+  const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(new Set());
+  const [checkedMaterials, setCheckedMaterials] = useState<Set<string>>(new Set());
+  const [isIngredientsCollapsed, setIsIngredientsCollapsed] = useState(false);
+  const [isMaterialsCollapsed, setIsMaterialsCollapsed] = useState(false);
+
+  useEffect(() => {
+    async function load() {
+      const [{ data: recipeData }, { data: riData }, { data: ingredientsData }, { data: unitsData }, { data: materialLinks }] =
+        await Promise.all([
+          supabase.from("recipes").select("*").eq("id", id).single(),
+          supabase.from("recipe_ingredients").select("*").eq("recipe_id", id).order("position", { ascending: true }),
+          supabase.from("ingredients").select("*"),
+          supabase.from("units").select("*"),
+          supabase.from("recipe_materials").select("materials(id, name)").eq("recipe_id", id),
+        ]);
+      setRecipe(recipeData);
+      setRecipeIngredients(riData ?? []);
+      setIngredients(ingredientsData ?? []);
+      setUnits(unitsData ?? []);
+      setMaterials(
+        (materialLinks ?? []).flatMap((link) => (link.materials ? [link.materials as unknown as Material] : []))
+      );
+      setLoading(false);
+    }
+    load();
+  }, [id]);
+
+  useEffect(() => {
+    document.body.style.overflow = "hidden";
+    return () => {
+      document.body.style.overflow = "";
+    };
+  }, []);
+
+  const ingredientById = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
+  const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
+
+  const ingredientRows: ChecklistRow[] = useMemo(() => {
+    return [...recipeIngredients]
+      .sort((a, b) => {
+        const nameA = a.ingredient_id ? ingredientById.get(a.ingredient_id)?.name ?? "" : a.raw_name ?? "";
+        const nameB = b.ingredient_id ? ingredientById.get(b.ingredient_id)?.name ?? "" : b.raw_name ?? "";
+        return nameA.localeCompare(nameB);
+      })
+      .map((row) => {
+        const ingredient = row.ingredient_id ? ingredientById.get(row.ingredient_id) : undefined;
+        const unit = row.unit_id ? unitById.get(row.unit_id) : undefined;
+        const quantity = Math.round(row.quantity);
+        return {
+          id: row.id,
+          label: `${ingredient?.name ?? row.raw_name ?? "Ingrédient supprimé"} — ${quantity} ${unit?.short_label ?? ""}`.trim(),
+        };
+      });
+  }, [recipeIngredients, ingredientById, unitById]);
+
+  const materialRows: ChecklistRow[] = useMemo(
+    () => [...materials].sort((a, b) => a.name.localeCompare(b.name)).map((m) => ({ id: m.id, label: m.name })),
+    [materials]
+  );
+
+  const hasIngredients = ingredientRows.length > 0;
+  const hasMaterials = materialRows.length > 0;
+  const hasPrep = hasIngredients || hasMaterials;
+  const steps = recipe?.steps ?? [];
+  const totalTimeMinutes = recipe ? recipe.prep_time_minutes + recipe.cook_time_minutes : 0;
+  const totalSegments = Math.max(steps.length, 1);
+
+  const currentSegmentIndex =
+    phase.kind === "beginning" ? 0 : phase.kind === "step" ? phase.index : totalSegments - 1;
+
+  const totalCheckedCount = checkedIngredients.size + checkedMaterials.size;
+  const totalRowCount = ingredientRows.length + materialRows.length;
+
+  function checkCompletion(nextIngredients: Set<string>, nextMaterials: Set<string>) {
+    if (nextIngredients.size + nextMaterials.size !== totalRowCount) return;
+    setTimeout(() => setPhase({ kind: "step", index: 0 }), 250);
+  }
+
+  function toggleRow(
+    rowId: string,
+    checked: Set<string>,
+    setChecked: (s: Set<string>) => void,
+    otherChecked: Set<string>
+  ) {
+    const next = new Set(checked);
+    if (next.has(rowId)) {
+      next.delete(rowId);
+      setChecked(next);
+    } else {
+      next.add(rowId);
+      setChecked(next);
+      checkCompletion(checked === checkedIngredients ? next : otherChecked, checked === checkedIngredients ? otherChecked : next);
+    }
+  }
+
+  function goToPreviousStep(index: number) {
+    if (index > 0) {
+      setPhase({ kind: "step", index: index - 1 });
+    } else {
+      setShowingChecklist(true);
+      setPhase({ kind: "beginning" });
+    }
+  }
+
+  if (loading || !recipe) {
+    return (
+      <main className="flex min-h-screen items-center justify-center bg-[#F7F8F3]">
+        <p className="text-sm text-neutral-500">Chargement...</p>
+      </main>
+    );
+  }
+
+  const CloseButton = (
+    <button
+      onClick={() => router.push(`/recipes/${id}`)}
+      aria-label="Fermer le mode cuisine"
+      className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 shadow-sm"
+    >
+      ✕
+    </button>
+  );
+
+  return (
+    <main className="flex min-h-screen flex-col bg-[#F7F8F3]">
+      {phase.kind === "step" && (
+        <>
+          <div className="flex items-center justify-between px-4 pb-2.5 pt-4">
+            {CloseButton}
+            <p className="text-sm font-semibold text-neutral-500">
+              Étape {phase.index + 1} sur {totalSegments}
+            </p>
+            <div className="h-8 w-8" />
+          </div>
+          <div className="flex gap-1.5 px-4 pb-5">
+            {Array.from({ length: totalSegments }).map((_, index) => (
+              <div
+                key={index}
+                className={`h-1 flex-1 rounded-full ${index <= currentSegmentIndex ? "bg-green-700" : "bg-neutral-200"}`}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {phase.kind === "beginning" && (
+        <div className="flex flex-1 flex-col">
+          <div className="flex justify-start px-4 pb-5 pt-4">{CloseButton}</div>
+
+          {!showingChecklist ? (
+            <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-8 text-center">
+              <p className="text-5xl">👨‍🍳</p>
+              <h1 className="text-3xl font-bold text-neutral-900">À vos fourneaux !</h1>
+              <p className="text-base text-neutral-500">
+                {totalTimeMinutes > 0 ? `${totalTimeMinutes} minutes top chrono. Prêt ?` : "Prêt ?"}
+              </p>
+            </div>
+          ) : (
+            <div className="flex flex-1 flex-col overflow-hidden">
+              <h2 className="px-4 pb-5 text-2xl font-bold text-neutral-900">Tu as tout sous la main ?</h2>
+              <div className="flex-1 overflow-y-auto px-4">
+                <div className="flex flex-col gap-5 pb-4">
+                  {hasIngredients && (
+                    <ChecklistSection
+                      title="Ingrédients"
+                      rows={ingredientRows}
+                      checked={checkedIngredients}
+                      isCollapsed={isIngredientsCollapsed}
+                      onToggleCollapsed={() => setIsIngredientsCollapsed((v) => !v)}
+                      onToggleRow={(rowId) => toggleRow(rowId, checkedIngredients, setCheckedIngredients, checkedMaterials)}
+                      onCheckAll={() => {
+                        const all = new Set(ingredientRows.map((r) => r.id));
+                        setCheckedIngredients(all);
+                        checkCompletion(all, checkedMaterials);
+                      }}
+                    />
+                  )}
+                  {hasMaterials && (
+                    <ChecklistSection
+                      title="Matériel"
+                      rows={materialRows}
+                      checked={checkedMaterials}
+                      isCollapsed={isMaterialsCollapsed}
+                      onToggleCollapsed={() => setIsMaterialsCollapsed((v) => !v)}
+                      onToggleRow={(rowId) => toggleRow(rowId, checkedMaterials, setCheckedMaterials, checkedIngredients)}
+                      onCheckAll={() => {
+                        const all = new Set(materialRows.map((r) => r.id));
+                        setCheckedMaterials(all);
+                        checkCompletion(checkedIngredients, all);
+                      }}
+                    />
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+
+          <div className="p-4">
+            <button
+              onClick={() => {
+                if (showingChecklist) setPhase({ kind: "step", index: 0 });
+                else if (hasPrep) setShowingChecklist(true);
+                else setPhase({ kind: "step", index: 0 });
+              }}
+              className="w-full rounded-xl bg-green-700 py-4 text-base font-semibold text-white"
+            >
+              {showingChecklist ? "Commencer à cuisiner" : "C'est parti"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {phase.kind === "step" && (
+        <div className="flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-7 text-center">
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-green-700/10">
+              <span className="text-xl font-bold text-green-700">{phase.index + 1}</span>
+            </div>
+            {steps[phase.index] && (
+              <p className="text-2xl font-semibold leading-snug text-neutral-900">{steps[phase.index]}</p>
+            )}
+          </div>
+
+          <div className="flex gap-2.5 p-4">
+            <button
+              onClick={() => goToPreviousStep(phase.index)}
+              className="flex-1 rounded-xl border border-neutral-200 bg-white py-4 text-base font-semibold text-neutral-900"
+            >
+              ← Précédent
+            </button>
+            <button
+              onClick={() => {
+                if (phase.index + 1 < steps.length) setPhase({ kind: "step", index: phase.index + 1 });
+                else setPhase({ kind: "finished" });
+              }}
+              className="flex-1 rounded-xl bg-green-700 py-4 text-base font-semibold text-white"
+            >
+              {phase.index + 1 < steps.length ? "Suivant →" : "Terminer"}
+            </button>
+          </div>
+        </div>
+      )}
+
+      {phase.kind === "finished" && (
+        <div className="flex flex-1 flex-col">
+          <div className="flex flex-1 flex-col items-center justify-center gap-3.5">
+            <p className="text-5xl">🍽️</p>
+            <h1 className="text-3xl font-bold text-neutral-900">Bon appétit !</h1>
+          </div>
+          <div className="p-4">
+            <button
+              onClick={() => router.push(`/recipes/${id}`)}
+              className="w-full rounded-xl bg-green-700 py-4 text-base font-semibold text-white"
+            >
+              Fermer
+            </button>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}
+
+function ChecklistSection({
+  title,
+  rows,
+  checked,
+  isCollapsed,
+  onToggleCollapsed,
+  onToggleRow,
+  onCheckAll,
+}: {
+  title: string;
+  rows: ChecklistRow[];
+  checked: Set<string>;
+  isCollapsed: boolean;
+  onToggleCollapsed: () => void;
+  onToggleRow: (rowId: string) => void;
+  onCheckAll: () => void;
+}) {
+  return (
+    <div className="flex flex-col gap-1">
+      <div className="flex items-center gap-2">
+        <button onClick={onToggleCollapsed} className="flex items-center gap-1.5">
+          <span className={`text-[10px] text-neutral-500 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}>▼</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{title}</span>
+          <span className="text-xs font-semibold text-green-700">
+            · {checked.size} sur {rows.length}
+          </span>
+        </button>
+        <div className="flex-1" />
+        {!isCollapsed && (
+          <button onClick={onCheckAll} className="text-sm font-semibold text-green-700">
+            Tout cocher
+          </button>
+        )}
+      </div>
+      {!isCollapsed && (
+        <div className="flex flex-col">
+          {rows.map((row) => {
+            const isChecked = checked.has(row.id);
+            return (
+              <button
+                key={row.id}
+                onClick={() => onToggleRow(row.id)}
+                className="flex items-center gap-3 border-b border-neutral-200 py-3 text-left last:border-b-0"
+              >
+                <span
+                  className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border ${
+                    isChecked ? "border-green-700 bg-green-700" : "border-neutral-300"
+                  }`}
+                >
+                  {isChecked && <span className="text-xs font-bold text-white">✓</span>}
+                </span>
+                <span className="text-base text-neutral-900">{row.label}</span>
+              </button>
+            );
+          })}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function CookingModePage() {
+  return (
+    <AuthGate>
+      <CookingMode />
+    </AuthGate>
+  );
+}
