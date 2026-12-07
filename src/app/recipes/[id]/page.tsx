@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthGate } from "@/components/AuthGate";
 import { FocusedImage } from "@/components/FocusedImage";
+import { ShareRecipeButton } from "@/components/ShareRecipeButton";
 import { supabase } from "@/lib/supabase/client";
 import type {
   Ingredient,
@@ -217,6 +218,24 @@ function RecipeDetail() {
       >
         👨‍🍳 Mode cuisine
       </Link>
+
+      <div className="mt-2">
+        <ShareRecipeButton
+          recipe={recipe}
+          tags={recipeTags}
+          materials={recipeMaterials}
+          ingredientLines={recipeIngredients.map((row) => {
+            const ingredient = row.ingredient_id ? ingredientById.get(row.ingredient_id) : undefined;
+            const unit = row.unit_id ? unitById.get(row.unit_id) : undefined;
+            return {
+              name: ingredient?.name ?? row.raw_name ?? "Ingrédient supprimé",
+              quantity: row.quantity,
+              unitLabel: unit?.short_label ?? "",
+            };
+          })}
+          totalsPerServing={knownMacros.length > 0 ? perServing : null}
+        />
+      </div>
 
       {recipeTags.length > 0 && (
         <div className="mt-3 flex flex-wrap gap-2">

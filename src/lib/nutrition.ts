@@ -16,23 +16,22 @@ export function gramsFor(
 ): number | null {
   if (!unit) return null;
 
-  if (unit.short_label === "pièce") {
-    return ingredient?.grams_per_unit != null
-      ? quantity * ingredient.grams_per_unit
-      : null;
+  // Poids spécifique à l'ingrédient en priorité pour les cuillères (une càs de miel et une
+  // càs de farine ne pèsent pas pareil) — retombe sur l'approximation générique de l'unité
+  // si rien n'est renseigné pour cet ingrédient précis. Reprend l'ordre de RecipeIngredient+Nutrition.swift.
+  if (unit.name === "Cuillère à café" && ingredient?.grams_per_teaspoon != null) {
+    return quantity * ingredient.grams_per_teaspoon;
   }
-  if (unit.short_label === "c. à café") {
-    return ingredient?.grams_per_teaspoon != null
-      ? quantity * ingredient.grams_per_teaspoon
-      : null;
-  }
-  if (unit.short_label === "c. à soupe") {
-    return ingredient?.grams_per_tablespoon != null
-      ? quantity * ingredient.grams_per_tablespoon
-      : null;
+  if (unit.name === "Cuillère à soupe" && ingredient?.grams_per_tablespoon != null) {
+    return quantity * ingredient.grams_per_tablespoon;
   }
   if (unit.conversion_to_grams != null) {
     return quantity * unit.conversion_to_grams;
+  }
+  // Unité sans conversion générique (ex: "Unité") : on retombe sur le poids spécifique à
+  // l'ingrédient, quand il est renseigné.
+  if (ingredient?.grams_per_unit != null) {
+    return quantity * ingredient.grams_per_unit;
   }
   return null;
 }
