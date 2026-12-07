@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthGate } from "@/components/AuthGate";
+import { FocusedImage } from "@/components/FocusedImage";
 import { supabase } from "@/lib/supabase/client";
 import type {
   Ingredient,
@@ -172,6 +173,16 @@ function RecipeDetail() {
       <Link href="/" className="text-sm text-neutral-500 underline">
         ← Mes recettes
       </Link>
+
+      {recipe.photo_url && (
+        <FocusedImage
+          src={recipe.photo_url}
+          focusX={recipe.photo_focus_x}
+          focusY={recipe.photo_focus_y}
+          zoomScale={recipe.photo_zoom_scale}
+          className="mt-4 aspect-video w-full rounded-xl"
+        />
+      )}
 
       <div className="mt-4 flex items-start justify-between">
         <div className="flex items-center gap-2">

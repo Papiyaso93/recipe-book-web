@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { AuthGate } from "@/components/AuthGate";
+import { FocusedImage } from "@/components/FocusedImage";
 import { supabase } from "@/lib/supabase/client";
 import { useTags } from "@/components/TagPicker";
 import {
@@ -269,17 +270,28 @@ function RecipesList() {
             <li key={recipe.id}>
               <Link
                 href={`/recipes/${recipe.id}`}
-                className="block rounded-xl border border-neutral-200 px-4 py-3 hover:bg-neutral-50"
+                className="flex items-center gap-3 rounded-xl border border-neutral-200 px-4 py-3 hover:bg-neutral-50"
               >
-                <p className="font-medium">
-                  {recipe.is_favorite && "★ "}
-                  {recipe.name}
-                </p>
-                <p className="text-sm text-neutral-500">
-                  {recipe.servings} portion
-                  {recipe.servings > 1 ? "s" : ""} · {recipe.prep_time_minutes}{" "}
-                  min prépa
-                </p>
+                {recipe.photo_url && (
+                  <FocusedImage
+                    src={recipe.photo_url}
+                    focusX={recipe.photo_focus_x}
+                    focusY={recipe.photo_focus_y}
+                    zoomScale={recipe.photo_zoom_scale}
+                    className="h-14 w-14 shrink-0 rounded-lg"
+                  />
+                )}
+                <div>
+                  <p className="font-medium">
+                    {recipe.is_favorite && "★ "}
+                    {recipe.name}
+                  </p>
+                  <p className="text-sm text-neutral-500">
+                    {recipe.servings} portion
+                    {recipe.servings > 1 ? "s" : ""} · {recipe.prep_time_minutes}{" "}
+                    min prépa
+                  </p>
+                </div>
               </Link>
             </li>
           ))}

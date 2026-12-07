@@ -11,6 +11,8 @@ import {
 } from "@/components/RecipeIngredientsEditor";
 import { TagPicker, useTags } from "@/components/TagPicker";
 import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
+import { PhotoPicker } from "@/components/PhotoPicker";
+import { emptyPhotoDraft, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
 import type { RecipeIngredientDraft } from "@/lib/supabase/types";
 
 function NewRecipeForm() {
@@ -18,6 +20,7 @@ function NewRecipeForm() {
   const { ingredients, units } = useIngredientOptions();
   const tags = useTags();
   const materials = useMaterials();
+  const [photo, setPhoto] = useState<PhotoDraft>(emptyPhotoDraft());
   const [name, setName] = useState("");
   const [servings, setServings] = useState(2);
   const [prepTimeMinutes, setPrepTimeMinutes] = useState(0);
@@ -39,6 +42,15 @@ function NewRecipeForm() {
       .map((line) => line.trim())
       .filter((line) => line.length > 0);
 
+    let photoFields;
+    try {
+      photoFields = await resolvePhotoFields(photo);
+    } catch (photoError) {
+      setSaving(false);
+      setError(photoError instanceof Error ? photoError.message : "Échec de l'upload de la photo");
+      return;
+    }
+
     const { data, error } = await supabase
       .from("recipes")
       .insert({
@@ -47,6 +59,7 @@ function NewRecipeForm() {
         prep_time_minutes: prepTimeMinutes,
         cook_time_minutes: cookTimeMinutes,
         steps,
+        ...photoFields,
       })
       .select("id")
       .single();
@@ -154,6 +167,11 @@ function NewRecipeForm() {
               className="rounded-lg border border-neutral-300 px-3 py-2"
             />
           </label>
+        </div>
+
+        <div className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Photo</span>
+          <PhotoPicker draft={photo} onChange={setPhoto} />
         </div>
 
         <div className="flex flex-col gap-1">
