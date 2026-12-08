@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { AuthGate } from "@/components/AuthGate";
 import { FocusedImage } from "@/components/FocusedImage";
 import { supabase } from "@/lib/supabase/client";
 import { useTags } from "@/components/TagPicker";
@@ -12,6 +11,7 @@ import {
   type CharacteristicFilters,
 } from "@/components/RecipeFilterPanel";
 import { computeCharacteristics } from "@/lib/characteristics";
+import { gramsFor, macrosForGrams, sumMacros, divideMacros } from "@/lib/nutrition";
 import type { Ingredient, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
 
 type SortOrder = "recentFirst" | "oldestFirst" | "alphabetical";
@@ -96,6 +96,18 @@ function RecipesList() {
   const ingredientById = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
   const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
 
+  function caloriesPerServingLabel(recipe: Recipe): string {
+    const rows = recipeIngredientsById[recipe.id] ?? [];
+    const macros = rows.flatMap((row) => {
+      const ingredient = row.ingredient_id ? ingredientById.get(row.ingredient_id) ?? null : null;
+      const unit = row.unit_id ? unitById.get(row.unit_id) ?? null : null;
+      const grams = ingredient ? gramsFor(row.quantity, unit, ingredient) : null;
+      return ingredient && grams != null ? [macrosForGrams(ingredient, grams)] : [];
+    });
+    const perServing = divideMacros(sumMacros(macros), recipe.servings || 1);
+    return `${Math.round(perServing.calories)} kcal`;
+  }
+
   const hasActiveFilters =
     typeDePlatIds.size > 0 ||
     regimeIds.size > 0 ||
@@ -165,75 +177,49 @@ function RecipesList() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10">
-      <div className="mb-6 flex flex-wrap items-center justify-between gap-y-3">
-        <h1 className="text-2xl font-bold">Mes recettes</h1>
-        <div className="flex flex-wrap items-center gap-3">
-          <Link href="/shopping-list" className="text-sm text-neutral-500 underline">
-            Liste de courses
-          </Link>
-          <Link href="/ingredients" className="text-sm text-neutral-500 underline">
-            Ingrédients
-          </Link>
-          <Link href="/tags" className="text-sm text-neutral-500 underline">
-            Tags
-          </Link>
-          <Link href="/materials" className="text-sm text-neutral-500 underline">
-            Matériel
-          </Link>
-          <Link href="/settings" className="text-sm text-neutral-500 underline">
-            Réglages
-          </Link>
-          <Link
-            href="/recipes/new"
-            className="rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white"
-          >
-            Nouvelle recette
-          </Link>
-          <button
-            onClick={() => supabase.auth.signOut()}
-            className="text-sm text-neutral-500 underline"
-          >
-            Déconnexion
-          </button>
-        </div>
+    <main className="relative mx-auto min-h-screen max-w-3xl px-5 py-8">
+      <div className="mb-5">
+        <h1 className="text-[26px] font-bold text-ink">Recettes</h1>
       </div>
 
-      <div className="mb-6 flex flex-col gap-3">
+      <div className="mb-5 flex flex-col gap-2.5">
         <input
           value={search}
           onChange={(e) => setSearch(e.target.value)}
           placeholder="Rechercher une recette..."
-          className="rounded-lg border border-neutral-300 px-3 py-2"
+          className="rounded-[11px] border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none placeholder:text-ink-muted"
         />
 
         <div className="flex flex-wrap items-center gap-2">
           <button
+            onClick={() => setShowFilters((v) => !v)}
+            className={`rounded-[9px] border px-3 py-1.5 text-[13px] font-semibold ${
+              hasActiveFilters
+                ? "border-transparent bg-accent text-white"
+                : "border-border bg-surface text-ink"
+            }`}
+          >
+            Filtrer
+            {hasActiveFilters
+              ? ` (${typeDePlatIds.size + regimeIds.size + Object.values(characteristics).filter(Boolean).length})`
+              : ""}
+          </button>
+
+          <button
             onClick={() => setFavoritesOnly((v) => !v)}
-            className={`rounded-full border px-3 py-1 text-sm ${
+            className={`rounded-[9px] border px-3 py-1.5 text-[13px] font-semibold ${
               favoritesOnly
-                ? "border-green-700 bg-green-700 text-white"
-                : "border-neutral-300 text-neutral-700"
+                ? "border-transparent bg-accent text-white"
+                : "border-border bg-surface text-ink"
             }`}
           >
             ★ Favoris
           </button>
 
-          <button
-            onClick={() => setShowFilters((v) => !v)}
-            className={`rounded-full border px-3 py-1 text-sm ${
-              hasActiveFilters
-                ? "border-green-700 bg-green-700 text-white"
-                : "border-neutral-300 text-neutral-700"
-            }`}
-          >
-            Filtres{hasActiveFilters ? ` (${typeDePlatIds.size + regimeIds.size + Object.values(characteristics).filter(Boolean).length})` : ""}
-          </button>
-
           <select
             value={sortOrder}
             onChange={(e) => updateSortOrder(e.target.value as SortOrder)}
-            className="rounded-full border border-neutral-300 px-3 py-1 text-sm"
+            className="rounded-[9px] border border-border bg-surface px-3 py-1.5 text-[13px] text-ink"
           >
             {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
               <option key={key} value={key}>
@@ -264,50 +250,68 @@ function RecipesList() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-neutral-500">Chargement...</p>
+        <p className="text-sm text-ink-muted">Chargement...</p>
       ) : filteredRecipes.length === 0 ? (
-        <p className="text-sm text-neutral-500">Aucune recette ne correspond.</p>
+        <p className="text-sm text-ink-muted">Aucune recette ne correspond.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <div className="grid grid-cols-2 gap-3 pb-20 sm:grid-cols-3">
           {filteredRecipes.map((recipe) => (
-            <li key={recipe.id}>
-              <Link
-                href={`/recipes/${recipe.id}`}
-                className="flex items-center gap-3 rounded-xl border border-neutral-200 px-4 py-3 hover:bg-neutral-50"
-              >
-                {recipe.photo_url && (
+            <Link
+              key={recipe.id}
+              href={`/recipes/${recipe.id}`}
+              className="flex flex-col gap-2 rounded-[14px] border border-border bg-surface p-2.5"
+            >
+              <div className="relative h-[110px] w-full overflow-hidden rounded-xl">
+                {recipe.photo_url ? (
                   <FocusedImage
                     src={recipe.photo_url}
                     focusX={recipe.photo_focus_x}
                     focusY={recipe.photo_focus_y}
                     zoomScale={recipe.photo_zoom_scale}
-                    className="h-14 w-14 shrink-0 rounded-lg"
+                    className="h-full w-full"
                   />
+                ) : (
+                  <div className="flex h-full w-full items-center justify-center bg-accent/10 text-2xl">
+                    🍴
+                  </div>
                 )}
-                <div>
-                  <p className="font-medium">
-                    {recipe.is_favorite && "★ "}
-                    {recipe.name}
-                  </p>
-                  <p className="text-sm text-neutral-500">
-                    {recipe.servings} portion
-                    {recipe.servings > 1 ? "s" : ""} · {recipe.prep_time_minutes}{" "}
-                    min prépa
-                  </p>
-                </div>
-              </Link>
-            </li>
+                {recipe.is_favorite && (
+                  <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-xs">
+                    ❤️
+                  </span>
+                )}
+              </div>
+
+              <p className="line-clamp-2 min-h-[2.6em] text-[15px] font-semibold leading-snug text-ink">
+                {recipe.name}
+              </p>
+
+              <div className="flex items-center gap-2.5 text-xs text-ink-muted">
+                <span className="flex items-center gap-1">
+                  <span className="text-accent">⏱</span>
+                  {recipe.prep_time_minutes + recipe.cook_time_minutes} min
+                </span>
+                <span className="flex items-center gap-1">
+                  <span style={{ color: "var(--color-calorie)" }}>🔥</span>
+                  {caloriesPerServingLabel(recipe)}
+                </span>
+              </div>
+            </Link>
           ))}
-        </ul>
+        </div>
       )}
+
+      <Link
+        href="/recipes/new"
+        aria-label="Nouvelle recette"
+        className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-2xl font-semibold text-white shadow-lg"
+      >
+        +
+      </Link>
     </main>
   );
 }
 
 export default function Home() {
-  return (
-    <AuthGate>
-      <RecipesList />
-    </AuthGate>
-  );
+  return <RecipesList />;
 }

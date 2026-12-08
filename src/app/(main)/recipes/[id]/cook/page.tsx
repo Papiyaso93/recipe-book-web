@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
-import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient, Material, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
 
@@ -350,9 +349,5 @@ function ChecklistSection({
 }
 
 export default function CookingModePage() {
-  return (
-    <AuthGate>
-      <CookingMode />
-    </AuthGate>
-  );
+  return <CookingMode />;
 }

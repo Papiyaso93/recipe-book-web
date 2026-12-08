@@ -1,0 +1,126 @@
+"use client";
+
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname } from "next/navigation";
+import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase/client";
+import {
+  IngredientsIcon,
+  LogoutIcon,
+  MaterialsIcon,
+  PanelCloseIcon,
+  RecipesIcon,
+  SettingsIcon,
+  ShoppingListIcon,
+  TagsIcon,
+} from "@/components/icons";
+
+const NAV_ITEMS = [
+  { href: "/", label: "Recettes", Icon: RecipesIcon },
+  { href: "/shopping-list", label: "Liste de courses", Icon: ShoppingListIcon },
+  { href: "/ingredients", label: "Ingrédients", Icon: IngredientsIcon },
+  { href: "/tags", label: "Tags", Icon: TagsIcon },
+  { href: "/materials", label: "Matériel", Icon: MaterialsIcon },
+];
+
+const COLLAPSE_STORAGE_KEY = "sidebarCollapsed";
+
+function NavLabel({ collapsed, children }: { collapsed: boolean; children: React.ReactNode }) {
+  return (
+    <span className={`whitespace-nowrap transition-opacity duration-150 ${collapsed ? "opacity-0" : "opacity-100"}`}>
+      {children}
+    </span>
+  );
+}
+
+export function AppShell({ children }: { children: React.ReactNode }) {
+  const pathname = usePathname();
+  const [collapsed, setCollapsed] = useState(false);
+  const [mounted, setMounted] = useState(false);
+
+  useEffect(() => {
+    setCollapsed(localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1");
+    setMounted(true);
+  }, []);
+
+  function toggle() {
+    setCollapsed((prev) => {
+      const next = !prev;
+      localStorage.setItem(COLLAPSE_STORAGE_KEY, next ? "1" : "0");
+      return next;
+    });
+  }
+
+  function isActive(href: string) {
+    return href === "/" ? pathname === "/" : pathname.startsWith(href);
+  }
+
+  function linkClasses(href: string) {
+    return `flex items-center gap-2.5 overflow-hidden rounded-[9px] px-2.5 py-2 text-[13px] font-medium transition-colors ${
+      isActive(href) ? "bg-accent/10 text-accent" : "text-ink-muted hover:bg-background"
+    }`;
+  }
+
+  return (
+    <div className="flex min-h-screen">
+      <aside
+        style={{ willChange: "width" }}
+        className={`sticky top-0 flex h-screen flex-shrink-0 flex-col overflow-hidden border-r border-border bg-surface px-3 py-4 transition-[width] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+          collapsed ? "w-[68px]" : "w-[220px]"
+        } ${mounted ? "" : "invisible"}`}
+      >
+        <div className="mb-5 flex items-center justify-between gap-2 overflow-hidden px-1">
+          <button
+            onClick={collapsed ? toggle : undefined}
+            aria-label={collapsed ? "Ouvrir le menu" : undefined}
+            className={`flex min-w-0 flex-shrink-0 items-center gap-2 transition-transform duration-150 ${
+              collapsed ? "hover:scale-105 active:scale-95" : "cursor-default"
+            }`}
+          >
+            <Image src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8 flex-shrink-0 rounded-[8px]" />
+            <NavLabel collapsed={collapsed}>
+              <span className="text-[15px] font-bold text-accent-tint">Gohan</span>
+            </NavLabel>
+          </button>
+          <button
+            onClick={toggle}
+            aria-label="Fermer le menu"
+            tabIndex={collapsed ? -1 : 0}
+            className={`flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-ink-muted transition-opacity duration-150 hover:bg-background ${
+              collapsed ? "pointer-events-none opacity-0" : "opacity-100"
+            }`}
+          >
+            <PanelCloseIcon className="h-4 w-4" />
+          </button>
+        </div>
+
+        <nav className="flex flex-1 flex-col gap-1">
+          {NAV_ITEMS.map(({ href, label, Icon }) => (
+            <Link key={href} href={href} title={collapsed ? label : undefined} className={linkClasses(href)}>
+              <Icon className="h-[18px] w-[18px] flex-shrink-0" />
+              <NavLabel collapsed={collapsed}>{label}</NavLabel>
+            </Link>
+          ))}
+        </nav>
+
+        <div className="flex flex-col gap-1 border-t border-border pt-3">
+          <Link href="/settings" title={collapsed ? "Réglages" : undefined} className={linkClasses("/settings")}>
+            <SettingsIcon className="h-[18px] w-[18px] flex-shrink-0" />
+            <NavLabel collapsed={collapsed}>Réglages</NavLabel>
+          </Link>
+          <button
+            onClick={() => supabase.auth.signOut()}
+            title={collapsed ? "Déconnexion" : undefined}
+            className="flex items-center gap-2.5 overflow-hidden rounded-[9px] px-2.5 py-2 text-[13px] font-medium text-ink-muted hover:bg-background"
+          >
+            <LogoutIcon className="h-[18px] w-[18px] flex-shrink-0" />
+            <NavLabel collapsed={collapsed}>Déconnexion</NavLabel>
+          </button>
+        </div>
+      </aside>
+
+      <div className="min-w-0 flex-1">{children}</div>
+    </div>
+  );
+}

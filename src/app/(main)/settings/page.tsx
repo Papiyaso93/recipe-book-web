@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AuthGate } from "@/components/AuthGate";
 import { getSetting, setSetting, deleteSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
@@ -256,15 +255,13 @@ function SettingsForm() {
 
 export default function SettingsPage() {
   return (
-    <AuthGate>
-      <main className="mx-auto max-w-xl px-6 py-10">
-        <Link href="/" className="text-sm text-neutral-500 underline">
-          ← Mes recettes
-        </Link>
-        <h1 className="mb-4 mt-2 text-2xl font-bold">Réglages</h1>
-        <AccountSection />
-        <SettingsForm />
-      </main>
-    </AuthGate>
+    <main className="mx-auto max-w-xl px-6 py-10">
+      <Link href="/" className="text-sm text-neutral-500 underline">
+        ← Mes recettes
+      </Link>
+      <h1 className="mb-4 mt-2 text-2xl font-bold">Réglages</h1>
+      <AccountSection />
+      <SettingsForm />
+    </main>
   );
 }

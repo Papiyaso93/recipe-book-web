@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient } from "@/lib/supabase/types";
 
@@ -178,9 +177,5 @@ function IngredientsLibrary() {
 }
 
 export default function IngredientsPage() {
-  return (
-    <AuthGate>
-      <IngredientsLibrary />
-    </AuthGate>
-  );
+  return <IngredientsLibrary />;
 }
