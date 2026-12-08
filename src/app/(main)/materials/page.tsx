@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
 import type { Material } from "@/lib/supabase/types";
 
@@ -102,9 +101,5 @@ function MaterialsLibrary() {
 }
 
 export default function MaterialsPage() {
-  return (
-    <AuthGate>
-      <MaterialsLibrary />
-    </AuthGate>
-  );
+  return <MaterialsLibrary />;
 }

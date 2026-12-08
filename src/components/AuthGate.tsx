@@ -5,6 +5,7 @@ import { useRouter } from "next/navigation";
 import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import { supabase } from "@/lib/supabase/client";
+import { AppShell } from "@/components/AppShell";
 
 function OnboardingForm({ onDone }: { onDone: () => void }) {
   const [pseudo, setPseudo] = useState("");
@@ -58,7 +59,13 @@ function OnboardingForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function AuthGate({ children }: { children: React.ReactNode }) {
+export function AuthGate({
+  children,
+  shell = true,
+}: {
+  children: React.ReactNode;
+  shell?: boolean;
+}) {
   const { session, loading: sessionLoading } = useSession();
   const { profile, loading: profileLoading, refresh } = useProfile(session);
   const router = useRouter();
@@ -81,5 +88,5 @@ export function AuthGate({ children }: { children: React.ReactNode }) {
     return <OnboardingForm onDone={refresh} />;
   }
 
-  return <>{children}</>;
+  return shell ? <AppShell>{children}</AppShell> : <>{children}</>;
 }

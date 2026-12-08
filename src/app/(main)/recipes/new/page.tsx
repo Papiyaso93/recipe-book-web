@@ -3,7 +3,6 @@
 import { useState } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
-import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
 import {
   RecipeIngredientsEditor,
@@ -296,9 +295,5 @@ function NewRecipeForm() {
 }
 
 export default function NewRecipePage() {
-  return (
-    <AuthGate>
-      <NewRecipeForm />
-    </AuthGate>
-  );
+  return <NewRecipeForm />;
 }

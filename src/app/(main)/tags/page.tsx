@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { AuthGate } from "@/components/AuthGate";
 import { supabase } from "@/lib/supabase/client";
 import type { Tag, TagCategory } from "@/lib/supabase/types";
 
@@ -131,9 +130,5 @@ function TagsLibrary() {
 }
 
 export default function TagsPage() {
-  return (
-    <AuthGate>
-      <TagsLibrary />
-    </AuthGate>
-  );
+  return <TagsLibrary />;
 }

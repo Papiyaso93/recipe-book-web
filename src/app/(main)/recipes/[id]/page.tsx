@@ -3,7 +3,6 @@
 import { useEffect, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
-import { AuthGate } from "@/components/AuthGate";
 import { FocusedImage } from "@/components/FocusedImage";
 import { ShareRecipeButton } from "@/components/ShareRecipeButton";
 import { supabase } from "@/lib/supabase/client";
@@ -364,9 +363,5 @@ function RecipeDetail() {
 }
 
 export default function RecipePage() {
-  return (
-    <AuthGate>
-      <RecipeDetail />
-    </AuthGate>
-  );
+  return <RecipeDetail />;
 }
