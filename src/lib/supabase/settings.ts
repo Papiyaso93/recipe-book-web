@@ -8,7 +8,7 @@ export async function getSetting(key: string): Promise<string | null> {
 }
 
 export async function setSetting(key: string, value: string): Promise<void> {
-  await supabase.from("app_settings").upsert({ key, value });
+  await supabase.from("app_settings").upsert({ key, value }, { onConflict: "owner_id,key" });
 }
 
 export async function deleteSetting(key: string): Promise<void> {

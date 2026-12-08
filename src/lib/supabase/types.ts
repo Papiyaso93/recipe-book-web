@@ -1,3 +1,9 @@
+export interface Profile {
+  id: string;
+  pseudo: string;
+  created_at: string;
+}
+
 export interface Recipe {
   id: string;
   name: string;

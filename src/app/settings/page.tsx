@@ -1,9 +1,122 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { AuthGate } from "@/components/AuthGate";
 import { getSetting, setSetting, deleteSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
+import { supabase } from "@/lib/supabase/client";
+import { useSession } from "@/lib/supabase/useSession";
+import { useProfile } from "@/lib/supabase/useProfile";
+
+function AccountSection() {
+  const router = useRouter();
+  const { session } = useSession();
+  const { profile, refresh } = useProfile(session);
+  const [pseudo, setPseudo] = useState("");
+  const [isEditingPseudo, setIsEditingPseudo] = useState(false);
+  const [newEmail, setNewEmail] = useState("");
+  const [isEditingEmail, setIsEditingEmail] = useState(false);
+  const [emailSent, setEmailSent] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (profile) setPseudo(profile.pseudo);
+  }, [profile]);
+
+  async function handleSavePseudo() {
+    if (!profile || !pseudo.trim()) return;
+    const { error: updateError } = await supabase.from("profiles").update({ pseudo: pseudo.trim() }).eq("id", profile.id);
+    if (updateError) {
+      setError("Impossible de mettre à jour le pseudo.");
+      return;
+    }
+    setError(null);
+    setIsEditingPseudo(false);
+    refresh();
+  }
+
+  async function handleChangeEmail() {
+    if (!newEmail.trim()) return;
+    const { error: updateError } = await supabase.auth.updateUser({ email: newEmail.trim() });
+    if (updateError) {
+      setError("Impossible de changer l'email.");
+      return;
+    }
+    setError(null);
+    setEmailSent(true);
+  }
+
+  async function handleSignOut() {
+    await supabase.auth.signOut();
+    router.replace("/login");
+  }
+
+  return (
+    <div className="mb-6 rounded-xl border border-neutral-200 bg-white p-4">
+      <p className="mb-3 text-xs font-semibold uppercase tracking-wide text-neutral-500">Compte</p>
+
+      <div className="mb-4">
+        <p className="mb-1 text-sm font-semibold">Pseudo</p>
+        {isEditingPseudo ? (
+          <div className="flex items-center gap-2">
+            <input
+              value={pseudo}
+              onChange={(e) => setPseudo(e.target.value)}
+              className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none"
+            />
+            <button onClick={handleSavePseudo} className="text-sm font-semibold text-green-700">
+              OK
+            </button>
+          </div>
+        ) : (
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-neutral-700">{profile?.pseudo}</p>
+            <button onClick={() => setIsEditingPseudo(true)} className="text-sm font-semibold text-green-700">
+              Modifier
+            </button>
+          </div>
+        )}
+      </div>
+
+      <div className="mb-4">
+        <p className="mb-1 text-sm font-semibold">Email</p>
+        {isEditingEmail ? (
+          emailSent ? (
+            <p className="text-sm text-neutral-500">
+              Lien de confirmation envoyé à {newEmail}. Clique-le pour finaliser le changement.
+            </p>
+          ) : (
+            <div className="flex items-center gap-2">
+              <input
+                value={newEmail}
+                onChange={(e) => setNewEmail(e.target.value)}
+                placeholder="nouvel.email@exemple.com"
+                className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm outline-none"
+              />
+              <button onClick={handleChangeEmail} className="text-sm font-semibold text-green-700">
+                Envoyer
+              </button>
+            </div>
+          )
+        ) : (
+          <div className="flex items-center justify-between">
+            <p className="text-sm text-neutral-700">{session?.user.email}</p>
+            <button onClick={() => setIsEditingEmail(true)} className="text-sm font-semibold text-green-700">
+              Modifier
+            </button>
+          </div>
+        )}
+      </div>
+
+      {error && <p className="mb-3 text-sm text-red-600">⚠️ {error}</p>}
+
+      <button onClick={handleSignOut} className="text-sm text-red-600">
+        Se déconnecter
+      </button>
+    </div>
+  );
+}
 
 function maskedKeyPreview(key: string): string {
   if (key.length <= 10) return "••••••••";
@@ -149,6 +262,7 @@ export default function SettingsPage() {
           ← Mes recettes
         </Link>
         <h1 className="mb-4 mt-2 text-2xl font-bold">Réglages</h1>
+        <AccountSection />
         <SettingsForm />
       </main>
     </AuthGate>
