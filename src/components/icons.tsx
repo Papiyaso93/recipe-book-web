@@ -22,4 +22,9 @@ export {
   LayoutGrid as ComfortableViewIcon,
   Grid2x2 as LargeViewIcon,
   Users as ServingsIcon,
+  Timer as RapidIcon,
+  Snowflake as NoCookIcon,
+  ListChecks as FewIngredientsIcon,
+  Dumbbell as HighProteinIcon,
+  X as CloseIcon,
 } from "lucide-react";

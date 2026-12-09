@@ -5,6 +5,7 @@ import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { FocusedImage } from "@/components/FocusedImage";
 import { ShareRecipeButton } from "@/components/ShareRecipeButton";
+import { CHARACTERISTICS } from "@/components/RecipeFilterPanel";
 import { supabase } from "@/lib/supabase/client";
 import type {
   Ingredient,
@@ -22,6 +23,7 @@ import {
   divideMacros,
   roundMacros,
 } from "@/lib/nutrition";
+import { computeCharacteristics } from "@/lib/characteristics";
 
 function RecipeDetail() {
   const { id } = useParams<{ id: string }>();
@@ -154,6 +156,8 @@ function RecipeDetail() {
 
   const ingredientById = new Map(ingredients.map((i) => [i.id, i]));
   const unitById = new Map(units.map((u) => [u.id, u]));
+  const characteristics = computeCharacteristics(recipe, recipeIngredients, ingredientById, unitById);
+  const activeCharacteristics = CHARACTERISTICS.filter((c) => c.isActive(characteristics));
 
   const macrosByRow = recipeIngredients.map((row) => {
     const ingredient = row.ingredient_id ? ingredientById.get(row.ingredient_id) ?? null : null;
@@ -229,14 +233,23 @@ function RecipeDetail() {
         />
       </div>
 
-      {recipeTags.length > 0 && (
+      {(recipeTags.length > 0 || activeCharacteristics.length > 0) && (
         <div className="mt-3 flex flex-wrap gap-2">
           {recipeTags.map((tag) => (
             <span
               key={tag.id}
-              className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-600"
+              className="rounded-full border border-border px-3 py-1 text-xs font-medium text-ink"
             >
               {tag.name}
+            </span>
+          ))}
+          {activeCharacteristics.map(({ key, label, icon: Icon }) => (
+            <span
+              key={key}
+              className="flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-ink-muted"
+            >
+              <Icon className="h-3 w-3" />
+              {label}
             </span>
           ))}
         </div>

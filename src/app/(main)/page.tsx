@@ -266,7 +266,9 @@ function RecipesList() {
             className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
               hasActiveFilters
                 ? "border-transparent bg-accent text-white"
-                : "border-border bg-surface text-ink hover:bg-background"
+                : showFilters
+                  ? "border-accent bg-accent/10 text-accent"
+                  : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
             <FilterIcon className="h-[15px] w-[15px]" />
