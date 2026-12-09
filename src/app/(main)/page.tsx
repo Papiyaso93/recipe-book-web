@@ -13,10 +13,14 @@ import {
 import { computeCharacteristics } from "@/lib/characteristics";
 import {
   ChevronDownIcon,
+  ClockIcon,
   EmptyLibraryIcon,
   FavoriteIcon,
   FilterIcon,
+  CaloriesIcon,
+  HeartIcon,
   NoResultsIcon,
+  PlaceholderIcon,
   SearchIcon,
 } from "@/components/icons";
 import { gramsFor, macrosForGrams, sumMacros, divideMacros } from "@/lib/nutrition";
@@ -331,25 +335,25 @@ function RecipesList() {
             <Link
               key={recipe.id}
               href={`/recipes/${recipe.id}`}
-              className="flex flex-col gap-2 rounded-[14px] border border-border bg-surface p-2.5"
+              className="group flex flex-col gap-2.5 rounded-2xl border border-border bg-surface p-3 shadow-[0_1px_2px_rgba(44,44,42,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_8px_20px_rgba(44,44,42,0.1)]"
             >
-              <div className="relative h-[110px] w-full overflow-hidden rounded-xl">
+              <div className="relative aspect-[4/3] w-full overflow-hidden rounded-xl bg-accent/10">
                 {recipe.photo_url ? (
                   <FocusedImage
                     src={recipe.photo_url}
                     focusX={recipe.photo_focus_x}
                     focusY={recipe.photo_focus_y}
                     zoomScale={recipe.photo_zoom_scale}
-                    className="h-full w-full"
+                    className="h-full w-full transition-transform duration-300 group-hover:scale-105"
                   />
                 ) : (
-                  <div className="flex h-full w-full items-center justify-center bg-accent/10 text-2xl">
-                    🍴
+                  <div className="flex h-full w-full items-center justify-center">
+                    <PlaceholderIcon className="h-8 w-8 text-accent/70" />
                   </div>
                 )}
                 {recipe.is_favorite && (
-                  <span className="absolute right-2 top-2 flex h-6 w-6 items-center justify-center rounded-full bg-white/90 text-xs">
-                    ❤️
+                  <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow-sm">
+                    <HeartIcon className="h-[15px] w-[15px] fill-accent text-accent" />
                   </span>
                 )}
               </div>
@@ -358,13 +362,13 @@ function RecipesList() {
                 {recipe.name}
               </p>
 
-              <div className="flex items-center gap-2.5 text-xs text-ink-muted">
+              <div className="flex items-center gap-3 text-xs text-ink-muted">
                 <span className="flex items-center gap-1">
-                  <span className="text-accent">⏱</span>
+                  <ClockIcon className="h-3.5 w-3.5" />
                   {recipe.prep_time_minutes + recipe.cook_time_minutes} min
                 </span>
                 <span className="flex items-center gap-1">
-                  <span style={{ color: "var(--color-calorie)" }}>🔥</span>
+                  <CaloriesIcon className="h-3.5 w-3.5 text-[color:var(--color-calorie)]" />
                   {caloriesPerServingLabel(recipe)}
                 </span>
               </div>
