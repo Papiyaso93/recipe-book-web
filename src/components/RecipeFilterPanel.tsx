@@ -1,6 +1,13 @@
 "use client";
 
 import type { Tag } from "@/lib/supabase/types";
+import {
+  FewIngredientsIcon,
+  HighProteinIcon,
+  NoCookIcon,
+  RapidIcon,
+} from "@/components/icons";
+import type { RecipeCharacteristics } from "@/lib/characteristics";
 
 export interface CharacteristicFilters {
   sansCuisson: boolean;
@@ -16,12 +23,27 @@ export const emptyCharacteristicFilters: CharacteristicFilters = {
   hyperproteine: false,
 };
 
-const CHARACTERISTIC_LABELS: Record<keyof CharacteristicFilters, string> = {
-  sansCuisson: "Sans cuisson",
-  rapide: "Rapide",
-  peuDIngredients: "Peu d'ingrédients",
-  hyperproteine: "Hyperprotéiné",
-};
+export const CHARACTERISTICS: {
+  key: keyof CharacteristicFilters;
+  label: string;
+  icon: typeof RapidIcon;
+  isActive: (c: RecipeCharacteristics) => boolean;
+}[] = [
+  { key: "sansCuisson", label: "Sans cuisson", icon: NoCookIcon, isActive: (c) => c.isSansCuisson },
+  { key: "rapide", label: "Rapide", icon: RapidIcon, isActive: (c) => c.isRapide },
+  {
+    key: "peuDIngredients",
+    label: "Peu d'ingrédients",
+    icon: FewIngredientsIcon,
+    isActive: (c) => c.hasPeuDIngredients,
+  },
+  {
+    key: "hyperproteine",
+    label: "Hyperprotéiné",
+    icon: HighProteinIcon,
+    isActive: (c) => c.isHyperproteine,
+  },
+];
 
 function Chip({
   label,
@@ -36,12 +58,39 @@ function Chip({
     <button
       type="button"
       onClick={onClick}
-      className={`rounded-full border px-3 py-1 text-sm ${
+      className={`rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
         selected
-          ? "border-green-700 bg-green-700 text-white"
-          : "border-neutral-300 text-neutral-700"
+          ? "border-transparent bg-accent text-white"
+          : "border-border text-ink hover:bg-background"
       }`}
     >
+      {label}
+    </button>
+  );
+}
+
+function RuleChip({
+  label,
+  icon: Icon,
+  selected,
+  onClick,
+}: {
+  label: string;
+  icon: typeof RapidIcon;
+  selected: boolean;
+  onClick: () => void;
+}) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      className={`flex items-center gap-1.5 rounded-full border border-dashed px-3 py-1.5 text-[13px] font-medium transition-colors ${
+        selected
+          ? "border-accent bg-accent/10 text-accent"
+          : "border-border text-ink-muted hover:bg-background"
+      }`}
+    >
+      <Icon className="h-3.5 w-3.5" />
       {label}
     </button>
   );
@@ -68,12 +117,24 @@ export function RecipeFilterPanel({
 }) {
   const typeDePlatTags = tags.filter((t) => t.category === "typeDePlat");
   const regimeTags = tags.filter((t) => t.category === "regime");
+  const hasActiveFilters =
+    typeDePlatIds.size > 0 || regimeIds.size > 0 || Object.values(characteristics).some(Boolean);
 
   return (
-    <div className="flex flex-col gap-4 rounded-xl border border-neutral-200 p-4">
+    <div className="relative flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(44,44,42,0.04)]">
+      {hasActiveFilters && (
+        <button
+          type="button"
+          onClick={onReset}
+          className="absolute right-4 top-4 text-[13px] font-medium text-red-600 hover:underline"
+        >
+          Réinitialiser
+        </button>
+      )}
+
       {typeDePlatTags.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-medium text-neutral-500">Type de plat</p>
+          <p className="mb-2 text-xs font-semibold text-ink">Type de plat</p>
           <div className="flex flex-wrap gap-2">
             {typeDePlatTags.map((tag) => (
               <Chip
@@ -89,7 +150,7 @@ export function RecipeFilterPanel({
 
       {regimeTags.length > 0 && (
         <div>
-          <p className="mb-2 text-xs font-medium text-neutral-500">Régime</p>
+          <p className="mb-2 text-xs font-semibold text-ink">Régime</p>
           <div className="flex flex-wrap gap-2">
             {regimeTags.map((tag) => (
               <Chip
@@ -104,26 +165,20 @@ export function RecipeFilterPanel({
       )}
 
       <div>
-        <p className="mb-2 text-xs font-medium text-neutral-500">Caractéristiques</p>
+        <p className="mb-0.5 text-xs font-semibold text-ink">Caractéristiques</p>
+        <p className="mb-2 text-xs text-ink-muted">Calculées automatiquement à partir de la recette</p>
         <div className="flex flex-wrap gap-2">
-          {(Object.keys(CHARACTERISTIC_LABELS) as (keyof CharacteristicFilters)[]).map((key) => (
-            <Chip
+          {CHARACTERISTICS.map(({ key, label, icon }) => (
+            <RuleChip
               key={key}
-              label={CHARACTERISTIC_LABELS[key]}
+              label={label}
+              icon={icon}
               selected={characteristics[key]}
               onClick={() => onToggleCharacteristic(key)}
             />
           ))}
         </div>
       </div>
-
-      <button
-        type="button"
-        onClick={onReset}
-        className="self-start text-sm text-red-600 underline"
-      >
-        Réinitialiser les filtres
-      </button>
     </div>
   );
 }
