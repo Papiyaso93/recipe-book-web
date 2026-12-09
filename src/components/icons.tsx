@@ -18,4 +18,8 @@ export {
   SlidersHorizontal as FilterIcon,
   Star as FavoriteIcon,
   UtensilsCrossed as EmptyLibraryIcon,
+  Grid3x3 as CompactViewIcon,
+  LayoutGrid as ComfortableViewIcon,
+  Grid2x2 as LargeViewIcon,
+  Users as ServingsIcon,
 } from "lucide-react";
