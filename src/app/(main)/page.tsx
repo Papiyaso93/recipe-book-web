@@ -1,8 +1,9 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FocusedImage } from "@/components/FocusedImage";
+import { CreateRecipeModal } from "@/components/CreateRecipeModal";
 import { supabase } from "@/lib/supabase/client";
 import { useTags } from "@/components/TagPicker";
 import {
@@ -12,10 +13,12 @@ import {
 } from "@/components/RecipeFilterPanel";
 import { computeCharacteristics } from "@/lib/characteristics";
 import {
-  ChevronDownIcon,
+  AddIcon,
+  CheckIcon,
   ClockIcon,
   ComfortableViewIcon,
   CompactViewIcon,
+  DisplayOptionsIcon,
   EmptyLibraryIcon,
   FavoriteIcon,
   FilterIcon,
@@ -96,6 +99,20 @@ function RecipesList() {
   const [showFilters, setShowFilters] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>("recentFirst");
   const [density, setDensity] = useState<Density>("comfortable");
+  const [showCreateModal, setShowCreateModal] = useState(false);
+  const [showDisplayOptions, setShowDisplayOptions] = useState(false);
+  const displayOptionsRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!showDisplayOptions) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (displayOptionsRef.current && !displayOptionsRef.current.contains(e.target as Node)) {
+        setShowDisplayOptions(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [showDisplayOptions]);
   const [typeDePlatIds, setTypeDePlatIds] = useState<Set<string>>(new Set());
   const [regimeIds, setRegimeIds] = useState<Set<string>>(new Set());
   const [characteristics, setCharacteristics] = useState<CharacteristicFilters>(
@@ -282,48 +299,81 @@ function RecipesList() {
 
           <button
             onClick={() => setFavoritesOnly((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
+            aria-label="Favoris"
+            aria-pressed={favoritesOnly}
+            className={`flex h-[38px] w-[38px] flex-shrink-0 items-center justify-center rounded-[9px] border transition-colors ${
               favoritesOnly
                 ? "border-transparent bg-accent text-white"
                 : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
-            <FavoriteIcon className={`h-[15px] w-[15px] ${favoritesOnly ? "fill-current" : ""}`} />
-            Favoris
+            <FavoriteIcon className={`h-4 w-4 ${favoritesOnly ? "fill-current" : ""}`} />
           </button>
 
-          <div className="relative">
-            <select
-              value={sortOrder}
-              onChange={(e) => updateSortOrder(e.target.value as SortOrder)}
-              className="appearance-none rounded-[9px] border border-border bg-surface py-2 pl-3 pr-8 text-center text-[13px] font-semibold text-ink outline-none"
+          <div className="relative" ref={displayOptionsRef}>
+            <button
+              onClick={() => setShowDisplayOptions((v) => !v)}
+              className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
+                showDisplayOptions
+                  ? "border-accent bg-accent/10 text-accent"
+                  : "border-border bg-surface text-ink hover:bg-background"
+              }`}
             >
-              {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
-                <option key={key} value={key}>
-                  {SORT_LABELS[key]}
-                </option>
-              ))}
-            </select>
-            <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+              <DisplayOptionsIcon className="h-[15px] w-[15px]" />
+              Affichage
+            </button>
+
+            {showDisplayOptions && (
+              <div className="absolute right-0 top-[calc(100%+6px)] z-10 w-[220px] rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+                <p className="mb-1 text-xs font-semibold text-ink">Trier par</p>
+                <div className="mb-3 flex flex-col gap-0.5">
+                  {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
+                    <button
+                      key={key}
+                      onClick={() => updateSortOrder(key)}
+                      className={`flex items-center justify-between rounded-[7px] px-2 py-1.5 text-left text-[13px] ${
+                        sortOrder === key
+                          ? "bg-accent/10 font-semibold text-accent"
+                          : "text-ink hover:bg-background"
+                      }`}
+                    >
+                      {SORT_LABELS[key]}
+                      {sortOrder === key && <CheckIcon className="h-3.5 w-3.5" />}
+                    </button>
+                  ))}
+                </div>
+
+                <div className="mb-3 h-px bg-border" />
+
+                <p className="mb-1.5 text-xs font-semibold text-ink">Densité</p>
+                <div className="flex items-center gap-1">
+                  {DENSITY_OPTIONS.map(({ value, label, icon: Icon }) => (
+                    <button
+                      key={value}
+                      onClick={() => updateDensity(value)}
+                      aria-label={label}
+                      aria-pressed={density === value}
+                      className={`flex h-8 flex-1 items-center justify-center rounded-[7px] transition-colors ${
+                        density === value
+                          ? "bg-accent text-white"
+                          : "border border-border text-ink-muted hover:bg-background"
+                      }`}
+                    >
+                      <Icon className="h-[15px] w-[15px]" />
+                    </button>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
-          <div className="flex items-center gap-0.5 rounded-[9px] border border-border bg-surface p-0.5">
-            {DENSITY_OPTIONS.map(({ value, label, icon: Icon }) => (
-              <button
-                key={value}
-                onClick={() => updateDensity(value)}
-                aria-label={label}
-                aria-pressed={density === value}
-                className={`flex h-7 w-7 items-center justify-center rounded-[7px] transition-colors ${
-                  density === value
-                    ? "bg-accent text-white"
-                    : "text-ink-muted hover:bg-background"
-                }`}
-              >
-                <Icon className="h-[15px] w-[15px]" />
-              </button>
-            ))}
-          </div>
+          <button
+            onClick={() => setShowCreateModal(true)}
+            className="flex items-center gap-1.5 rounded-[9px] bg-accent px-3.5 py-2 text-[13px] font-semibold text-white hover:bg-accent/90"
+          >
+            <AddIcon className="h-[15px] w-[15px]" />
+            Nouvelle recette
+          </button>
         </div>
 
         {showFilters && (
@@ -471,13 +521,7 @@ function RecipesList() {
         </div>
       )}
 
-      <Link
-        href="/recipes/new"
-        aria-label="Nouvelle recette"
-        className="fixed bottom-6 right-6 flex h-14 w-14 items-center justify-center rounded-full bg-accent text-2xl font-semibold text-white shadow-lg"
-      >
-        +
-      </Link>
+      {showCreateModal && <CreateRecipeModal onClose={() => setShowCreateModal(false)} />}
     </main>
   );
 }
