@@ -64,10 +64,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   return (
-    <div className="flex min-h-screen">
+    <div className="flex h-screen overflow-hidden">
       <aside
         style={{ willChange: "width" }}
-        className={`sticky top-0 flex h-screen flex-shrink-0 flex-col overflow-hidden border-r border-border bg-surface px-3 py-4 transition-[width] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${
+        className={`flex h-full flex-shrink-0 flex-col overflow-hidden border-r border-border bg-surface px-3 py-4 transition-[width] duration-200 ease-[cubic-bezier(0.4,0,0.2,1)] ${
           collapsed ? "w-[68px]" : "w-[220px]"
         } ${mounted ? "" : "invisible"}`}
       >
@@ -134,7 +134,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="min-w-0 flex-1">{children}</div>
+      <div className="h-full min-w-0 flex-1 overflow-y-auto">{children}</div>
     </div>
   );
 }
