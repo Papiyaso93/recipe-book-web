@@ -177,7 +177,7 @@ function RecipesList() {
   }
 
   return (
-    <main className="relative mx-auto min-h-screen max-w-3xl px-5 py-8">
+    <main className="relative mx-auto min-h-screen max-w-4xl px-8 py-10">
       <div className="mb-5">
         <h1 className="text-[26px] font-bold text-ink">Recettes</h1>
       </div>

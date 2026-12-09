@@ -198,14 +198,14 @@ function EditRecipeForm() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-xl px-6 py-10">
+      <main className="mx-auto max-w-4xl px-8 py-10">
         <p className="text-sm text-neutral-500">Chargement...</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-xl px-6 py-10">
+    <main className="mx-auto max-w-4xl px-8 py-10">
       <Link href={`/recipes/${id}`} className="text-sm text-neutral-500 underline">
         ← Retour à la recette
       </Link>

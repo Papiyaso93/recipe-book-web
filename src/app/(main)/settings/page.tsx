@@ -2,7 +2,6 @@
 
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import Link from "next/link";
 import { getSetting, setSetting, deleteSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
@@ -255,11 +254,8 @@ function SettingsForm() {
 
 export default function SettingsPage() {
   return (
-    <main className="mx-auto max-w-xl px-6 py-10">
-      <Link href="/" className="text-sm text-neutral-500 underline">
-        ← Mes recettes
-      </Link>
-      <h1 className="mb-4 mt-2 text-2xl font-bold">Réglages</h1>
+    <main className="mx-auto max-w-4xl px-8 py-10">
+      <h1 className="mb-4 text-2xl font-bold">Réglages</h1>
       <AccountSection />
       <SettingsForm />
     </main>
