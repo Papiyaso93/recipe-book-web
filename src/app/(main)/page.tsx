@@ -11,6 +11,14 @@ import {
   type CharacteristicFilters,
 } from "@/components/RecipeFilterPanel";
 import { computeCharacteristics } from "@/lib/characteristics";
+import {
+  ChevronDownIcon,
+  EmptyLibraryIcon,
+  FavoriteIcon,
+  FilterIcon,
+  NoResultsIcon,
+  SearchIcon,
+} from "@/components/icons";
 import { gramsFor, macrosForGrams, sumMacros, divideMacros } from "@/lib/nutrition";
 import type { Ingredient, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
 
@@ -23,6 +31,38 @@ const SORT_LABELS: Record<SortOrder, string> = {
 };
 
 const SORT_STORAGE_KEY = "recipesSortOrder";
+
+function EmptyState({
+  icon: Icon,
+  title,
+  description,
+  action,
+}: {
+  icon: typeof NoResultsIcon;
+  title: string;
+  description: string;
+  action?: { label: string; onClick: () => void };
+}) {
+  return (
+    <div className="flex flex-col items-center gap-3 py-16 text-center">
+      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent/10">
+        <Icon className="h-7 w-7 text-accent" />
+      </div>
+      <div className="flex flex-col gap-1">
+        <p className="text-[15px] font-bold text-ink">{title}</p>
+        <p className="text-sm text-ink-muted">{description}</p>
+      </div>
+      {action && (
+        <button
+          onClick={action.onClick}
+          className="mt-1 rounded-[9px] border border-border bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink hover:bg-background"
+        >
+          {action.label}
+        </button>
+      )}
+    </div>
+  );
+}
 
 function RecipesList() {
   const [recipes, setRecipes] = useState<Recipe[]>([]);
@@ -183,50 +223,60 @@ function RecipesList() {
       </div>
 
       <div className="mb-5 flex flex-col gap-2.5">
-        <input
-          value={search}
-          onChange={(e) => setSearch(e.target.value)}
-          placeholder="Rechercher une recette..."
-          className="rounded-[11px] border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none placeholder:text-ink-muted"
-        />
-
         <div className="flex flex-wrap items-center gap-2">
+          <div className="relative min-w-[220px] flex-1">
+            <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+            <input
+              value={search}
+              onChange={(e) => setSearch(e.target.value)}
+              placeholder="Rechercher une recette"
+              className="w-full rounded-[11px] border border-border bg-surface py-2.5 pl-9 pr-3.5 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent"
+            />
+          </div>
+
           <button
             onClick={() => setShowFilters((v) => !v)}
-            className={`rounded-[9px] border px-3 py-1.5 text-[13px] font-semibold ${
+            className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
               hasActiveFilters
                 ? "border-transparent bg-accent text-white"
-                : "border-border bg-surface text-ink"
+                : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
+            <FilterIcon className="h-[15px] w-[15px]" />
             Filtrer
-            {hasActiveFilters
-              ? ` (${typeDePlatIds.size + regimeIds.size + Object.values(characteristics).filter(Boolean).length})`
-              : ""}
+            {hasActiveFilters && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white/25 px-1 text-[11px]">
+                {typeDePlatIds.size + regimeIds.size + Object.values(characteristics).filter(Boolean).length}
+              </span>
+            )}
           </button>
 
           <button
             onClick={() => setFavoritesOnly((v) => !v)}
-            className={`rounded-[9px] border px-3 py-1.5 text-[13px] font-semibold ${
+            className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
               favoritesOnly
                 ? "border-transparent bg-accent text-white"
-                : "border-border bg-surface text-ink"
+                : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
-            ★ Favoris
+            <FavoriteIcon className={`h-[15px] w-[15px] ${favoritesOnly ? "fill-current" : ""}`} />
+            Favoris
           </button>
 
-          <select
-            value={sortOrder}
-            onChange={(e) => updateSortOrder(e.target.value as SortOrder)}
-            className="rounded-[9px] border border-border bg-surface px-3 py-1.5 text-[13px] text-ink"
-          >
-            {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
-              <option key={key} value={key}>
-                {SORT_LABELS[key]}
-              </option>
-            ))}
-          </select>
+          <div className="relative">
+            <select
+              value={sortOrder}
+              onChange={(e) => updateSortOrder(e.target.value as SortOrder)}
+              className="appearance-none rounded-[9px] border border-border bg-surface py-2 pl-3 pr-8 text-[13px] font-semibold text-ink outline-none"
+            >
+              {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
+                <option key={key} value={key}>
+                  {SORT_LABELS[key]}
+                </option>
+              ))}
+            </select>
+            <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+          </div>
         </div>
 
         {showFilters && (
@@ -252,7 +302,29 @@ function RecipesList() {
       {loading ? (
         <p className="text-sm text-ink-muted">Chargement...</p>
       ) : filteredRecipes.length === 0 ? (
-        <p className="text-sm text-ink-muted">Aucune recette ne correspond.</p>
+        recipes.length === 0 ? (
+          <EmptyState
+            icon={EmptyLibraryIcon}
+            title="Aucune recette pour l'instant"
+            description="Ajoutez votre première recette pour commencer votre livre de cuisine."
+          />
+        ) : (
+          <EmptyState
+            icon={NoResultsIcon}
+            title="Aucune recette ne correspond"
+            description="Essayez d'autres mots-clés ou ajustez vos filtres."
+            action={{
+              label: "Réinitialiser les filtres",
+              onClick: () => {
+                setSearch("");
+                setFavoritesOnly(false);
+                setTypeDePlatIds(new Set());
+                setRegimeIds(new Set());
+                setCharacteristics(emptyCharacteristicFilters);
+              },
+            }}
+          />
+        )
       ) : (
         <div className="grid grid-cols-2 gap-3 pb-20 sm:grid-cols-3">
           {filteredRecipes.map((recipe) => (

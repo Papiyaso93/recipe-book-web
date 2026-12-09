@@ -10,6 +10,7 @@ import {
   LogoutIcon,
   MaterialsIcon,
   PanelCloseIcon,
+  PanelOpenIcon,
   RecipesIcon,
   SettingsIcon,
   ShoppingListIcon,
@@ -57,8 +58,8 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   function linkClasses(href: string) {
-    return `flex items-center gap-2.5 overflow-hidden rounded-[9px] px-2.5 py-2 text-[13px] font-medium transition-colors ${
-      isActive(href) ? "bg-accent/10 text-accent" : "text-ink-muted hover:bg-background"
+    return `flex items-center gap-2.5 overflow-hidden rounded-[9px] px-2.5 py-2 text-[13px] transition-colors ${
+      isActive(href) ? "bg-accent/10 font-bold text-accent" : "font-medium text-ink hover:bg-background"
     }`;
   }
 
@@ -74,11 +75,24 @@ export function AppShell({ children }: { children: React.ReactNode }) {
           <button
             onClick={collapsed ? toggle : undefined}
             aria-label={collapsed ? "Ouvrir le menu" : undefined}
-            className={`flex min-w-0 flex-shrink-0 items-center gap-2 transition-transform duration-150 ${
-              collapsed ? "hover:scale-105 active:scale-95" : "cursor-default"
-            }`}
+            className={`group flex min-w-0 flex-shrink-0 items-center gap-2 ${collapsed ? "" : "cursor-default"}`}
           >
-            <Image src="/logo.svg" alt="" width={32} height={32} className="h-8 w-8 flex-shrink-0 rounded-[8px]" />
+            <span className="relative h-8 w-8 flex-shrink-0">
+              <Image
+                src="/logo.svg"
+                alt=""
+                width={32}
+                height={32}
+                className={`absolute inset-0 h-8 w-8 rounded-[8px] transition-opacity duration-150 ${
+                  collapsed ? "group-hover:opacity-0" : ""
+                }`}
+              />
+              {collapsed && (
+                <span className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-accent-tint text-[#F3F5EC] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                  <PanelOpenIcon className="h-[18px] w-[18px]" />
+                </span>
+              )}
+            </span>
             <NavLabel collapsed={collapsed}>
               <span className="text-[15px] font-bold text-accent-tint">Gohan</span>
             </NavLabel>
