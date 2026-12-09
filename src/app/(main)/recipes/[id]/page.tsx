@@ -138,7 +138,7 @@ function RecipeDetail() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-xl px-6 py-10">
+      <main className="mx-auto max-w-4xl px-8 py-10">
         <p className="text-sm text-neutral-500">Chargement...</p>
       </main>
     );
@@ -146,11 +146,8 @@ function RecipeDetail() {
 
   if (!recipe) {
     return (
-      <main className="mx-auto max-w-xl px-6 py-10">
+      <main className="mx-auto max-w-4xl px-8 py-10">
         <p className="text-sm text-neutral-500">Recette introuvable.</p>
-        <Link href="/" className="text-sm text-green-700 underline">
-          Retour
-        </Link>
       </main>
     );
   }
@@ -169,11 +166,7 @@ function RecipeDetail() {
   const perServing = roundMacros(divideMacros(sumMacros(knownMacros), recipe.servings || 1));
 
   return (
-    <main className="mx-auto max-w-xl px-6 py-10">
-      <Link href="/" className="text-sm text-neutral-500 underline">
-        ← Mes recettes
-      </Link>
-
+    <main className="mx-auto max-w-4xl px-8 py-10">
       {recipe.photo_url && (
         <FocusedImage
           src={recipe.photo_url}

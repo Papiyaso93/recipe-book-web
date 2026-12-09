@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient, ShoppingListItem, Unit } from "@/lib/supabase/types";
 
@@ -75,12 +74,8 @@ function ShoppingList() {
   const hasChecked = items.some((i) => i.is_checked);
 
   return (
-    <main className="mx-auto max-w-xl px-6 py-10">
-      <Link href="/" className="text-sm text-neutral-500 underline">
-        ← Mes recettes
-      </Link>
-
-      <div className="mt-4 mb-6 flex items-center justify-between">
+    <main className="mx-auto max-w-4xl px-8 py-10">
+      <div className="mb-6 flex items-center justify-between">
         <h1 className="text-2xl font-bold">Liste de courses</h1>
         {hasChecked && (
           <button onClick={handleClearChecked} className="text-sm text-red-600 underline">

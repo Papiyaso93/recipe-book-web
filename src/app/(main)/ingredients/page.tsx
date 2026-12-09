@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient } from "@/lib/supabase/types";
 
@@ -65,12 +64,8 @@ function IngredientsLibrary() {
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-6 py-10">
-      <Link href="/" className="text-sm text-neutral-500 underline">
-        ← Mes recettes
-      </Link>
-
-      <h1 className="mt-4 mb-6 text-2xl font-bold">
+    <main className="mx-auto max-w-4xl px-8 py-10">
+      <h1 className="mb-6 text-2xl font-bold">
         Bibliothèque d&apos;ingrédients
       </h1>
 
