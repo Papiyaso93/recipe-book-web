@@ -7,4 +7,11 @@ export {
   Settings as SettingsIcon,
   LogOut as LogoutIcon,
   PanelLeftClose as PanelCloseIcon,
+  PanelLeftOpen as PanelOpenIcon,
+  ChevronDown as ChevronDownIcon,
+  Search as SearchIcon,
+  SearchX as NoResultsIcon,
+  SlidersHorizontal as FilterIcon,
+  Star as FavoriteIcon,
+  UtensilsCrossed as EmptyLibraryIcon,
 } from "lucide-react";
