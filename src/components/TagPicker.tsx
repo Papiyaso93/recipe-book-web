@@ -36,10 +36,10 @@ function ChipGroup({
             type="button"
             key={tag.id}
             onClick={() => onToggle(tag.id)}
-            className={`rounded-full border px-3 py-1 text-sm ${
+            className={`rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
               selected
-                ? "border-green-700 bg-green-700 text-white"
-                : "border-neutral-300 text-neutral-700"
+                ? "border-transparent bg-accent text-white"
+                : "border-border text-ink hover:bg-background"
             }`}
           >
             {tag.name}
@@ -74,7 +74,7 @@ export function TagPicker({
   }
 
   if (tags.length === 0) {
-    return <p className="text-sm text-neutral-500">Aucun tag disponible pour l&apos;instant.</p>;
+    return <p className="text-sm text-ink-muted">Aucun tag disponible pour l&apos;instant.</p>;
   }
 
   const categories: TagCategory[] = ["typeDePlat", "regime", "autre"];
@@ -86,7 +86,7 @@ export function TagPicker({
         if (tagsInCategory.length === 0) return null;
         return (
           <div key={category}>
-            <p className="mb-1 text-xs text-neutral-500">{CATEGORY_LABELS[category]}</p>
+            <p className="mb-2 text-xs font-semibold text-ink">{CATEGORY_LABELS[category]}</p>
             <ChipGroup tags={tagsInCategory} selectedIds={selectedIds} onToggle={toggle} />
           </div>
         );

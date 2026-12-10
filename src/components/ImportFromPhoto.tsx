@@ -6,6 +6,7 @@ import {
   IMPORT_ERROR_MESSAGES,
   type ExtractedRecipeDraft,
 } from "@/lib/recipeImport";
+import { AiImportIcon, PhotoCreationIcon } from "@/components/icons";
 
 export function ImportFromPhoto({
   knownIngredientNames,
@@ -38,24 +39,37 @@ export function ImportFromPhoto({
   }
 
   return (
-    <div className="flex flex-col gap-2 rounded-xl border border-dashed border-neutral-300 p-4">
-      <label className="flex flex-col gap-1">
-        <span className="text-sm font-medium">Importer depuis une ou plusieurs photos</span>
-        <span className="text-xs text-neutral-500">
+    <div className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-surface px-8 py-10 text-center">
+      <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10">
+        <AiImportIcon className="h-5 w-5 text-accent" />
+      </span>
+      <div>
+        <p className="text-[15px] font-semibold text-ink">Importer depuis une ou plusieurs photos</p>
+        <p className="mt-1 text-[13px] text-ink-muted">
           Page de livre, note manuscrite ou capture d&apos;écran — l&apos;IA pré-remplit le
-          formulaire ci-dessous.
-        </span>
-        <input
-          type="file"
-          accept="image/*"
-          multiple
-          onChange={handleFiles}
-          disabled={loading}
-          className="mt-1 text-sm"
-        />
-      </label>
+          formulaire pour toi.
+        </p>
+      </div>
 
-      {loading && <p className="text-sm text-neutral-500">Lecture de la photo...</p>}
+      <label
+        htmlFor="recipe-import-photo-input"
+        className={`flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity ${
+          loading ? "cursor-default opacity-60" : "cursor-pointer hover:opacity-90"
+        }`}
+      >
+        <PhotoCreationIcon className="h-4 w-4" />
+        {loading ? "Lecture de la photo..." : "Choisir une ou plusieurs photos"}
+      </label>
+      <input
+        id="recipe-import-photo-input"
+        type="file"
+        accept="image/*"
+        multiple
+        onChange={handleFiles}
+        disabled={loading}
+        className="hidden"
+      />
+
       {error && <p className="text-sm text-red-600">{error}</p>}
     </div>
   );

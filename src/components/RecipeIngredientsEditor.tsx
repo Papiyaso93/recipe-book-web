@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient, Unit, RecipeIngredientDraft } from "@/lib/supabase/types";
 import {
@@ -10,6 +10,86 @@ import {
   divideMacros,
   roundMacros,
 } from "@/lib/nutrition";
+import { AddIcon, CheckIcon, ChevronDownIcon, DeleteIcon } from "@/components/icons";
+import { NumberField } from "@/components/NumberField";
+
+function IngredientCombobox({
+  ingredients,
+  value,
+  onChange,
+}: {
+  ingredients: Ingredient[];
+  value: string | null;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [query, setQuery] = useState("");
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+        setQuery("");
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open]);
+
+  const selected = ingredients.find((i) => i.id === value) ?? null;
+  const filtered = query.trim()
+    ? ingredients.filter((i) => i.name.toLowerCase().includes(query.trim().toLowerCase()))
+    : ingredients;
+
+  return (
+    <div ref={containerRef} className="relative flex-1">
+      <div className="relative">
+        <input
+          value={open ? query : selected?.name ?? ""}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            if (!open) setOpen(true);
+          }}
+          onFocus={(e) => {
+            setOpen(true);
+            setQuery(selected?.name ?? "");
+            e.target.select();
+          }}
+          placeholder="Choisir un ingrédient"
+          className="w-full rounded-lg border border-border bg-background px-3 py-1.5 pr-8 text-[14px] text-ink outline-none focus:border-accent"
+        />
+        <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
+      </div>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-56 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+          {filtered.length === 0 && (
+            <p className="px-3 py-2 text-[13px] text-ink-muted">Aucun résultat.</p>
+          )}
+          {filtered.map((ingredient) => (
+            <button
+              key={ingredient.id}
+              type="button"
+              onClick={() => {
+                onChange(ingredient.id);
+                setQuery("");
+                setOpen(false);
+              }}
+              className={`flex w-full items-center justify-between px-3 py-2 text-left text-[13px] hover:bg-background ${
+                ingredient.id === value ? "font-medium text-accent" : "text-ink"
+              }`}
+            >
+              {ingredient.name}
+              {ingredient.id === value && <CheckIcon className="h-3.5 w-3.5 flex-shrink-0" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
 
 export function useIngredientOptions() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
@@ -31,8 +111,71 @@ export function useIngredientOptions() {
   return { ingredients, units };
 }
 
-function emptyRow(): RecipeIngredientDraft {
-  return { ingredient_id: null, raw_name: "", quantity: 1, unit_id: null };
+function emptyRow(units: Unit[]): RecipeIngredientDraft {
+  const gram = units.find((u) => u.short_label === "g");
+  return { ingredient_id: null, raw_name: "", quantity: 100, unit_id: gram?.id ?? null };
+}
+
+function UnitDropdown({
+  units,
+  value,
+  onChange,
+}: {
+  units: Unit[];
+  value: string | null;
+  onChange: (id: string) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    if (!open) return;
+    function handleClickOutside(e: MouseEvent) {
+      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
+        setOpen(false);
+      }
+    }
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => document.removeEventListener("mousedown", handleClickOutside);
+  }, [open]);
+
+  const selected = units.find((u) => u.id === value) ?? null;
+
+  return (
+    <div ref={containerRef} className="relative w-24 flex-shrink-0">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        className="flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-left text-[13px]"
+      >
+        <span className={selected ? "text-ink" : "text-ink-muted"}>
+          {selected ? selected.short_label : "Unité"}
+        </span>
+        <ChevronDownIcon className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" />
+      </button>
+
+      {open && (
+        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-56 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+          {units.map((unit) => (
+            <button
+              key={unit.id}
+              type="button"
+              onClick={() => {
+                onChange(unit.id);
+                setOpen(false);
+              }}
+              className={`flex w-full items-center justify-between px-3 py-2 text-left text-[13px] hover:bg-background ${
+                unit.id === value ? "font-medium text-accent" : "text-ink"
+              }`}
+            >
+              {unit.short_label}
+              {unit.id === value && <CheckIcon className="h-3.5 w-3.5 flex-shrink-0" />}
+            </button>
+          ))}
+        </div>
+      )}
+    </div>
+  );
 }
 
 export function RecipeIngredientsEditor({
@@ -48,6 +191,8 @@ export function RecipeIngredientsEditor({
   units: Unit[];
   servings: number;
 }) {
+  const [detailsOpen, setDetailsOpen] = useState(false);
+
   function updateRow(index: number, patch: Partial<RecipeIngredientDraft>) {
     const next = rows.slice();
     next[index] = { ...next[index], ...patch };
@@ -55,7 +200,7 @@ export function RecipeIngredientsEditor({
   }
 
   function addRow() {
-    onChange([...rows, emptyRow()]);
+    onChange([...rows, emptyRow(units)]);
   }
 
   function removeRow(index: number) {
@@ -72,93 +217,109 @@ export function RecipeIngredientsEditor({
   const knownMacros = macrosByRow.filter((m): m is NonNullable<typeof m> => m != null);
   const total = roundMacros(sumMacros(knownMacros));
   const perServing = roundMacros(divideMacros(sumMacros(knownMacros), servings || 1));
-  const hasUnknown = macrosByRow.some((m) => m == null) && rows.length > 0;
+  const unknownIngredientNames = rows
+    .map((row, i) =>
+      row.ingredient_id != null && macrosByRow[i] == null
+        ? ingredients.find((ing) => ing.id === row.ingredient_id)?.name
+        : null
+    )
+    .filter((name): name is string => name != null);
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-2.5">
       {rows.map((row, index) => (
-        <div key={index} className="flex items-center gap-2">
-          <select
-            value={row.ingredient_id ?? ""}
-            onChange={(e) =>
-              updateRow(index, { ingredient_id: e.target.value || null })
-            }
-            className="flex-1 rounded-lg border border-neutral-300 px-3 py-2"
-          >
-            <option value="">Ingrédient libre</option>
-            {ingredients.map((ingredient) => (
-              <option key={ingredient.id} value={ingredient.id}>
-                {ingredient.name}
-              </option>
-            ))}
-          </select>
-
-          {!row.ingredient_id && (
-            <input
-              placeholder="Nom libre"
-              value={row.raw_name}
-              onChange={(e) => updateRow(index, { raw_name: e.target.value })}
-              className="flex-1 rounded-lg border border-neutral-300 px-3 py-2"
+        <div key={index} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+          <div className="flex items-center gap-2">
+            <IngredientCombobox
+              ingredients={ingredients}
+              value={row.ingredient_id}
+              onChange={(id) => updateRow(index, { ingredient_id: id })}
             />
-          )}
+            <button
+              type="button"
+              onClick={() => removeRow(index)}
+              aria-label="Retirer l'ingrédient"
+              className="flex h-7 w-7 flex-shrink-0 items-center justify-center text-ink-muted hover:text-red-600"
+            >
+              <DeleteIcon className="h-4 w-4" />
+            </button>
+          </div>
 
-          <input
-            type="number"
-            step="0.1"
-            min={0}
-            value={row.quantity}
-            onChange={(e) => updateRow(index, { quantity: Number(e.target.value) })}
-            className="w-20 rounded-lg border border-neutral-300 px-3 py-2"
-          />
+          <div className="flex gap-2">
+            <NumberField
+              value={row.quantity}
+              onChange={(quantity) => updateRow(index, { quantity })}
+              step="0.1"
+              className="w-20 rounded-lg border border-border bg-background px-3 py-1.5 text-[13px] text-ink outline-none focus:border-accent"
+            />
 
-          <select
-            value={row.unit_id ?? ""}
-            onChange={(e) => updateRow(index, { unit_id: e.target.value || null })}
-            className="w-32 rounded-lg border border-neutral-300 px-3 py-2"
-          >
-            <option value="">Unité</option>
-            {units.map((unit) => (
-              <option key={unit.id} value={unit.id}>
-                {unit.short_label}
-              </option>
-            ))}
-          </select>
-
-          <button
-            type="button"
-            onClick={() => removeRow(index)}
-            className="text-sm text-red-600 underline"
-          >
-            Retirer
-          </button>
+            <UnitDropdown
+              units={units}
+              value={row.unit_id}
+              onChange={(unit_id) => updateRow(index, { unit_id })}
+            />
+          </div>
         </div>
       ))}
 
       <button
         type="button"
         onClick={addRow}
-        className="self-start text-sm text-green-700 underline"
+        className="flex items-center gap-1.5 self-start text-[13px] font-medium text-accent hover:underline"
       >
-        + Ajouter un ingrédient
+        <AddIcon className="h-3.5 w-3.5" />
+        Ajouter un ingrédient
       </button>
 
       {rows.length > 0 && (
-        <div className="mt-2 rounded-lg bg-neutral-50 px-3 py-2 text-sm text-neutral-600">
-          <p>
-            Total : {total.calories} kcal · {total.proteins}g prot · {total.carbs}g gluc ·{" "}
-            {total.fat}g lip
-          </p>
-          <p>
-            Par portion : {perServing.calories} kcal · {perServing.proteins}g prot ·{" "}
-            {perServing.carbs}g gluc · {perServing.fat}g lip
-          </p>
-          {hasUnknown && (
-            <p className="mt-1 text-amber-600">
-              Certains ingrédients n&apos;ont pas de conversion en grammes et ne sont pas
-              comptés.
-            </p>
+        <div className="mt-1 rounded-xl bg-accent/10 px-3.5 py-3">
+          <button
+            type="button"
+            onClick={() => setDetailsOpen((v) => !v)}
+            className="flex w-full items-center justify-between"
+          >
+            <div className="text-left">
+              <p className="text-xs text-accent">Par portion</p>
+              <p className="text-[15px] font-medium text-accent-tint">{perServing.calories} kcal</p>
+            </div>
+            <span className="flex items-center gap-1 text-xs text-accent">
+              Détails
+              <ChevronDownIcon
+                className={`h-3.5 w-3.5 transition-transform ${detailsOpen ? "rotate-180" : ""}`}
+              />
+            </span>
+          </button>
+
+          {detailsOpen && (
+            <div className="mt-3 border-t border-accent/15 pt-3">
+              <div className="grid grid-cols-3 gap-2">
+                <div className="rounded-lg bg-surface px-2 py-2 text-center">
+                  <p className="text-[11px] text-ink-muted">Protéines</p>
+                  <p className="text-[14px] font-medium text-ink">{perServing.proteins}g</p>
+                </div>
+                <div className="rounded-lg bg-surface px-2 py-2 text-center">
+                  <p className="text-[11px] text-ink-muted">Glucides</p>
+                  <p className="text-[14px] font-medium text-ink">{perServing.carbs}g</p>
+                </div>
+                <div className="rounded-lg bg-surface px-2 py-2 text-center">
+                  <p className="text-[11px] text-ink-muted">Lipides</p>
+                  <p className="text-[14px] font-medium text-ink">{perServing.fat}g</p>
+                </div>
+              </div>
+              <p className="mt-2.5 text-xs text-ink">
+                Total recette : {total.calories} kcal · {total.proteins}g protéines ·{" "}
+                {total.carbs}g glucides · {total.fat}g lipides
+              </p>
+            </div>
           )}
         </div>
+      )}
+
+      {unknownIngredientNames.length > 0 && (
+        <p className="text-xs text-amber-600">
+          Certains ingrédients ne sont pas inclus dans le total : leur quantité ne peut pas être
+          convertie en grammes ({unknownIngredientNames.join(", ")}).
+        </p>
       )}
     </div>
   );

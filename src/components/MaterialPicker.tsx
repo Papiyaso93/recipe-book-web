@@ -37,7 +37,7 @@ export function MaterialPicker({
 
   if (materials.length === 0) {
     return (
-      <p className="text-sm text-neutral-500">Aucun matériel disponible pour l&apos;instant.</p>
+      <p className="text-sm text-ink-muted">Aucun matériel disponible pour l&apos;instant.</p>
     );
   }
 
@@ -50,10 +50,10 @@ export function MaterialPicker({
             type="button"
             key={material.id}
             onClick={() => toggle(material.id)}
-            className={`rounded-full border px-3 py-1 text-sm ${
+            className={`rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
               selected
-                ? "border-green-700 bg-green-700 text-white"
-                : "border-neutral-300 text-neutral-700"
+                ? "border-transparent bg-accent text-white"
+                : "border-border text-ink hover:bg-background"
             }`}
           >
             {material.name}
