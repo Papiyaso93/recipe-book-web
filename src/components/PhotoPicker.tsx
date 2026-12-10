@@ -10,6 +10,7 @@ import {
   useElementSize,
   useImageNaturalSize,
 } from "@/lib/focusedPhoto";
+import { PhotoCreationIcon } from "@/components/icons";
 
 export function PhotoPicker({
   draft,
@@ -95,8 +96,19 @@ export function PhotoPicker({
         type="file"
         accept="image/*"
         onChange={handleFileChange}
-        className="text-sm"
+        className="hidden"
+        id="recipe-photo-input"
       />
+
+      {!draft.previewUrl && (
+        <label
+          htmlFor="recipe-photo-input"
+          className="flex h-[220px] w-full cursor-pointer flex-col items-center justify-center gap-1.5 rounded-2xl border border-dashed border-border bg-surface text-ink-muted transition-colors duration-300 ease-out hover:border-accent/40 hover:bg-accent/5 hover:text-accent"
+        >
+          <PhotoCreationIcon className="h-5 w-5" />
+          <span className="text-[13px]">Ajouter une photo</span>
+        </label>
+      )}
 
       {draft.previewUrl && (
         <>
@@ -105,7 +117,7 @@ export function PhotoPicker({
             onPointerDown={handlePointerDown}
             onPointerMove={handlePointerMove}
             onPointerUp={handlePointerUp}
-            className="relative aspect-video w-full max-w-sm touch-none cursor-grab overflow-hidden rounded-lg border border-neutral-300 bg-neutral-100 active:cursor-grabbing"
+            className="relative aspect-[4/3] w-80 touch-none cursor-grab overflow-hidden rounded-2xl border border-border bg-background active:cursor-grabbing"
           >
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
@@ -127,9 +139,11 @@ export function PhotoPicker({
               }
             />
           </div>
-          <p className="text-xs text-neutral-500">Maintiens et glisse sur la photo pour la recadrer.</p>
+          <p className="w-80 text-xs text-ink-muted">
+            Maintiens et glisse sur la photo pour la recadrer.
+          </p>
 
-          <label className="flex items-center gap-2 text-sm">
+          <label className="flex w-80 items-center gap-2 text-xs text-ink-muted">
             Zoom
             <input
               type="range"
@@ -138,16 +152,25 @@ export function PhotoPicker({
               step={0.01}
               value={draft.zoomScale}
               onChange={(e) => onChange({ ...draft, zoomScale: Number(e.target.value) })}
+              className="flex-1"
             />
           </label>
 
-          <button
-            type="button"
-            onClick={handleRemove}
-            className="self-start text-sm text-red-600 underline"
-          >
-            Retirer la photo
-          </button>
+          <div className="flex items-center gap-2">
+            <label
+              htmlFor="recipe-photo-input"
+              className="cursor-pointer rounded-lg border border-border bg-surface px-3 py-1.5 text-xs font-medium text-ink transition-colors hover:bg-background"
+            >
+              Changer la photo
+            </label>
+            <button
+              type="button"
+              onClick={handleRemove}
+              className="rounded-lg border border-transparent px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+            >
+              Supprimer
+            </button>
+          </div>
         </>
       )}
     </div>

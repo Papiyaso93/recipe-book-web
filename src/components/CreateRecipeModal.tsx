@@ -29,18 +29,28 @@ function Option({
       type="button"
       onClick={onClick}
       disabled={disabled}
-      className={`flex items-center gap-3.5 rounded-xl border border-border px-4 py-3.5 text-left transition-colors ${
-        disabled ? "cursor-default opacity-50" : "hover:bg-background"
+      className={`flex items-center gap-3.5 rounded-xl border px-4 py-3.5 text-left transition-colors ${
+        disabled ? "cursor-default border-border bg-background" : "border-border hover:bg-background"
       }`}
     >
-      <span className="flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[10px] bg-accent/10">
-        <Icon className="h-[19px] w-[19px] text-accent" />
+      <span
+        className={`flex h-10 w-10 flex-shrink-0 items-center justify-center rounded-[10px] ${
+          disabled ? "bg-ink-muted/10" : "bg-accent/10"
+        }`}
+      >
+        <Icon className={`h-[19px] w-[19px] ${disabled ? "text-ink-muted" : "text-accent"}`} />
       </span>
       <span className="flex-1">
         <span className="flex items-center gap-1.5">
-          <span className="text-[14px] font-semibold text-ink">{title}</span>
+          <span className={`text-[14px] font-semibold ${disabled ? "text-ink-muted" : "text-ink"}`}>
+            {title}
+          </span>
           {badge && (
-            <span className="rounded-full bg-accent/10 px-2 py-0.5 text-[10px] font-semibold text-accent">
+            <span
+              className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${
+                disabled ? "bg-ink-muted/10 text-ink-muted" : "bg-accent/10 text-accent"
+              }`}
+            >
               {badge}
             </span>
           )}
@@ -57,7 +67,7 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/30 p-4"
+      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
       onClick={onClose}
     >
       <div
@@ -67,7 +77,7 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
         <div className="mb-4 flex items-start justify-between">
           <div>
             <p className="text-[16px] font-semibold text-ink">Nouvelle recette</p>
-            <p className="mt-0.5 text-[13px] text-ink-muted">Comment veux-tu l'ajouter ?</p>
+            <p className="mt-0.5 text-[13px] text-ink-muted">Comment veux-tu l&apos;ajouter ?</p>
           </div>
           <button
             onClick={onClose}
@@ -88,9 +98,9 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
           <Option
             icon={PhotoCreationIcon}
             title="Depuis une photo"
-            description="Bientôt disponible"
+            description="L'IA remplit le formulaire pour toi"
             badge="IA"
-            disabled
+            onClick={() => router.push("/recipes/new?mode=photo")}
           />
           <Option
             icon={UrlCreationIcon}

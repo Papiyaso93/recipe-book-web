@@ -34,4 +34,7 @@ export {
   Heart as FavoriteIcon,
   SlidersVertical as DisplayOptionsIcon,
   Check as CheckIcon,
+  Flame as CookTimeIcon,
+  Trash2 as DeleteIcon,
+  Sparkles as AiImportIcon,
 } from "lucide-react";
