@@ -28,6 +28,7 @@ function EditRecipeForm() {
   const [prepTimeMinutes, setPrepTimeMinutes] = useState(0);
   const [cookTimeMinutes, setCookTimeMinutes] = useState(0);
   const [stepsText, setStepsText] = useState("");
+  const [source, setSource] = useState("");
   const [ingredientRows, setIngredientRows] = useState<RecipeIngredientDraft[]>([]);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [materialIds, setMaterialIds] = useState<string[]>([]);
@@ -54,6 +55,7 @@ function EditRecipeForm() {
         setPrepTimeMinutes(recipe.prep_time_minutes);
         setCookTimeMinutes(recipe.cook_time_minutes);
         setStepsText(recipe.steps.join("\n"));
+        setSource(recipe.source_url ?? "");
         setPhoto(photoDraftFromRecipe(recipe));
       }
 
@@ -101,6 +103,7 @@ function EditRecipeForm() {
         prep_time_minutes: prepTimeMinutes,
         cook_time_minutes: cookTimeMinutes,
         steps,
+        source_url: source.trim() || null,
         ...photoFields,
       })
       .eq("id", id);
@@ -306,6 +309,16 @@ function EditRecipeForm() {
             rows={6}
             value={stepsText}
             onChange={(e) => setStepsText(e.target.value)}
+            className="rounded-lg border border-neutral-300 px-3 py-2"
+          />
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-sm font-medium">Source (optionnel)</span>
+          <input
+            value={source}
+            onChange={(e) => setSource(e.target.value)}
+            placeholder="Lien ou référence (livre, page...)"
             className="rounded-lg border border-neutral-300 px-3 py-2"
           />
         </label>

@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
@@ -58,6 +58,30 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unmatchedMaterials, setUnmatchedMaterials] = useState<string[]>([]);
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; servings?: string }>({});
+  const nameRef = useRef<HTMLInputElement>(null);
+  const servingsRef = useRef<HTMLDivElement>(null);
+
+  function validate(): { name?: string; servings?: string } {
+    const errors: { name?: string; servings?: string } = {};
+    if (!name.trim()) errors.name = "Le nom est obligatoire.";
+    if (servings < 1) errors.servings = "Il faut au moins 1 portion.";
+    return errors;
+  }
+
+  function handleNameChange(value: string) {
+    setName(value);
+    if (fieldErrors.name) {
+      setFieldErrors((prev) => ({ ...prev, name: value.trim() ? undefined : prev.name }));
+    }
+  }
+
+  function handleServingsChange(value: number) {
+    setServings(value);
+    if (fieldErrors.servings) {
+      setFieldErrors((prev) => ({ ...prev, servings: value >= 1 ? undefined : prev.servings }));
+    }
+  }
 
   function handleImported(draft: ExtractedRecipeDraft, files: File[]) {
     if (files[0]) {
@@ -108,8 +132,18 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError(null);
+
+    const errors = validate();
+    if (errors.name || errors.servings) {
+      setFieldErrors(errors);
+      const target = errors.name ? nameRef.current : servingsRef.current;
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (errors.name) nameRef.current?.focus();
+      return;
+    }
+    setFieldErrors({});
+    setSaving(true);
 
     const cleanedSteps = steps.map((s) => s.trim()).filter((s) => s.length > 0);
 
@@ -118,7 +152,8 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
       photoFields = await resolvePhotoFields(photo);
     } catch (photoError) {
       setSaving(false);
-      setError(photoError instanceof Error ? photoError.message : "Échec de l'upload de la photo");
+      setError("La photo n'a pas pu être envoyée. Réessaie.");
+      console.error(photoError);
       return;
     }
 
@@ -138,7 +173,8 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
 
     if (error) {
       setSaving(false);
-      setError(error.message);
+      setError("Une erreur est survenue, réessaie.");
+      console.error(error);
       return;
     }
 
@@ -162,7 +198,8 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
 
       if (ingredientsError) {
         setSaving(false);
-        setError(ingredientsError.message);
+        setError("Une erreur est survenue, réessaie.");
+        console.error(ingredientsError);
         return;
       }
     }
@@ -174,7 +211,8 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
 
       if (tagsError) {
         setSaving(false);
-        setError(tagsError.message);
+        setError("Une erreur est survenue, réessaie.");
+        console.error(tagsError);
         return;
       }
     }
@@ -186,7 +224,8 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
 
       if (materialsError) {
         setSaving(false);
-        setError(materialsError.message);
+        setError("Une erreur est survenue, réessaie.");
+        console.error(materialsError);
         return;
       }
     }
@@ -225,18 +264,32 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
             <div>
               <div className="mb-1.5 text-xs font-semibold text-ink">Nom</div>
               <input
-                required
+                ref={nameRef}
                 value={name}
-                onChange={(e) => setName(e.target.value)}
+                onChange={(e) => handleNameChange(e.target.value)}
                 placeholder="Ex. Poulet frit coréen"
-                className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-accent"
+                className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-accent ${
+                  fieldErrors.name ? "border-red-400" : "border-border"
+                }`}
               />
+              {fieldErrors.name && (
+                <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>
+              )}
             </div>
 
             <div className="flex gap-3">
-              <div className="flex-1">
+              <div ref={servingsRef} className="flex-1">
                 <div className="mb-1.5 text-xs font-semibold text-ink">Portions</div>
-                <NumberField value={servings} onChange={setServings} />
+                <NumberField
+                  value={servings}
+                  onChange={handleServingsChange}
+                  className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-accent ${
+                    fieldErrors.servings ? "border-red-400" : "border-border"
+                  }`}
+                />
+                {fieldErrors.servings && (
+                  <p className="mt-1 text-xs text-red-600">{fieldErrors.servings}</p>
+                )}
               </div>
               <div className="flex-1">
                 <div className="mb-1.5 text-xs font-semibold text-ink">Préparation (min)</div>
