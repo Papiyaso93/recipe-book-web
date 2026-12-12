@@ -37,4 +37,5 @@ export {
   Flame as CookTimeIcon,
   Trash2 as DeleteIcon,
   Sparkles as AiImportIcon,
+  BookOpen as SourceReferenceIcon,
 } from "lucide-react";

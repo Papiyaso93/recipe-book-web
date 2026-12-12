@@ -24,6 +24,21 @@ import {
   roundMacros,
 } from "@/lib/nutrition";
 import { computeCharacteristics } from "@/lib/characteristics";
+import { UrlCreationIcon, SourceReferenceIcon, ChevronRightIcon } from "@/components/icons";
+
+// Le champ "source" accepte aussi bien un lien qu'une référence libre (livre, page...) — on ne
+// le traite comme lien cliquable que si c'est une URL http/https avec un domaine (même logique
+// que validLink(_:) dans RecipeDetailView.swift côté iOS).
+function validSourceLink(source: string): URL | null {
+  try {
+    const url = new URL(source);
+    if (url.protocol !== "http:" && url.protocol !== "https:") return null;
+    if (!url.host) return null;
+    return url;
+  } catch {
+    return null;
+  }
+}
 
 function RecipeDetail() {
   const { id } = useParams<{ id: string }>();
@@ -323,6 +338,35 @@ function RecipeDetail() {
               </li>
             ))}
           </ol>
+        </div>
+      )}
+
+      {recipe.source_url && (
+        <div className="mt-6">
+          <h2 className="mb-2 font-semibold">Source</h2>
+          {(() => {
+            const link = validSourceLink(recipe.source_url);
+            if (link) {
+              return (
+                <a
+                  href={link.href}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="flex items-center gap-2 text-sm font-medium text-green-700"
+                >
+                  <UrlCreationIcon className="h-4 w-4" />
+                  {link.host.replace(/^www\./, "")}
+                  <ChevronRightIcon className="h-4 w-4" />
+                </a>
+              );
+            }
+            return (
+              <p className="flex items-center gap-2 text-sm text-neutral-600">
+                <SourceReferenceIcon className="h-4 w-4" />
+                {recipe.source_url}
+              </p>
+            );
+          })()}
         </div>
       )}
 
