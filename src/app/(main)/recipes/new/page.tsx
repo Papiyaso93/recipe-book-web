@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
@@ -18,6 +18,39 @@ import type { RecipeIngredientDraft } from "@/lib/supabase/types";
 import { DeleteIcon, AddIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+
+function useConfirmLeave(enabled: boolean) {
+  const [pendingHref, setPendingHref] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (!enabled) return;
+
+    function handleBeforeUnload(e: BeforeUnloadEvent) {
+      e.preventDefault();
+    }
+
+    function handleClick(e: MouseEvent) {
+      const anchor = (e.target as HTMLElement).closest("a");
+      if (!anchor) return;
+      const href = anchor.getAttribute("href");
+      if (!href || href.startsWith("#") || anchor.target === "_blank") return;
+      if (anchor.origin !== window.location.origin) return;
+      e.preventDefault();
+      e.stopPropagation();
+      setPendingHref(href);
+    }
+
+    window.addEventListener("beforeunload", handleBeforeUnload);
+    document.addEventListener("click", handleClick, true);
+    return () => {
+      window.removeEventListener("beforeunload", handleBeforeUnload);
+      document.removeEventListener("click", handleClick, true);
+    };
+  }, [enabled]);
+
+  return { pendingHref, clearPending: () => setPendingHref(null) };
+}
 
 function FormCard({
   title,
@@ -61,6 +94,20 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; servings?: string }>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const servingsRef = useRef<HTMLDivElement>(null);
+
+  const isDirty =
+    name.trim() !== "" ||
+    servings !== 2 ||
+    prepTimeMinutes !== 0 ||
+    cookTimeMinutes !== 0 ||
+    steps.some((s) => s.trim() !== "") ||
+    ingredientRows.length > 0 ||
+    tagIds.length > 0 ||
+    materialIds.length > 0 ||
+    source.trim() !== "" ||
+    photo.file != null;
+
+  const { pendingHref, clearPending } = useConfirmLeave(step === "form" && isDirty && !saving);
 
   function validate(): { name?: string; servings?: string } {
     const errors: { name?: string; servings?: string } = {};
@@ -230,7 +277,8 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
       }
     }
 
-    router.push(`/recipes/${data.id}`);
+    setSaving(false);
+    router.push(`/recipes/${data.id}?created=1`);
   }
 
   if (step === "import") {
@@ -262,7 +310,9 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
         <FormCard title="Informations générales">
           <div className="flex flex-col gap-3">
             <div>
-              <div className="mb-1.5 text-xs font-semibold text-ink">Nom</div>
+              <div className="mb-1.5 text-xs font-semibold text-ink">
+                Nom <span className="text-red-500">*</span>
+              </div>
               <input
                 ref={nameRef}
                 value={name}
@@ -279,7 +329,9 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
 
             <div className="flex gap-3">
               <div ref={servingsRef} className="flex-1">
-                <div className="mb-1.5 text-xs font-semibold text-ink">Portions</div>
+                <div className="mb-1.5 text-xs font-semibold text-ink">
+                  Portions <span className="text-red-500">*</span>
+                </div>
                 <NumberField
                   value={servings}
                   onChange={handleServingsChange}
@@ -386,7 +438,7 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
           </div>
         </FormCard>
 
-        <FormCard title="Source (optionnel)">
+        <FormCard title="Source">
           <input
             value={source}
             onChange={(e) => setSource(e.target.value)}
@@ -395,16 +447,35 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
           />
         </FormCard>
 
+        <p className="text-xs text-ink-muted">
+          <span className="text-red-500">*</span> Champs obligatoires
+        </p>
+
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button
           type="submit"
           disabled={saving}
-          className="rounded-xl bg-accent px-3 py-3 font-semibold text-white disabled:opacity-50"
+          className="w-full rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
         >
           {saving ? "Enregistrement..." : "Créer la recette"}
         </button>
       </form>
+
+      {pendingHref && (
+        <ConfirmDialog
+          title="Quitter le formulaire ?"
+          description="Les informations saisies seront perdues."
+          confirmLabel="Quitter"
+          cancelLabel="Rester"
+          onConfirm={() => {
+            const href = pendingHref;
+            clearPending();
+            router.push(href);
+          }}
+          onCancel={clearPending}
+        />
+      )}
     </main>
   );
 }

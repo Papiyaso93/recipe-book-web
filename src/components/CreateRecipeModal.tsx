@@ -93,14 +93,20 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
             icon={ManualCreationIcon}
             title="Manuellement"
             description="Je remplis le formulaire moi-même"
-            onClick={() => router.push("/recipes/new")}
+            onClick={() => {
+              onClose();
+              router.push("/recipes/new");
+            }}
           />
           <Option
             icon={PhotoCreationIcon}
             title="Depuis une photo"
             description="L'IA remplit le formulaire pour toi"
             badge="IA"
-            onClick={() => router.push("/recipes/new?mode=photo")}
+            onClick={() => {
+              onClose();
+              router.push("/recipes/new?mode=photo");
+            }}
           />
           <Option
             icon={UrlCreationIcon}

@@ -1,10 +1,11 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { useParams, useRouter } from "next/navigation";
+import { Suspense, useEffect, useState } from "react";
+import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FocusedImage } from "@/components/FocusedImage";
 import { ShareRecipeButton } from "@/components/ShareRecipeButton";
+import { Toast } from "@/components/Toast";
 import { CHARACTERISTICS } from "@/components/RecipeFilterPanel";
 import { supabase } from "@/lib/supabase/client";
 import type {
@@ -43,6 +44,10 @@ function validSourceLink(source: string): URL | null {
 function RecipeDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
+  const searchParams = useSearchParams();
+  const [toastMessage, setToastMessage] = useState<string | null>(
+    searchParams.get("created") ? "Recette créée" : null
+  );
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
@@ -62,6 +67,13 @@ function RecipeDetail() {
       .order("created_at", { ascending: false });
     setNotes(data ?? []);
   }
+
+  useEffect(() => {
+    if (searchParams.get("created")) {
+      router.replace(`/recipes/${id}`);
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   useEffect(() => {
     async function load() {
@@ -408,10 +420,16 @@ function RecipeDetail() {
           </ul>
         )}
       </div>
+
+      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
     </main>
   );
 }
 
 export default function RecipePage() {
-  return <RecipeDetail />;
+  return (
+    <Suspense fallback={null}>
+      <RecipeDetail />
+    </Suspense>
+  );
 }
