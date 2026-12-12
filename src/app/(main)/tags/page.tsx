@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Tag, TagCategory } from "@/lib/supabase/types";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 const CATEGORY_LABELS: Record<TagCategory, string> = {
   typeDePlat: "Type de plat",
@@ -17,6 +18,7 @@ function TagsLibrary() {
   const [category, setCategory] = useState<TagCategory>("autre");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Tag | null>(null);
 
   async function loadTags() {
     const { data } = await supabase.from("tags").select("*").order("name");
@@ -47,8 +49,8 @@ function TagsLibrary() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Supprimer ce tag ?")) return;
     await supabase.from("tags").delete().eq("id", id);
+    setPendingDelete(null);
     loadTags();
   }
 
@@ -107,7 +109,7 @@ function TagsLibrary() {
                   >
                     {tag.name}
                     <button
-                      onClick={() => handleDelete(tag.id)}
+                      onClick={() => setPendingDelete(tag)}
                       className="text-red-600"
                       aria-label={`Supprimer ${tag.name}`}
                     >
@@ -119,6 +121,17 @@ function TagsLibrary() {
             </div>
           );
         })
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={`Supprimer "${pendingDelete.name}" ?`}
+          description="Cette action est irréversible."
+          confirmLabel="Supprimer"
+          cancelLabel="Annuler"
+          onConfirm={() => handleDelete(pendingDelete.id)}
+          onCancel={() => setPendingDelete(null)}
+        />
       )}
     </main>
   );

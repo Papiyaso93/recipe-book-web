@@ -36,6 +36,8 @@ function EditRecipeForm() {
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function load() {
       const [{ data: recipe }, { data: recipeIngredients }, { data: recipeTags }, { data: recipeMaterials }] =
         await Promise.all([
@@ -48,6 +50,8 @@ function EditRecipeForm() {
           supabase.from("recipe_tags").select("tag_id").eq("recipe_id", id),
           supabase.from("recipe_materials").select("material_id").eq("recipe_id", id),
         ]);
+
+      if (cancelled) return;
 
       if (recipe) {
         setName(recipe.name);
@@ -74,6 +78,10 @@ function EditRecipeForm() {
       setLoading(false);
     }
     load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   async function handleSubmit(e: React.FormEvent) {

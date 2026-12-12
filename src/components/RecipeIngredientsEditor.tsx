@@ -12,6 +12,7 @@ import {
 } from "@/lib/nutrition";
 import { AddIcon, CheckIcon, ChevronDownIcon, DeleteIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
+import { useClickOutside } from "@/lib/useClickOutside";
 
 function IngredientCombobox({
   ingredients,
@@ -26,17 +27,14 @@ function IngredientCombobox({
   const [query, setQuery] = useState("");
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-        setQuery("");
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+  useClickOutside(
+    containerRef,
+    () => {
+      setOpen(false);
+      setQuery("");
+    },
+    open
+  );
 
   const selected = ingredients.find((i) => i.id === value) ?? null;
   const filtered = query.trim()
@@ -111,6 +109,10 @@ export function useIngredientOptions() {
   return { ingredients, units };
 }
 
+function makeRowKey(): string {
+  return Math.random().toString(36).slice(2);
+}
+
 function emptyRow(units: Unit[]): RecipeIngredientDraft {
   const gram = units.find((u) => u.short_label === "g");
   return { ingredient_id: null, raw_name: "", quantity: 100, unit_id: gram?.id ?? null };
@@ -128,16 +130,7 @@ function UnitDropdown({
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!open) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (containerRef.current && !containerRef.current.contains(e.target as Node)) {
-        setOpen(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [open]);
+  useClickOutside(containerRef, () => setOpen(false), open);
 
   const selected = units.find((u) => u.id === value) ?? null;
 
@@ -193,6 +186,13 @@ export function RecipeIngredientsEditor({
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
 
+  const [rowKeys, setRowKeys] = useState<string[]>(() => rows.map(() => makeRowKey()));
+  const [prevRows, setPrevRows] = useState(rows);
+  if (rows !== prevRows && rows.length !== rowKeys.length) {
+    setPrevRows(rows);
+    setRowKeys(rows.map((_, i) => rowKeys[i] ?? makeRowKey()));
+  }
+
   function updateRow(index: number, patch: Partial<RecipeIngredientDraft>) {
     const next = rows.slice();
     next[index] = { ...next[index], ...patch };
@@ -200,10 +200,12 @@ export function RecipeIngredientsEditor({
   }
 
   function addRow() {
+    setRowKeys((keys) => [...keys, makeRowKey()]);
     onChange([...rows, emptyRow(units)]);
   }
 
   function removeRow(index: number) {
+    setRowKeys((keys) => keys.filter((_, i) => i !== index));
     onChange(rows.filter((_, i) => i !== index));
   }
 
@@ -228,7 +230,7 @@ export function RecipeIngredientsEditor({
   return (
     <div className="flex flex-col gap-2.5">
       {rows.map((row, index) => (
-        <div key={index} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+        <div key={rowKeys[index]} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
           <div className="flex items-center gap-2">
             <IngredientCombobox
               ingredients={ingredients}

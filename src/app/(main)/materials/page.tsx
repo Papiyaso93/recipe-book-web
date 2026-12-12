@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Material } from "@/lib/supabase/types";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 function MaterialsLibrary() {
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -10,6 +11,7 @@ function MaterialsLibrary() {
   const [name, setName] = useState("");
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Material | null>(null);
 
   async function loadMaterials() {
     const { data } = await supabase.from("materials").select("*").order("name");
@@ -40,8 +42,8 @@ function MaterialsLibrary() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Supprimer ce matériel ?")) return;
     await supabase.from("materials").delete().eq("id", id);
+    setPendingDelete(null);
     loadMaterials();
   }
 
@@ -81,7 +83,7 @@ function MaterialsLibrary() {
             >
               {material.name}
               <button
-                onClick={() => handleDelete(material.id)}
+                onClick={() => setPendingDelete(material)}
                 className="text-red-600"
                 aria-label={`Supprimer ${material.name}`}
               >
@@ -90,6 +92,17 @@ function MaterialsLibrary() {
             </li>
           ))}
         </ul>
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={`Supprimer "${pendingDelete.name}" ?`}
+          description="Cette action est irréversible."
+          confirmLabel="Supprimer"
+          cancelLabel="Annuler"
+          onConfirm={() => handleDelete(pendingDelete.id)}
+          onCancel={() => setPendingDelete(null)}
+        />
       )}
     </main>
   );

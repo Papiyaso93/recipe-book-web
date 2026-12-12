@@ -158,17 +158,23 @@ function SettingsForm() {
       setSavedKey(trimmed);
       setIsEditing(false);
       setInput("");
-    } catch {
+    } catch (err) {
       setError("Échec de la vérification — vérifie ta connexion");
+      console.error(err);
     } finally {
       setIsValidating(false);
     }
   }
 
   async function handleClear() {
-    await deleteSetting(ANTHROPIC_API_KEY_SETTING);
-    setSavedKey(null);
-    setIsEditing(false);
+    try {
+      await deleteSetting(ANTHROPIC_API_KEY_SETTING);
+      setSavedKey(null);
+      setIsEditing(false);
+    } catch (err) {
+      setError("Une erreur est survenue, réessaie.");
+      console.error(err);
+    }
   }
 
   if (loading) {
