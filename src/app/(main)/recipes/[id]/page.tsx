@@ -6,6 +6,7 @@ import Link from "next/link";
 import { FocusedImage } from "@/components/FocusedImage";
 import { ShareRecipeButton } from "@/components/ShareRecipeButton";
 import { Toast } from "@/components/Toast";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CHARACTERISTICS } from "@/components/RecipeFilterPanel";
 import { supabase } from "@/lib/supabase/client";
 import type {
@@ -58,6 +59,7 @@ function RecipeDetail() {
   const [newNote, setNewNote] = useState("");
   const [loading, setLoading] = useState(true);
   const [addedToList, setAddedToList] = useState(false);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
 
   async function loadNotes() {
     const { data } = await supabase
@@ -76,6 +78,8 @@ function RecipeDetail() {
   }, []);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function load() {
       const [
         { data: recipeData },
@@ -103,6 +107,8 @@ function RecipeDetail() {
         supabase.from("recipe_materials").select("materials(id, name)").eq("recipe_id", id),
       ]);
 
+      if (cancelled) return;
+
       setRecipe(recipeData);
       setRecipeIngredients(riData ?? []);
       setIngredients(ingredientsData ?? []);
@@ -119,10 +125,13 @@ function RecipeDetail() {
       setLoading(false);
     }
     load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   async function handleDelete() {
-    if (!confirm("Supprimer cette recette ?")) return;
     await supabase.from("recipes").delete().eq("id", id);
     router.push("/");
   }
@@ -223,7 +232,7 @@ function RecipeDetail() {
           <Link href={`/recipes/${id}/edit`} className="text-sm text-green-700 underline">
             Modifier
           </Link>
-          <button onClick={handleDelete} className="text-sm text-red-600 underline">
+          <button onClick={() => setShowDeleteConfirm(true)} className="text-sm text-red-600 underline">
             Supprimer
           </button>
         </div>
@@ -422,6 +431,17 @@ function RecipeDetail() {
       </div>
 
       <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
+
+      {showDeleteConfirm && (
+        <ConfirmDialog
+          title="Supprimer cette recette ?"
+          description="Cette action est irréversible."
+          confirmLabel="Supprimer"
+          cancelLabel="Annuler"
+          onConfirm={handleDelete}
+          onCancel={() => setShowDeleteConfirm(false)}
+        />
+      )}
     </main>
   );
 }

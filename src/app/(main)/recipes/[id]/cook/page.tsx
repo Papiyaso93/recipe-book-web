@@ -31,6 +31,8 @@ function CookingMode() {
   const [isMaterialsCollapsed, setIsMaterialsCollapsed] = useState(false);
 
   useEffect(() => {
+    let cancelled = false;
+
     async function load() {
       const [{ data: recipeData }, { data: riData }, { data: ingredientsData }, { data: unitsData }, { data: materialLinks }] =
         await Promise.all([
@@ -40,6 +42,9 @@ function CookingMode() {
           supabase.from("units").select("*"),
           supabase.from("recipe_materials").select("materials(id, name)").eq("recipe_id", id),
         ]);
+
+      if (cancelled) return;
+
       setRecipe(recipeData);
       setRecipeIngredients(riData ?? []);
       setIngredients(ingredientsData ?? []);
@@ -50,6 +55,10 @@ function CookingMode() {
       setLoading(false);
     }
     load();
+
+    return () => {
+      cancelled = true;
+    };
   }, [id]);
 
   useEffect(() => {
@@ -95,7 +104,6 @@ function CookingMode() {
   const currentSegmentIndex =
     phase.kind === "beginning" ? 0 : phase.kind === "step" ? phase.index : totalSegments - 1;
 
-  const totalCheckedCount = checkedIngredients.size + checkedMaterials.size;
   const totalRowCount = ingredientRows.length + materialRows.length;
 
   function checkCompletion(nextIngredients: Set<string>, nextMaterials: Set<string>) {

@@ -28,6 +28,7 @@ function useConfirmLeave(enabled: boolean) {
 
     function handleBeforeUnload(e: BeforeUnloadEvent) {
       e.preventDefault();
+      e.returnValue = "";
     }
 
     function handleClick(e: MouseEvent) {

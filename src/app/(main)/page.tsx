@@ -6,6 +6,7 @@ import { FocusedImage } from "@/components/FocusedImage";
 import { CreateRecipeModal } from "@/components/CreateRecipeModal";
 import { supabase } from "@/lib/supabase/client";
 import { useTags } from "@/components/TagPicker";
+import { useClickOutside } from "@/lib/useClickOutside";
 import {
   RecipeFilterPanel,
   emptyCharacteristicFilters,
@@ -20,7 +21,6 @@ import {
   CompactViewIcon,
   DisplayOptionsIcon,
   EmptyLibraryIcon,
-  FavoriteIcon,
   FilterIcon,
   CaloriesIcon,
   HeartIcon,
@@ -103,16 +103,7 @@ function RecipesList() {
   const [showDisplayOptions, setShowDisplayOptions] = useState(false);
   const displayOptionsRef = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    if (!showDisplayOptions) return;
-    function handleClickOutside(e: MouseEvent) {
-      if (displayOptionsRef.current && !displayOptionsRef.current.contains(e.target as Node)) {
-        setShowDisplayOptions(false);
-      }
-    }
-    document.addEventListener("mousedown", handleClickOutside);
-    return () => document.removeEventListener("mousedown", handleClickOutside);
-  }, [showDisplayOptions]);
+  useClickOutside(displayOptionsRef, () => setShowDisplayOptions(false), showDisplayOptions);
   const [typeDePlatIds, setTypeDePlatIds] = useState<Set<string>>(new Set());
   const [regimeIds, setRegimeIds] = useState<Set<string>>(new Set());
   const [characteristics, setCharacteristics] = useState<CharacteristicFilters>(
@@ -307,7 +298,7 @@ function RecipesList() {
                 : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
-            <FavoriteIcon className={`h-4 w-4 ${favoritesOnly ? "fill-current" : ""}`} />
+            <HeartIcon className={`h-4 w-4 ${favoritesOnly ? "fill-current" : ""}`} />
           </button>
 
           <div className="relative" ref={displayOptionsRef}>

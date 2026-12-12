@@ -31,7 +31,6 @@ export {
   Camera as PhotoCreationIcon,
   Link2 as UrlCreationIcon,
   ChevronRight as ChevronRightIcon,
-  Heart as FavoriteIcon,
   SlidersVertical as DisplayOptionsIcon,
   Check as CheckIcon,
   Flame as CookTimeIcon,

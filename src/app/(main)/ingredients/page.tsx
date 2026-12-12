@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient } from "@/lib/supabase/types";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 
 function IngredientsLibrary() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
@@ -15,6 +16,7 @@ function IngredientsLibrary() {
   const [fat, setFat] = useState(0);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [pendingDelete, setPendingDelete] = useState<Ingredient | null>(null);
 
   async function loadIngredients() {
     const { data } = await supabase
@@ -58,8 +60,8 @@ function IngredientsLibrary() {
   }
 
   async function handleDelete(id: string) {
-    if (!confirm("Supprimer cet ingrédient ?")) return;
     await supabase.from("ingredients").delete().eq("id", id);
+    setPendingDelete(null);
     loadIngredients();
   }
 
@@ -158,7 +160,7 @@ function IngredientsLibrary() {
                 </p>
               </div>
               <button
-                onClick={() => handleDelete(ingredient.id)}
+                onClick={() => setPendingDelete(ingredient)}
                 className="text-sm text-red-600 underline"
               >
                 Supprimer
@@ -166,6 +168,17 @@ function IngredientsLibrary() {
             </li>
           ))}
         </ul>
+      )}
+
+      {pendingDelete && (
+        <ConfirmDialog
+          title={`Supprimer "${pendingDelete.name}" ?`}
+          description="Cette action est irréversible."
+          confirmLabel="Supprimer"
+          cancelLabel="Annuler"
+          onConfirm={() => handleDelete(pendingDelete.id)}
+          onCancel={() => setPendingDelete(null)}
+        />
       )}
     </main>
   );

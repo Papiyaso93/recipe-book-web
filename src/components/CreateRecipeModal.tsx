@@ -8,6 +8,7 @@ import {
   PhotoCreationIcon,
   UrlCreationIcon,
 } from "@/components/icons";
+import { ModalBackdrop } from "@/components/ModalBackdrop";
 
 function Option({
   icon: Icon,
@@ -66,57 +67,49 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
   const router = useRouter();
 
   return (
-    <div
-      className="fixed inset-0 z-50 flex items-center justify-center bg-ink/50 p-4"
-      onClick={onClose}
-    >
-      <div
-        className="w-full max-w-md rounded-2xl border border-border bg-surface p-5 shadow-[0_8px_24px_rgba(44,44,42,0.12)]"
-        onClick={(e) => e.stopPropagation()}
-      >
-        <div className="mb-4 flex items-start justify-between">
-          <div>
-            <p className="text-[16px] font-semibold text-ink">Nouvelle recette</p>
-            <p className="mt-0.5 text-[13px] text-ink-muted">Comment veux-tu l&apos;ajouter ?</p>
-          </div>
-          <button
-            onClick={onClose}
-            aria-label="Fermer"
-            className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-background"
-          >
-            <CloseIcon className="h-4 w-4" />
-          </button>
+    <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
+      <div className="mb-4 flex items-start justify-between">
+        <div>
+          <p className="text-[16px] font-semibold text-ink">Nouvelle recette</p>
+          <p className="mt-0.5 text-[13px] text-ink-muted">Comment veux-tu l&apos;ajouter ?</p>
         </div>
-
-        <div className="flex flex-col gap-2.5">
-          <Option
-            icon={ManualCreationIcon}
-            title="Manuellement"
-            description="Je remplis le formulaire moi-même"
-            onClick={() => {
-              onClose();
-              router.push("/recipes/new");
-            }}
-          />
-          <Option
-            icon={PhotoCreationIcon}
-            title="Depuis une photo"
-            description="L'IA remplit le formulaire pour toi"
-            badge="IA"
-            onClick={() => {
-              onClose();
-              router.push("/recipes/new?mode=photo");
-            }}
-          />
-          <Option
-            icon={UrlCreationIcon}
-            title="Depuis un lien"
-            description="Bientôt disponible"
-            badge="IA"
-            disabled
-          />
-        </div>
+        <button
+          onClick={onClose}
+          aria-label="Fermer"
+          className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-ink-muted hover:bg-background"
+        >
+          <CloseIcon className="h-4 w-4" />
+        </button>
       </div>
-    </div>
+
+      <div className="flex flex-col gap-2.5">
+        <Option
+          icon={ManualCreationIcon}
+          title="Manuellement"
+          description="Je remplis le formulaire moi-même"
+          onClick={() => {
+            onClose();
+            router.push("/recipes/new");
+          }}
+        />
+        <Option
+          icon={PhotoCreationIcon}
+          title="Depuis une photo"
+          description="L'IA remplit le formulaire pour toi"
+          badge="IA"
+          onClick={() => {
+            onClose();
+            router.push("/recipes/new?mode=photo");
+          }}
+        />
+        <Option
+          icon={UrlCreationIcon}
+          title="Depuis un lien"
+          description="Bientôt disponible"
+          badge="IA"
+          disabled
+        />
+      </div>
+    </ModalBackdrop>
   );
 }
