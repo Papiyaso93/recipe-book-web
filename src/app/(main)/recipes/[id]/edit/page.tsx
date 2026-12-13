@@ -329,7 +329,7 @@ function EditRecipeForm() {
     }
 
     setSaving(false);
-    router.push(`/recipes/${id}`);
+    router.push(`/recipes/${id}?updated=1`);
   }
 
   if (loading) {
@@ -496,7 +496,7 @@ function EditRecipeForm() {
           disabled={saving}
           className="w-full rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
         >
-          {saving ? "Enregistrement..." : "Enregistrer"}
+          {saving ? "Enregistrement..." : "Modifier la recette"}
         </button>
       </form>
 

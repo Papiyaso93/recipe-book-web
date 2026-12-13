@@ -46,9 +46,7 @@ function RecipeDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
-  const [toastMessage, setToastMessage] = useState<string | null>(
-    searchParams.get("created") ? "Recette créée" : null
-  );
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
@@ -71,11 +69,15 @@ function RecipeDetail() {
   }
 
   useEffect(() => {
-    if (searchParams.get("created")) {
+    const created = searchParams.get("created");
+    const updated = searchParams.get("updated");
+    if (created || updated) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setToastMessage(created ? "Recette créée" : "Recette modifiée");
       router.replace(`/recipes/${id}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [searchParams]);
 
   useEffect(() => {
     let cancelled = false;
