@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
@@ -13,6 +13,46 @@ import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { emptyPhotoDraft, photoDraftFromRecipe, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
 import type { RecipeIngredientDraft } from "@/lib/supabase/types";
+import { DeleteIcon, AddIcon } from "@/components/icons";
+import { NumberField } from "@/components/NumberField";
+import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { useConfirmLeave } from "@/lib/useConfirmLeave";
+
+function FormCard({
+  title,
+  action,
+  children,
+}: {
+  title: string;
+  action?: React.ReactNode;
+  children: React.ReactNode;
+}) {
+  return (
+    <div className="rounded-2xl border border-border bg-surface p-5">
+      <div className="mb-4 flex items-center justify-between">
+        <span className="text-[15px] font-bold text-ink">{title}</span>
+        {action}
+      </div>
+      {children}
+    </div>
+  );
+}
+
+interface EditSnapshot {
+  name: string;
+  servings: number;
+  prepTimeMinutes: number;
+  cookTimeMinutes: number;
+  steps: string[];
+  ingredientRows: RecipeIngredientDraft[];
+  tagIds: string[];
+  materialIds: string[];
+  source: string;
+  photoFocusX: number;
+  photoFocusY: number;
+  photoZoomScale: number;
+}
 
 function EditRecipeForm() {
   const { id } = useParams<{ id: string }>();
@@ -27,13 +67,65 @@ function EditRecipeForm() {
   const [servings, setServings] = useState(2);
   const [prepTimeMinutes, setPrepTimeMinutes] = useState(0);
   const [cookTimeMinutes, setCookTimeMinutes] = useState(0);
-  const [stepsText, setStepsText] = useState("");
+  const [steps, setSteps] = useState<string[]>([""]);
   const [source, setSource] = useState("");
   const [ingredientRows, setIngredientRows] = useState<RecipeIngredientDraft[]>([]);
   const [tagIds, setTagIds] = useState<string[]>([]);
   const [materialIds, setMaterialIds] = useState<string[]>([]);
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<{ name?: string; servings?: string }>({});
+  const [initial, setInitial] = useState<EditSnapshot | null>(null);
+  const nameRef = useRef<HTMLInputElement>(null);
+  const servingsRef = useRef<HTMLDivElement>(null);
+
+  const isDirty =
+    initial != null &&
+    (name !== initial.name ||
+      servings !== initial.servings ||
+      prepTimeMinutes !== initial.prepTimeMinutes ||
+      cookTimeMinutes !== initial.cookTimeMinutes ||
+      JSON.stringify(steps) !== JSON.stringify(initial.steps) ||
+      JSON.stringify(ingredientRows) !== JSON.stringify(initial.ingredientRows) ||
+      JSON.stringify(tagIds) !== JSON.stringify(initial.tagIds) ||
+      JSON.stringify(materialIds) !== JSON.stringify(initial.materialIds) ||
+      source !== initial.source ||
+      photo.file != null ||
+      photo.removed ||
+      photo.focusX !== initial.photoFocusX ||
+      photo.focusY !== initial.photoFocusY ||
+      photo.zoomScale !== initial.photoZoomScale);
+
+  const { pendingHref, clearPending } = useConfirmLeave(!loading && isDirty && !saving);
+
+  function validate(): { name?: string; servings?: string } {
+    const errors: { name?: string; servings?: string } = {};
+    if (!name.trim()) errors.name = "Le nom est obligatoire.";
+    if (servings < 1) errors.servings = "Il faut au moins 1 portion.";
+    return errors;
+  }
+
+  function handleNameChange(value: string) {
+    setName(value);
+    if (fieldErrors.name) {
+      setFieldErrors((prev) => ({ ...prev, name: value.trim() ? undefined : prev.name }));
+    }
+  }
+
+  function handleServingsChange(value: number) {
+    setServings(value);
+    if (fieldErrors.servings) {
+      setFieldErrors((prev) => ({ ...prev, servings: value >= 1 ? undefined : prev.servings }));
+    }
+  }
+
+  function updateStep(index: number, value: string) {
+    setSteps((prev) => prev.map((s, i) => (i === index ? value : s)));
+  }
+
+  function removeStep(index: number) {
+    setSteps((prev) => prev.filter((_, i) => i !== index));
+  }
 
   useEffect(() => {
     let cancelled = false;
@@ -53,27 +145,44 @@ function EditRecipeForm() {
 
       if (cancelled) return;
 
+      const loadedSteps = recipe && recipe.steps.length > 0 ? recipe.steps : [""];
+      const loadedRows: RecipeIngredientDraft[] = (recipeIngredients ?? []).map((row) => ({
+        ingredient_id: row.ingredient_id,
+        raw_name: row.raw_name ?? "",
+        quantity: row.quantity,
+        unit_id: row.unit_id,
+      }));
+      const loadedTagIds = (recipeTags ?? []).map((row) => row.tag_id);
+      const loadedMaterialIds = (recipeMaterials ?? []).map((row) => row.material_id);
+      const loadedPhoto = recipe ? photoDraftFromRecipe(recipe) : emptyPhotoDraft();
+
       if (recipe) {
         setName(recipe.name);
         setServings(recipe.servings);
         setPrepTimeMinutes(recipe.prep_time_minutes);
         setCookTimeMinutes(recipe.cook_time_minutes);
-        setStepsText(recipe.steps.join("\n"));
         setSource(recipe.source_url ?? "");
-        setPhoto(photoDraftFromRecipe(recipe));
       }
+      setSteps(loadedSteps);
+      setIngredientRows(loadedRows);
+      setTagIds(loadedTagIds);
+      setMaterialIds(loadedMaterialIds);
+      setPhoto(loadedPhoto);
 
-      setIngredientRows(
-        (recipeIngredients ?? []).map((row) => ({
-          ingredient_id: row.ingredient_id,
-          raw_name: row.raw_name ?? "",
-          quantity: row.quantity,
-          unit_id: row.unit_id,
-        }))
-      );
-
-      setTagIds((recipeTags ?? []).map((row) => row.tag_id));
-      setMaterialIds((recipeMaterials ?? []).map((row) => row.material_id));
+      setInitial({
+        name: recipe?.name ?? "",
+        servings: recipe?.servings ?? 2,
+        prepTimeMinutes: recipe?.prep_time_minutes ?? 0,
+        cookTimeMinutes: recipe?.cook_time_minutes ?? 0,
+        steps: loadedSteps,
+        ingredientRows: loadedRows,
+        tagIds: loadedTagIds,
+        materialIds: loadedMaterialIds,
+        source: recipe?.source_url ?? "",
+        photoFocusX: loadedPhoto.focusX,
+        photoFocusY: loadedPhoto.focusY,
+        photoZoomScale: loadedPhoto.zoomScale,
+      });
 
       setLoading(false);
     }
@@ -86,20 +195,28 @@ function EditRecipeForm() {
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSaving(true);
     setError(null);
 
-    const steps = stepsText
-      .split("\n")
-      .map((line) => line.trim())
-      .filter((line) => line.length > 0);
+    const errors = validate();
+    if (errors.name || errors.servings) {
+      setFieldErrors(errors);
+      const target = errors.name ? nameRef.current : servingsRef.current;
+      target?.scrollIntoView({ behavior: "smooth", block: "center" });
+      if (errors.name) nameRef.current?.focus();
+      return;
+    }
+    setFieldErrors({});
+    setSaving(true);
+
+    const cleanedSteps = steps.map((s) => s.trim()).filter((s) => s.length > 0);
 
     let photoFields;
     try {
       photoFields = await resolvePhotoFields(photo);
     } catch (photoError) {
       setSaving(false);
-      setError(photoError instanceof Error ? photoError.message : "Échec de l'upload de la photo");
+      setError("La photo n'a pas pu être envoyée. Réessaie.");
+      console.error(photoError);
       return;
     }
 
@@ -110,7 +227,7 @@ function EditRecipeForm() {
         servings,
         prep_time_minutes: prepTimeMinutes,
         cook_time_minutes: cookTimeMinutes,
-        steps,
+        steps: cleanedSteps,
         source_url: source.trim() || null,
         ...photoFields,
       })
@@ -118,7 +235,8 @@ function EditRecipeForm() {
 
     if (updateError) {
       setSaving(false);
-      setError(updateError.message);
+      setError("Une erreur est survenue, réessaie.");
+      console.error(updateError);
       return;
     }
 
@@ -129,7 +247,8 @@ function EditRecipeForm() {
 
     if (deleteError) {
       setSaving(false);
-      setError(deleteError.message);
+      setError("Une erreur est survenue, réessaie.");
+      console.error(deleteError);
       return;
     }
 
@@ -153,7 +272,8 @@ function EditRecipeForm() {
 
       if (insertError) {
         setSaving(false);
-        setError(insertError.message);
+        setError("Une erreur est survenue, réessaie.");
+        console.error(insertError);
         return;
       }
     }
@@ -165,7 +285,8 @@ function EditRecipeForm() {
 
     if (deleteTagsError) {
       setSaving(false);
-      setError(deleteTagsError.message);
+      setError("Une erreur est survenue, réessaie.");
+      console.error(deleteTagsError);
       return;
     }
 
@@ -176,7 +297,8 @@ function EditRecipeForm() {
 
       if (tagsError) {
         setSaving(false);
-        setError(tagsError.message);
+        setError("Une erreur est survenue, réessaie.");
+        console.error(tagsError);
         return;
       }
     }
@@ -188,7 +310,8 @@ function EditRecipeForm() {
 
     if (deleteMaterialsError) {
       setSaving(false);
-      setError(deleteMaterialsError.message);
+      setError("Une erreur est survenue, réessaie.");
+      console.error(deleteMaterialsError);
       return;
     }
 
@@ -199,85 +322,102 @@ function EditRecipeForm() {
 
       if (materialsError) {
         setSaving(false);
-        setError(materialsError.message);
+        setError("Une erreur est survenue, réessaie.");
+        console.error(materialsError);
         return;
       }
     }
 
-    router.push(`/recipes/${id}`);
+    setSaving(false);
+    router.push(`/recipes/${id}?updated=1`);
   }
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-4xl px-8 py-10">
-        <p className="text-sm text-neutral-500">Chargement...</p>
+      <main className="mx-auto max-w-2xl px-8 py-10">
+        <p className="text-sm text-ink-muted">Chargement...</p>
       </main>
     );
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-8 py-10">
-      <Link href={`/recipes/${id}`} className="text-sm text-neutral-500 underline">
+    <main className="mx-auto max-w-2xl px-8 py-10">
+      <Link href={`/recipes/${id}`} className="text-sm text-ink-muted underline">
         ← Retour à la recette
       </Link>
 
-      <h1 className="mt-4 mb-6 text-2xl font-bold">Modifier la recette</h1>
-      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Nom</span>
-          <input
-            required
-            value={name}
-            onChange={(e) => setName(e.target.value)}
-            className="rounded-lg border border-neutral-300 px-3 py-2"
-          />
-        </label>
+      <h1 className="mt-4 mb-6 text-2xl font-bold text-ink">Modifier la recette</h1>
 
-        <div className="flex gap-4">
-          <label className="flex flex-1 flex-col gap-1">
-            <span className="text-sm font-medium">Portions</span>
-            <input
-              type="number"
-              min={1}
-              value={servings}
-              onChange={(e) => setServings(Number(e.target.value))}
-              className="rounded-lg border border-neutral-300 px-3 py-2"
-            />
-          </label>
-          <label className="flex flex-1 flex-col gap-1">
-            <span className="text-sm font-medium">Prépa (min)</span>
-            <input
-              type="number"
-              min={0}
-              value={prepTimeMinutes}
-              onChange={(e) => setPrepTimeMinutes(Number(e.target.value))}
-              className="rounded-lg border border-neutral-300 px-3 py-2"
-            />
-          </label>
-          <label className="flex flex-1 flex-col gap-1">
-            <span className="text-sm font-medium">Cuisson (min)</span>
-            <input
-              type="number"
-              min={0}
-              value={cookTimeMinutes}
-              onChange={(e) => setCookTimeMinutes(Number(e.target.value))}
-              className="rounded-lg border border-neutral-300 px-3 py-2"
-            />
-          </label>
-        </div>
+      <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
+        <PhotoPicker draft={photo} onChange={setPhoto} />
 
-        <div className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Photo</span>
-          <PhotoPicker draft={photo} onChange={setPhoto} />
-        </div>
+        <FormCard title="Informations générales">
+          <div className="flex flex-col gap-3">
+            <div>
+              <div className="mb-1.5 text-xs font-semibold text-ink">
+                Nom <span className="text-red-500">*</span>
+              </div>
+              <input
+                ref={nameRef}
+                value={name}
+                onChange={(e) => handleNameChange(e.target.value)}
+                placeholder="Ex. Poulet frit coréen"
+                className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-accent ${
+                  fieldErrors.name ? "border-red-400" : "border-border"
+                }`}
+              />
+              {fieldErrors.name && (
+                <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>
+              )}
+            </div>
 
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Ingrédients</span>
-            <Link href="/ingredients" className="text-xs text-green-700 underline">
-              Gérer la bibliothèque
-            </Link>
+            <div className="flex gap-3">
+              <div ref={servingsRef} className="flex-1">
+                <div className="mb-1.5 text-xs font-semibold text-ink">
+                  Portions <span className="text-red-500">*</span>
+                </div>
+                <NumberField
+                  value={servings}
+                  onChange={handleServingsChange}
+                  className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-accent ${
+                    fieldErrors.servings ? "border-red-400" : "border-border"
+                  }`}
+                />
+                {fieldErrors.servings && (
+                  <p className="mt-1 text-xs text-red-600">{fieldErrors.servings}</p>
+                )}
+              </div>
+              <div className="flex-1">
+                <div className="mb-1.5 text-xs font-semibold text-ink">Préparation (min)</div>
+                <NumberField value={prepTimeMinutes} onChange={setPrepTimeMinutes} />
+              </div>
+              <div className="flex-1">
+                <div className="mb-1.5 text-xs font-semibold text-ink">Cuisson (min)</div>
+                <NumberField value={cookTimeMinutes} onChange={setCookTimeMinutes} />
+              </div>
+            </div>
           </div>
+        </FormCard>
+
+        <FormCard
+          title="Tags"
+          action={
+            <Link href="/tags" className="text-xs text-accent underline">
+              Gérer les tags
+            </Link>
+          }
+        >
+          <TagPicker tags={tags} selectedIds={tagIds} onChange={setTagIds} />
+        </FormCard>
+
+        <FormCard
+          title="Ingrédients"
+          action={
+            <Link href="/ingredients" className="text-xs text-accent underline">
+              Gérer les ingrédients
+            </Link>
+          }
+        >
           <RecipeIngredientsEditor
             rows={ingredientRows}
             onChange={setIngredientRows}
@@ -285,62 +425,95 @@ function EditRecipeForm() {
             units={units}
             servings={servings}
           />
-        </div>
+        </FormCard>
 
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Tags</span>
-            <Link href="/tags" className="text-xs text-green-700 underline">
-              Gérer les tags
-            </Link>
-          </div>
-          <TagPicker tags={tags} selectedIds={tagIds} onChange={setTagIds} />
-        </div>
-
-        <div className="flex flex-col gap-1">
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium">Matériel</span>
-            <Link href="/materials" className="text-xs text-green-700 underline">
+        <FormCard
+          title="Matériel"
+          action={
+            <Link href="/materials" className="text-xs text-accent underline">
               Gérer le matériel
             </Link>
-          </div>
+          }
+        >
           <MaterialPicker
             materials={materials}
             selectedIds={materialIds}
             onChange={setMaterialIds}
           />
-        </div>
+        </FormCard>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Étapes (une par ligne)</span>
-          <textarea
-            rows={6}
-            value={stepsText}
-            onChange={(e) => setStepsText(e.target.value)}
-            className="rounded-lg border border-neutral-300 px-3 py-2"
-          />
-        </label>
+        <FormCard title="Étapes">
+          <div className="flex flex-col gap-2.5">
+            {steps.map((stepText, index) => (
+              <div key={index} className="flex items-start gap-2">
+                <span className="mt-2.5 flex h-5 w-5 flex-shrink-0 items-center justify-center rounded-full bg-background text-[11px] text-ink-muted">
+                  {index + 1}
+                </span>
+                <AutoGrowTextarea
+                  value={stepText}
+                  onChange={(value) => updateStep(index, value)}
+                  className="flex-1 resize-none overflow-hidden rounded-xl border border-border bg-surface px-3.5 py-2 text-[13px] text-ink outline-none focus:border-accent"
+                />
+                {steps.length > 1 && (
+                  <button
+                    type="button"
+                    onClick={() => removeStep(index)}
+                    className="mt-2.5 text-ink-muted hover:text-red-600"
+                  >
+                    <DeleteIcon className="h-4 w-4" />
+                  </button>
+                )}
+              </div>
+            ))}
+            <button
+              type="button"
+              onClick={() => setSteps((prev) => [...prev, ""])}
+              className="flex items-center gap-1.5 self-start text-[13px] font-medium text-accent hover:underline"
+            >
+              <AddIcon className="h-3.5 w-3.5" />
+              Ajouter une étape
+            </button>
+          </div>
+        </FormCard>
 
-        <label className="flex flex-col gap-1">
-          <span className="text-sm font-medium">Source (optionnel)</span>
+        <FormCard title="Source">
           <input
             value={source}
             onChange={(e) => setSource(e.target.value)}
             placeholder="Lien ou référence (livre, page...)"
-            className="rounded-lg border border-neutral-300 px-3 py-2"
+            className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[13px] text-ink outline-none focus:border-accent"
           />
-        </label>
+        </FormCard>
+
+        <p className="text-xs text-ink-muted">
+          <span className="text-red-500">*</span> Champs obligatoires
+        </p>
 
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button
           type="submit"
           disabled={saving}
-          className="rounded-lg bg-green-700 px-3 py-2 font-medium text-white disabled:opacity-50"
+          className="w-full rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
         >
-          {saving ? "Enregistrement..." : "Enregistrer"}
+          {saving ? "Enregistrement..." : "Modifier la recette"}
         </button>
       </form>
+
+      {pendingHref && (
+        <ConfirmDialog
+          title="Quitter le formulaire ?"
+          description="Les modifications non enregistrées seront perdues."
+          confirmLabel="Quitter"
+          cancelLabel="Rester"
+          onConfirm={() => {
+            const href = pendingHref;
+            clearPending();
+            router.push(href);
+          }}
+          onCancel={clearPending}
+        />
+      )}
     </main>
   );
 }
