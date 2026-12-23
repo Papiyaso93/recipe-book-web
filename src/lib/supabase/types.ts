@@ -89,4 +89,5 @@ export interface ShoppingListItem {
   unit_id: string | null;
   is_checked: boolean;
   created_at: string;
+  recipe_ingredient_id: string | null;
 }

@@ -1,6 +1,7 @@
 export {
   ChefHat as RecipesIcon,
   ShoppingCart as ShoppingListIcon,
+  ShoppingCart as CartToggleIcon,
   Carrot as IngredientsIcon,
   Tag as TagsIcon,
   CookingPot as MaterialsIcon,
@@ -40,4 +41,8 @@ export {
   MoreVertical as MoreIcon,
   Pencil as EditIcon,
   Share2 as ShareIcon,
+  Salad as IngredientsSectionIcon,
+  ListOrdered as StepsSectionIcon,
+  StickyNote as NotesSectionIcon,
+  Maximize2 as ExpandIcon,
 } from "lucide-react";
