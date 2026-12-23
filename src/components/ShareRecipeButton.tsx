@@ -3,6 +3,7 @@
 import { useRef, useState } from "react";
 import { toPng } from "html-to-image";
 import { RecipeShareCard, type ShareIngredientLine } from "@/components/RecipeShareCard";
+import { ShareIcon } from "@/components/icons";
 import type { Recipe, Tag, Material } from "@/lib/supabase/types";
 import type { Macros } from "@/lib/nutrition";
 
@@ -12,12 +13,16 @@ export function ShareRecipeButton({
   materials,
   ingredientLines,
   totalsPerServing,
+  variant = "button",
+  onTriggered,
 }: {
   recipe: Recipe;
   tags: Tag[];
   materials: Material[];
   ingredientLines: ShareIngredientLine[];
   totalsPerServing: Macros | null;
+  variant?: "button" | "menuItem";
+  onTriggered?: () => void;
 }) {
   const cardRef = useRef<HTMLDivElement>(null);
   const [generating, setGenerating] = useState(false);
@@ -57,15 +62,31 @@ export function ShareRecipeButton({
     }
   }
 
+  function handleClick() {
+    onTriggered?.();
+    handleShare();
+  }
+
   return (
     <>
-      <button
-        onClick={handleShare}
-        disabled={generating}
-        className="w-full rounded-xl border border-neutral-200 bg-white py-3 text-sm font-semibold text-neutral-900 disabled:text-neutral-400"
-      >
-        {generating ? "Génération..." : "📤 Partager la recette"}
-      </button>
+      {variant === "menuItem" ? (
+        <button
+          onClick={handleClick}
+          disabled={generating}
+          className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-ink hover:bg-background disabled:text-ink-muted"
+        >
+          <ShareIcon className="h-4 w-4" />
+          {generating ? "Génération..." : "Partager"}
+        </button>
+      ) : (
+        <button
+          onClick={handleClick}
+          disabled={generating}
+          className="w-full rounded-xl border border-border bg-surface py-3 text-sm font-semibold text-ink disabled:text-ink-muted"
+        >
+          {generating ? "Génération..." : "Partager la recette"}
+        </button>
+      )}
       {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
 
       <div style={{ position: "fixed", top: 0, left: -9999 }} aria-hidden>

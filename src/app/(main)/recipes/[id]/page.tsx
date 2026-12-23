@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FocusedImage } from "@/components/FocusedImage";
@@ -8,6 +8,8 @@ import { ShareRecipeButton } from "@/components/ShareRecipeButton";
 import { Toast } from "@/components/Toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CHARACTERISTICS } from "@/components/RecipeFilterPanel";
+import { useClickOutside } from "@/lib/useClickOutside";
+import styles from "./recipe-detail.module.css";
 import { supabase } from "@/lib/supabase/client";
 import type {
   Ingredient,
@@ -26,7 +28,15 @@ import {
   roundMacros,
 } from "@/lib/nutrition";
 import { computeCharacteristics } from "@/lib/characteristics";
-import { UrlCreationIcon, SourceReferenceIcon, ChevronRightIcon } from "@/components/icons";
+import {
+  UrlCreationIcon,
+  SourceReferenceIcon,
+  ChevronRightIcon,
+  HeartIcon,
+  MoreIcon,
+  EditIcon,
+  DeleteIcon,
+} from "@/components/icons";
 
 // Le champ "source" accepte aussi bien un lien qu'une référence libre (livre, page...) — on ne
 // le traite comme lien cliquable que si c'est une URL http/https avec un domaine (même logique
@@ -58,6 +68,10 @@ function RecipeDetail() {
   const [loading, setLoading] = useState(true);
   const [addedToList, setAddedToList] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showNutritionTotal, setShowNutritionTotal] = useState(false);
+  const [showActionsMenu, setShowActionsMenu] = useState(false);
+  const actionsMenuRef = useRef<HTMLDivElement>(null);
+  useClickOutside(actionsMenuRef, () => setShowActionsMenu(false), showActionsMenu);
 
   async function loadNotes() {
     const { data } = await supabase
@@ -207,229 +221,306 @@ function RecipeDetail() {
   const total = roundMacros(sumMacros(knownMacros));
   const perServing = roundMacros(divideMacros(sumMacros(knownMacros), recipe.servings || 1));
 
+  const nutritionTotals = showNutritionTotal ? total : perServing;
+
   return (
-    <main className="mx-auto max-w-4xl px-8 py-10">
-      {recipe.photo_url && (
-        <FocusedImage
-          src={recipe.photo_url}
-          focusX={recipe.photo_focus_x}
-          focusY={recipe.photo_focus_y}
-          zoomScale={recipe.photo_zoom_scale}
-          className="mt-4 aspect-video w-full rounded-xl"
-        />
-      )}
-
-      <div className="mt-4 flex items-start justify-between">
-        <div className="flex items-center gap-2">
-          <h1 className="text-2xl font-bold">{recipe.name}</h1>
-          <button
-            onClick={toggleFavorite}
-            aria-label="Basculer favori"
-            className="text-xl"
-          >
-            {recipe.is_favorite ? "★" : "☆"}
-          </button>
-        </div>
-        <div className="flex items-center gap-3">
-          <Link href={`/recipes/${id}/edit`} className="text-sm text-green-700 underline">
-            Modifier
-          </Link>
-          <button onClick={() => setShowDeleteConfirm(true)} className="text-sm text-red-600 underline">
-            Supprimer
-          </button>
-        </div>
-      </div>
-
-      <p className="mt-2 text-sm text-neutral-500">
-        {recipe.servings} portion{recipe.servings > 1 ? "s" : ""} ·{" "}
-        {recipe.prep_time_minutes} min prépa · {recipe.cook_time_minutes} min
-        cuisson
-      </p>
-
-      <Link
-        href={`/recipes/${id}/cook`}
-        className="mt-4 block w-full rounded-xl bg-green-700 py-3 text-center text-sm font-semibold text-white"
-      >
-        👨‍🍳 Mode cuisine
-      </Link>
-
-      <div className="mt-2">
-        <ShareRecipeButton
-          recipe={recipe}
-          tags={recipeTags}
-          materials={recipeMaterials}
-          ingredientLines={recipeIngredients.map((row) => {
-            const ingredient = row.ingredient_id ? ingredientById.get(row.ingredient_id) : undefined;
-            const unit = row.unit_id ? unitById.get(row.unit_id) : undefined;
-            return {
-              name: ingredient?.name ?? row.raw_name ?? "Ingrédient supprimé",
-              quantity: row.quantity,
-              unitLabel: unit?.short_label ?? "",
-            };
-          })}
-          totalsPerServing={knownMacros.length > 0 ? perServing : null}
-        />
-      </div>
-
-      {(recipeTags.length > 0 || activeCharacteristics.length > 0) && (
-        <div className="mt-3 flex flex-wrap gap-2">
-          {recipeTags.map((tag) => (
-            <span
-              key={tag.id}
-              className="rounded-full border border-border px-3 py-1 text-xs font-medium text-ink"
-            >
-              {tag.name}
-            </span>
-          ))}
-          {activeCharacteristics.map(({ key, label, icon: Icon }) => (
-            <span
-              key={key}
-              className="flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-ink-muted"
-            >
-              <Icon className="h-3 w-3" />
-              {label}
-            </span>
-          ))}
-        </div>
-      )}
-
-      {recipeMaterials.length > 0 && (
-        <div className="mt-6">
-          <h2 className="mb-2 font-semibold">Matériel</h2>
-          <ul className="flex flex-wrap gap-2">
-            {recipeMaterials.map((material) => (
-              <li
-                key={material.id}
-                className="rounded-full border border-neutral-200 px-3 py-1 text-xs text-neutral-600"
-              >
-                {material.name}
-              </li>
-            ))}
-          </ul>
-        </div>
-      )}
-
-      {recipeIngredients.length > 0 && (
-        <div className="mt-6">
-          <div className="mb-2 flex items-center justify-between">
-            <h2 className="font-semibold">Ingrédients</h2>
+    <main className="mx-auto max-w-5xl px-8 py-10">
+      <div className="sticky top-4 z-10 mb-6 rounded-2xl border border-border bg-surface p-4 shadow-[0_4px_16px_rgba(44,44,42,0.06)]">
+          {recipe.photo_url ? (
+            <FocusedImage
+              src={recipe.photo_url}
+              focusX={recipe.photo_focus_x}
+              focusY={recipe.photo_focus_y}
+              zoomScale={recipe.photo_zoom_scale}
+              className="h-[72px] w-[72px] rounded-xl"
+            />
+          ) : (
+            <div className="flex h-[72px] w-[72px] items-center justify-center rounded-xl bg-accent/10">
+              <UrlCreationIcon className="h-7 w-7 text-accent" />
+            </div>
+          )}
+          <div className="mt-3 flex items-center gap-3">
+            <h1 className="text-2xl font-bold text-ink">{recipe.name}</h1>
             <button
-              onClick={handleAddToShoppingList}
-              disabled={addedToList}
-              className="text-sm text-green-700 underline disabled:text-neutral-400"
+              onClick={toggleFavorite}
+              aria-label="Basculer favori"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
             >
-              {addedToList ? "Ajouté ✓" : "Ajouter à la liste de courses"}
+              <HeartIcon
+                className={`h-[18px] w-[18px] ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
+              />
             </button>
+            <div ref={actionsMenuRef} className="relative shrink-0">
+              <button
+                onClick={() => setShowActionsMenu((v) => !v)}
+                aria-label="Actions"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
+              >
+                <MoreIcon className="h-[18px] w-[18px] text-ink" />
+              </button>
+              {showActionsMenu && (
+                <div className="absolute right-0 top-9 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+                  <Link
+                    href={`/recipes/${id}/edit`}
+                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
+                  >
+                    <EditIcon className="h-4 w-4" />
+                    Modifier
+                  </Link>
+                  <ShareRecipeButton
+                    recipe={recipe}
+                    tags={recipeTags}
+                    materials={recipeMaterials}
+                    ingredientLines={recipeIngredients.map((row) => {
+                      const ingredient = row.ingredient_id
+                        ? ingredientById.get(row.ingredient_id)
+                        : undefined;
+                      const unit = row.unit_id ? unitById.get(row.unit_id) : undefined;
+                      return {
+                        name: ingredient?.name ?? row.raw_name ?? "Ingrédient supprimé",
+                        quantity: row.quantity,
+                        unitLabel: unit?.short_label ?? "",
+                      };
+                    })}
+                    totalsPerServing={knownMacros.length > 0 ? perServing : null}
+                    variant="menuItem"
+                    onTriggered={() => setShowActionsMenu(false)}
+                  />
+                  <button
+                    onClick={() => {
+                      setShowActionsMenu(false);
+                      setShowDeleteConfirm(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-background"
+                  >
+                    <DeleteIcon className="h-4 w-4" />
+                    Supprimer
+                  </button>
+                </div>
+              )}
+            </div>
           </div>
-          <ul className="flex flex-col gap-1">
-            {recipeIngredients.map((row) => {
-              const ingredient = row.ingredient_id
-                ? ingredientById.get(row.ingredient_id)
-                : null;
-              const unit = row.unit_id ? unitById.get(row.unit_id) : null;
-              return (
-                <li key={row.id} className="text-sm">
-                  {row.quantity} {unit?.short_label ?? ""}{" "}
-                  {ingredient?.name ?? row.raw_name}
-                </li>
-              );
-            })}
-          </ul>
+      </div>
+
+      <div className={styles.layout}>
+        {(recipeTags.length > 0 || activeCharacteristics.length > 0) && (
+          <div className={`${styles.tags} flex flex-wrap gap-2`}>
+            {recipeTags.map((tag) => (
+              <span
+                key={tag.id}
+                className="rounded-full border border-border px-3 py-1 text-xs font-medium text-ink"
+              >
+                {tag.name}
+              </span>
+            ))}
+            {activeCharacteristics.map(({ key, label, icon: Icon }) => (
+              <span
+                key={key}
+                className="flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-ink-muted"
+              >
+                <Icon className="h-3 w-3" />
+                {label}
+              </span>
+            ))}
+          </div>
+        )}
+
+        <div className={styles.sidebar}>
+          <div className="grid grid-cols-3 gap-2">
+            <div className="rounded-xl border border-border bg-surface p-2 text-center">
+              <p className="text-sm font-bold text-ink">{recipe.servings}</p>
+              <p className="text-[11px] text-ink-muted">
+                Portion{recipe.servings > 1 ? "s" : ""}
+              </p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-2 text-center">
+              <p className="text-sm font-bold text-ink">{recipe.prep_time_minutes} min</p>
+              <p className="text-[11px] text-ink-muted">Préparation</p>
+            </div>
+            <div className="rounded-xl border border-border bg-surface p-2 text-center">
+              <p className="text-sm font-bold text-ink">{recipe.cook_time_minutes} min</p>
+              <p className="text-[11px] text-ink-muted">Cuisson</p>
+            </div>
+          </div>
+
+          <Link
+            href={`/recipes/${id}/cook`}
+            className="block w-full rounded-xl bg-accent py-3 text-center text-sm font-semibold text-white"
+          >
+            Mode cuisine
+          </Link>
 
           {knownMacros.length > 0 && (
-            <div className="mt-3 rounded-lg bg-neutral-50 px-3 py-2 text-sm text-neutral-600">
-              <p>
-                Total : {total.calories} kcal · {total.proteins}g prot · {total.carbs}g gluc ·{" "}
-                {total.fat}g lip
-              </p>
-              <p>
-                Par portion : {perServing.calories} kcal · {perServing.proteins}g prot ·{" "}
-                {perServing.carbs}g gluc · {perServing.fat}g lip
-              </p>
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <p className="mb-3 text-[15px] font-bold text-ink">Valeurs nutritionnelles</p>
+              <div className="mb-3 flex rounded-lg border border-border p-0.5 text-xs font-medium">
+                <button
+                  onClick={() => setShowNutritionTotal(false)}
+                  className={`flex-1 rounded-md py-1.5 ${!showNutritionTotal ? "bg-accent/10 text-accent" : "text-ink-muted"}`}
+                >
+                  Par portion
+                </button>
+                <button
+                  onClick={() => setShowNutritionTotal(true)}
+                  className={`flex-1 rounded-md py-1.5 ${showNutritionTotal ? "bg-accent/10 text-accent" : "text-ink-muted"}`}
+                >
+                  Recette entière
+                </button>
+              </div>
+              <div className="rounded-lg bg-accent/10 py-3 text-center">
+                <span className="text-2xl font-bold text-ink">{nutritionTotals.calories}</span>
+                <span className="text-xs text-ink-muted"> kcal</span>
+              </div>
+              <div className="mt-2 grid grid-cols-3 gap-2">
+                <div className="rounded-lg bg-accent/10 py-2 text-center">
+                  <p className="text-xs font-semibold text-ink">{nutritionTotals.proteins}g</p>
+                  <p className="text-[10px] text-ink-muted">Protéines</p>
+                </div>
+                <div className="rounded-lg bg-accent/10 py-2 text-center">
+                  <p className="text-xs font-semibold text-ink">{nutritionTotals.carbs}g</p>
+                  <p className="text-[10px] text-ink-muted">Glucides</p>
+                </div>
+                <div className="rounded-lg bg-accent/10 py-2 text-center">
+                  <p className="text-xs font-semibold text-ink">{nutritionTotals.fat}g</p>
+                  <p className="text-[10px] text-ink-muted">Lipides</p>
+                </div>
+              </div>
             </div>
           )}
         </div>
-      )}
 
-      {recipe.steps.length > 0 && (
-        <div className="mt-6">
-          <h2 className="mb-2 font-semibold">Étapes</h2>
-          <ol className="flex flex-col gap-2">
-            {recipe.steps.map((step, index) => (
-              <li key={index} className="text-sm">
-                <span className="font-medium">{index + 1}.</span> {step}
-              </li>
-            ))}
-          </ol>
-        </div>
-      )}
-
-      {recipe.source_url && (
-        <div className="mt-6">
-          <h2 className="mb-2 font-semibold">Source</h2>
-          {(() => {
-            const link = validSourceLink(recipe.source_url);
-            if (link) {
-              return (
-                <a
-                  href={link.href}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="flex items-center gap-2 text-sm font-medium text-green-700"
-                >
-                  <UrlCreationIcon className="h-4 w-4" />
-                  {link.host.replace(/^www\./, "")}
-                  <ChevronRightIcon className="h-4 w-4" />
-                </a>
-              );
-            }
-            return (
-              <p className="flex items-center gap-2 text-sm text-neutral-600">
-                <SourceReferenceIcon className="h-4 w-4" />
-                {recipe.source_url}
-              </p>
-            );
-          })()}
-        </div>
-      )}
-
-      <div className="mt-6">
-        <h2 className="mb-2 font-semibold">Notes</h2>
-        <form onSubmit={handleAddNote} className="mb-3 flex gap-2">
-          <input
-            value={newNote}
-            onChange={(e) => setNewNote(e.target.value)}
-            placeholder="Ajouter une note..."
-            className="flex-1 rounded-lg border border-neutral-300 px-3 py-2 text-sm"
-          />
-          <button
-            type="submit"
-            className="rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white"
-          >
-            Ajouter
-          </button>
-        </form>
-        {notes.length === 0 ? (
-          <p className="text-sm text-neutral-500">Aucune note.</p>
-        ) : (
-          <ul className="flex flex-col gap-2">
-            {notes.map((note) => (
-              <li
-                key={note.id}
-                className="flex items-start justify-between gap-2 rounded-lg bg-neutral-50 px-3 py-2 text-sm"
-              >
-                <span>{note.body}</span>
+        <div className={styles.main}>
+          {recipeIngredients.length > 0 && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <div className="mb-3 flex items-center justify-between">
+                <h2 className="text-[15px] font-bold text-ink">Ingrédients</h2>
                 <button
-                  onClick={() => handleDeleteNote(note.id)}
-                  className="text-red-600"
-                  aria-label="Supprimer la note"
+                  onClick={handleAddToShoppingList}
+                  disabled={addedToList}
+                  className="text-sm text-accent underline disabled:text-ink-muted"
                 >
-                  ×
+                  {addedToList ? "Ajouté ✓" : "Ajouter à la liste de courses"}
                 </button>
-              </li>
-            ))}
-          </ul>
-        )}
+              </div>
+              <ul className="flex flex-col gap-1.5">
+                {recipeIngredients.map((row) => {
+                  const ingredient = row.ingredient_id
+                    ? ingredientById.get(row.ingredient_id)
+                    : null;
+                  const unit = row.unit_id ? unitById.get(row.unit_id) : null;
+                  return (
+                    <li key={row.id} className="flex justify-between text-sm text-ink">
+                      <span>{ingredient?.name ?? row.raw_name}</span>
+                      <span className="text-ink-muted">
+                        {row.quantity} {unit?.short_label ?? ""}
+                      </span>
+                    </li>
+                  );
+                })}
+              </ul>
+            </div>
+          )}
+
+          {recipeMaterials.length > 0 && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="mb-3 text-[15px] font-bold text-ink">Matériel</h2>
+              <ul className="flex flex-wrap gap-2">
+                {recipeMaterials.map((material) => (
+                  <li
+                    key={material.id}
+                    className="rounded-full border border-border px-3 py-1 text-xs text-ink-muted"
+                  >
+                    {material.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {recipe.steps.length > 0 && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="mb-3 text-[15px] font-bold text-ink">Étapes</h2>
+              <ol className="flex flex-col gap-3">
+                {recipe.steps.map((step, index) => (
+                  <li key={index} className="flex items-start gap-3 text-sm text-ink">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+                      {index + 1}
+                    </span>
+                    <span className="pt-0.5">{step}</span>
+                  </li>
+                ))}
+              </ol>
+            </div>
+          )}
+
+          {recipe.source_url && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="mb-3 text-[15px] font-bold text-ink">Source</h2>
+              {(() => {
+                const link = validSourceLink(recipe.source_url);
+                if (link) {
+                  return (
+                    <a
+                      href={link.href}
+                      target="_blank"
+                      rel="noopener noreferrer"
+                      className="flex items-center gap-2 text-sm font-medium text-accent"
+                    >
+                      <UrlCreationIcon className="h-4 w-4" />
+                      {link.host.replace(/^www\./, "")}
+                      <ChevronRightIcon className="h-4 w-4" />
+                    </a>
+                  );
+                }
+                return (
+                  <p className="flex items-center gap-2 text-sm text-ink-muted">
+                    <SourceReferenceIcon className="h-4 w-4" />
+                    {recipe.source_url}
+                  </p>
+                );
+              })()}
+            </div>
+          )}
+
+          <div className="rounded-2xl border border-border bg-surface p-5">
+            <h2 className="mb-3 text-[15px] font-bold text-ink">Notes</h2>
+            <form onSubmit={handleAddNote} className="mb-3 flex gap-2">
+              <input
+                value={newNote}
+                onChange={(e) => setNewNote(e.target.value)}
+                placeholder="Ajouter une note..."
+                className="flex-1 rounded-lg border border-border px-3 py-2 text-sm"
+              />
+              <button
+                type="submit"
+                className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white"
+              >
+                Ajouter
+              </button>
+            </form>
+            {notes.length === 0 ? (
+              <p className="text-sm text-ink-muted">Aucune note.</p>
+            ) : (
+              <ul className="flex flex-col gap-2">
+                {notes.map((note) => (
+                  <li
+                    key={note.id}
+                    className="flex items-start justify-between gap-2 rounded-lg bg-background px-3 py-2 text-sm text-ink"
+                  >
+                    <span>{note.body}</span>
+                    <button
+                      onClick={() => handleDeleteNote(note.id)}
+                      className="text-red-600"
+                      aria-label="Supprimer la note"
+                    >
+                      ×
+                    </button>
+                  </li>
+                ))}
+              </ul>
+            )}
+          </div>
+        </div>
       </div>
 
       <Toast message={toastMessage} onHide={() => setToastMessage(null)} />

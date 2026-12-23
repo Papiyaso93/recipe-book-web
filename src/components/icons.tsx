@@ -37,4 +37,7 @@ export {
   Trash2 as DeleteIcon,
   Sparkles as AiImportIcon,
   BookOpen as SourceReferenceIcon,
+  MoreVertical as MoreIcon,
+  Pencil as EditIcon,
+  Share2 as ShareIcon,
 } from "lucide-react";

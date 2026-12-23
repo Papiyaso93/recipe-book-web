@@ -1,0 +1,46 @@
+.layout {
+  display: grid;
+  gap: 1.5rem;
+  grid-template-columns: 1fr;
+  grid-template-areas:
+    "sidebar"
+    "tags"
+    "main";
+}
+
+@media (min-width: 1024px) {
+  .layout {
+    grid-template-columns: 2fr 1fr;
+    grid-template-areas:
+      "tags tags"
+      "main sidebar";
+  }
+}
+
+.tags {
+  grid-area: tags;
+}
+
+.main {
+  grid-area: main;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+.sidebar {
+  grid-area: sidebar;
+  display: flex;
+  flex-direction: column;
+  gap: 1.5rem;
+}
+
+@media (min-width: 1024px) {
+  .sidebar {
+    position: sticky;
+    top: 192px;
+    align-self: start;
+    max-height: calc(100vh - 208px);
+    overflow-y: auto;
+  }
+}
