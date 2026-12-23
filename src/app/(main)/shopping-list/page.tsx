@@ -9,9 +9,9 @@ import { EmptyState } from "@/components/EmptyState";
 import {
   CheckIcon,
   ChevronDownIcon,
-  CloseIcon,
   DeleteIcon,
   DisplayOptionsIcon,
+  RecipesIcon,
   ShoppingListIcon,
 } from "@/components/icons";
 import type {
@@ -214,18 +214,29 @@ function ShoppingList() {
     );
   }
 
+  async function restoreItems(snapshot: ShoppingListItem[]) {
+    const restored = snapshot.map((item) => {
+      const { id, ...rest } = item;
+      void id;
+      return rest;
+    });
+    const { data } = await supabase.from("shopping_list_items").insert(restored).select();
+    setItems((prev) => [...prev, ...(data ?? [])]);
+  }
+
   async function removeAggregate(agg: Aggregate) {
-    const ids = agg.items.map((i) => i.id);
+    const snapshot = agg.items;
+    const ids = snapshot.map((i) => i.id);
     await supabase.from("shopping_list_items").delete().in("id", ids);
     setItems((prev) => prev.filter((i) => !ids.includes(i.id)));
-    setUndoAction(null);
+    setUndoAction(() => () => restoreItems(snapshot));
     setToastMessage("Article supprimé");
   }
 
   async function removeItem(item: ShoppingListItem) {
     await supabase.from("shopping_list_items").delete().eq("id", item.id);
     setItems((prev) => prev.filter((i) => i.id !== item.id));
-    setUndoAction(null);
+    setUndoAction(() => () => restoreItems([item]));
     setToastMessage("Article supprimé");
   }
 
@@ -236,20 +247,28 @@ function ShoppingList() {
     await supabase.from("shopping_list_items").delete().in("id", ids);
     setItems([]);
     setToastMessage("Liste de courses vidée");
-    setUndoAction(() => async () => {
-      const restored = snapshot.map((item) => {
-        const { id, ...rest } = item;
-        void id;
-        return rest;
-      });
-      const { data } = await supabase.from("shopping_list_items").insert(restored).select();
-      setItems(data ?? []);
-    });
+    setUndoAction(() => () => restoreItems(snapshot));
   }
 
   return (
     <main className="mx-auto max-w-4xl px-8 py-10">
-      <h1 className="mb-6 text-2xl font-bold text-ink">Liste de courses</h1>
+      <h1 className="mb-1 text-2xl font-bold text-ink">Liste de courses</h1>
+
+      {!loading && items.length > 0 && (
+        <>
+          <p className="mb-2 text-sm text-ink-muted">
+            {items.filter((i) => i.is_checked).length} sur {items.length} achetés
+          </p>
+          <div className="mb-6 h-1.5 w-full overflow-hidden rounded-full bg-border">
+            <div
+              className="h-full rounded-full bg-accent transition-all"
+              style={{
+                width: `${(items.filter((i) => i.is_checked).length / items.length) * 100}%`,
+              }}
+            />
+          </div>
+        </>
+      )}
 
       {!loading && items.length > 0 && (
         <div className="mb-4 flex items-center justify-between">
@@ -326,54 +345,63 @@ function ShoppingList() {
                     <div className="flex items-center gap-3 py-2.5">
                       <Checkbox checked={agg.isChecked} onClick={() => toggleAggregateChecked(agg)} />
                       <div className="min-w-0 flex-1">
-                        <p
-                          className={`text-sm ${
-                            agg.isChecked ? "text-ink-muted line-through" : "text-ink"
-                          }`}
-                        >
-                          {agg.name}
-                          {agg.totalQuantity != null && (
-                            <span> — {Math.round(agg.totalQuantity)} {agg.unitLabel}</span>
+                        <div className="flex items-center gap-1.5">
+                          <p
+                            className={`text-sm ${
+                              agg.isChecked ? "text-ink-muted line-through" : "text-ink"
+                            }`}
+                          >
+                            {agg.name}
+                            {agg.totalQuantity != null && (
+                              <span> — {Math.round(agg.totalQuantity)} {agg.unitLabel}</span>
+                            )}
+                          </p>
+                          {agg.items.length > 1 && (
+                            <button
+                              onClick={() => toggleExpanded(agg.key)}
+                              aria-label="Voir le détail"
+                              className="flex h-5 w-5 shrink-0 items-center justify-center"
+                            >
+                              <ChevronDownIcon
+                                className={`h-3.5 w-3.5 text-accent transition-transform ${
+                                  expandedKeys.has(agg.key) ? "rotate-180" : ""
+                                }`}
+                              />
+                            </button>
                           )}
-                        </p>
+                        </div>
                         {agg.items.length === 1 && (
-                          <p className="text-xs text-ink-muted">{recipeNameForItem(agg.items[0])}</p>
+                          <p className="flex items-center gap-1 text-xs text-ink-muted">
+                            <RecipesIcon className="h-3 w-3" />
+                            {recipeNameForItem(agg.items[0])}
+                          </p>
                         )}
                       </div>
-                      {agg.items.length > 1 && (
-                        <button
-                          onClick={() => toggleExpanded(agg.key)}
-                          aria-label="Voir le détail"
-                          className="flex h-6 w-6 shrink-0 items-center justify-center"
-                        >
-                          <ChevronDownIcon
-                            className={`h-3.5 w-3.5 text-accent transition-transform ${
-                              expandedKeys.has(agg.key) ? "rotate-180" : ""
-                            }`}
-                          />
-                        </button>
-                      )}
                       <button
                         onClick={() => removeAggregate(agg)}
                         aria-label="Supprimer l'article"
-                        className="text-ink-muted"
+                        className="shrink-0 text-ink-muted/60 hover:text-red-600"
                       >
-                        <CloseIcon className="h-4 w-4" />
+                        <DeleteIcon className="h-[15px] w-[15px]" />
                       </button>
                     </div>
                     {agg.items.length > 1 && expandedKeys.has(agg.key) && (
-                      <div className="mb-2.5 ml-9 flex flex-col gap-1 rounded-lg bg-background p-2">
+                      <div className="mb-2.5 ml-9 flex flex-col gap-1.5">
                         {agg.items.map((line) => (
-                          <div key={line.id} className="flex items-center justify-between gap-2 px-1 py-1">
-                            <p className="text-xs text-ink-muted">
-                              {quantityLabel(line)} — {recipeNameForItem(line)}
+                          <div
+                            key={line.id}
+                            className="flex w-full items-center justify-between gap-2 rounded-lg bg-background py-2 pl-2.5 pr-4"
+                          >
+                            <p className="flex items-center gap-1.5 text-xs text-ink">
+                              <RecipesIcon className="h-3 w-3 text-ink-muted" />
+                              {recipeNameForItem(line)} — <span className="font-semibold">{quantityLabel(line)}</span>
                             </p>
                             <button
                               onClick={() => removeItem(line)}
                               aria-label="Retirer cette ligne"
-                              className="text-ink-muted"
+                              className="shrink-0 text-ink-muted/60 hover:text-red-600"
                             >
-                              <CloseIcon className="h-3.5 w-3.5" />
+                              <DeleteIcon className="h-3.5 w-3.5" />
                             </button>
                           </div>
                         ))}
@@ -414,9 +442,9 @@ function ShoppingList() {
                     <button
                       onClick={() => removeItem(item)}
                       aria-label="Supprimer l'article"
-                      className="text-ink-muted"
+                      className="shrink-0 text-ink-muted/60 hover:text-red-600"
                     >
-                      <CloseIcon className="h-4 w-4" />
+                      <DeleteIcon className="h-[15px] w-[15px]" />
                     </button>
                   </div>
                 ))}
