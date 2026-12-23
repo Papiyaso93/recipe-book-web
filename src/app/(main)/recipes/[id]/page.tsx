@@ -169,7 +169,7 @@ function RecipeDetail() {
 
   async function handleDelete() {
     await supabase.from("recipes").delete().eq("id", id);
-    router.push("/");
+    router.push("/?deleted=1");
   }
 
   async function toggleFavorite() {

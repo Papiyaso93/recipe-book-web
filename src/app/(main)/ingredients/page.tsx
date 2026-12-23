@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient } from "@/lib/supabase/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Toast } from "@/components/Toast";
 
 function IngredientsLibrary() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
@@ -17,6 +18,7 @@ function IngredientsLibrary() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Ingredient | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   async function loadIngredients() {
     const { data } = await supabase
@@ -57,12 +59,14 @@ function IngredientsLibrary() {
     setCarbs(0);
     setFat(0);
     loadIngredients();
+    setToastMessage("Ingrédient ajouté");
   }
 
   async function handleDelete(id: string) {
     await supabase.from("ingredients").delete().eq("id", id);
     setPendingDelete(null);
     loadIngredients();
+    setToastMessage("Ingrédient supprimé");
   }
 
   return (
@@ -180,6 +184,8 @@ function IngredientsLibrary() {
           onCancel={() => setPendingDelete(null)}
         />
       )}
+
+      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
     </main>
   );
 }
