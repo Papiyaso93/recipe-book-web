@@ -28,6 +28,11 @@ export interface Unit {
   conversion_to_grams: number | null;
 }
 
+export interface IngredientGroup {
+  id: string;
+  name: string;
+}
+
 export interface Ingredient {
   id: string;
   name: string;
