@@ -1,48 +1,44 @@
 "use client";
 
-import { useRef, useState } from "react";
-import { toPng } from "html-to-image";
-import { RecipeShareCard, type ShareIngredientLine } from "@/components/RecipeShareCard";
+import { useState } from "react";
+import { supabase } from "@/lib/supabase/client";
 import { ShareIcon } from "@/components/icons";
-import type { Recipe, Tag, Material } from "@/lib/supabase/types";
-import type { Macros } from "@/lib/nutrition";
 
 export function ShareRecipeButton({
-  recipe,
-  tags,
-  materials,
-  ingredientLines,
-  totalsPerServing,
+  recipeId,
+  recipeName,
   variant = "button",
   onTriggered,
 }: {
-  recipe: Recipe;
-  tags: Tag[];
-  materials: Material[];
-  ingredientLines: ShareIngredientLine[];
-  totalsPerServing: Macros | null;
+  recipeId: string;
+  recipeName: string;
   variant?: "button" | "menuItem";
   onTriggered?: () => void;
 }) {
-  const cardRef = useRef<HTMLDivElement>(null);
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   async function handleShare() {
-    if (!cardRef.current) return;
     setGenerating(true);
     setError(null);
     try {
-      const dataUrl = await toPng(cardRef.current, { pixelRatio: 2, cacheBust: true });
-      const response = await fetch(dataUrl);
-      const blob = await response.blob();
-      const fileName = `${recipe.name.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "recette"}.png`;
+      const {
+        data: { session },
+      } = await supabase.auth.getSession();
+      if (!session) throw new Error("no_session");
+
+      const res = await fetch(`/api/recipes/${recipeId}/share-image`, {
+        headers: { Authorization: `Bearer ${session.access_token}` },
+      });
+      if (!res.ok) throw new Error("share_image_failed");
+      const blob = await res.blob();
+      const fileName = `${recipeName.replace(/[^a-z0-9]+/gi, "-").toLowerCase() || "recette"}.png`;
       const file = new File([blob], fileName, { type: "image/png" });
 
       const isMobile = /iPhone|iPad|iPod|Android/i.test(navigator.userAgent);
 
       if (isMobile && navigator.canShare && navigator.canShare({ files: [file] })) {
-        await navigator.share({ files: [file], title: recipe.name });
+        await navigator.share({ files: [file], title: recipeName });
       } else {
         const url = URL.createObjectURL(blob);
         const a = document.createElement("a");
@@ -88,18 +84,6 @@ export function ShareRecipeButton({
         </button>
       )}
       {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
-
-      <div style={{ position: "fixed", top: 0, left: -9999 }} aria-hidden>
-        <div ref={cardRef}>
-          <RecipeShareCard
-            recipe={recipe}
-            tags={tags}
-            materials={materials}
-            ingredientLines={ingredientLines}
-            totalsPerServing={totalsPerServing}
-          />
-        </div>
-      </div>
     </>
   );
 }

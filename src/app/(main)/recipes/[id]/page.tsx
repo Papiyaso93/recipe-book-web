@@ -351,21 +351,8 @@ function RecipeDetail() {
                       Modifier
                     </Link>
                     <ShareRecipeButton
-                      recipe={recipe}
-                      tags={recipeTags}
-                      materials={recipeMaterials}
-                      ingredientLines={recipeIngredients.map((row) => {
-                        const ingredient = row.ingredient_id
-                          ? ingredientById.get(row.ingredient_id)
-                          : undefined;
-                        const unit = row.unit_id ? unitById.get(row.unit_id) : undefined;
-                        return {
-                          name: ingredient?.name ?? row.raw_name ?? "Ingrédient supprimé",
-                          quantity: row.quantity,
-                          unitLabel: unit?.short_label ?? "",
-                        };
-                      })}
-                      totalsPerServing={knownMacros.length > 0 ? perServing : null}
+                      recipeId={id}
+                      recipeName={recipe.name}
                       variant="menuItem"
                       onTriggered={() => setShowActionsMenu(false)}
                     />
