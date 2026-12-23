@@ -6,6 +6,7 @@ import { useRouter, useSearchParams } from "next/navigation";
 import { FocusedImage } from "@/components/FocusedImage";
 import { CreateRecipeModal } from "@/components/CreateRecipeModal";
 import { Toast } from "@/components/Toast";
+import { EmptyState } from "@/components/EmptyState";
 import { supabase } from "@/lib/supabase/client";
 import { useTags } from "@/components/TagPicker";
 import { useClickOutside } from "@/lib/useClickOutside";
@@ -54,38 +55,6 @@ const DENSITY_OPTIONS: { value: Density; label: string; icon: typeof CompactView
 ];
 
 const DENSITY_STORAGE_KEY = "recipesDensity";
-
-function EmptyState({
-  icon: Icon,
-  title,
-  description,
-  action,
-}: {
-  icon: typeof NoResultsIcon;
-  title: string;
-  description: string;
-  action?: { label: string; onClick: () => void };
-}) {
-  return (
-    <div className="flex flex-col items-center gap-3 py-16 text-center">
-      <div className="flex h-16 w-16 items-center justify-center rounded-full bg-accent/10">
-        <Icon className="h-7 w-7 text-accent" />
-      </div>
-      <div className="flex flex-col gap-1">
-        <p className="text-[15px] font-bold text-ink">{title}</p>
-        <p className="text-sm text-ink-muted">{description}</p>
-      </div>
-      {action && (
-        <button
-          onClick={action.onClick}
-          className="mt-1 rounded-[9px] border border-border bg-surface px-3.5 py-2 text-[13px] font-semibold text-ink hover:bg-background"
-        >
-          {action.label}
-        </button>
-      )}
-    </div>
-  );
-}
 
 function RecipesList() {
   const router = useRouter();
