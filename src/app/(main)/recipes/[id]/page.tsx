@@ -43,6 +43,9 @@ import {
   NotesSectionIcon,
   CaloriesIcon,
   CartToggleIcon,
+  ServingsIcon,
+  ClockIcon,
+  CookTimeIcon,
 } from "@/components/icons";
 
 // Le champ "source" accepte aussi bien un lien qu'une référence libre (livre, page...) — on ne
@@ -426,18 +429,19 @@ function RecipeDetail() {
         <div className={styles.sidebar}>
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-border bg-surface p-2 text-center">
-              <p className="text-sm font-bold text-ink">{recipe.servings}</p>
-              <p className="text-[11px] text-ink-muted">
-                Portion{recipe.servings > 1 ? "s" : ""}
-              </p>
+              <ServingsIcon className="mx-auto h-4 w-4 text-accent" />
+              <p className="mt-1 text-sm font-bold text-ink">{recipe.servings}</p>
+              <p className="text-[11px] text-ink">Portion{recipe.servings > 1 ? "s" : ""}</p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-2 text-center">
-              <p className="text-sm font-bold text-ink">{recipe.prep_time_minutes} min</p>
-              <p className="text-[11px] text-ink-muted">Préparation</p>
+              <ClockIcon className="mx-auto h-4 w-4 text-accent" />
+              <p className="mt-1 text-sm font-bold text-ink">{recipe.prep_time_minutes} min</p>
+              <p className="text-[11px] text-ink">Préparation</p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-2 text-center">
-              <p className="text-sm font-bold text-ink">{recipe.cook_time_minutes} min</p>
-              <p className="text-[11px] text-ink-muted">Cuisson</p>
+              <CookTimeIcon className="mx-auto h-4 w-4 text-accent" />
+              <p className="mt-1 text-sm font-bold text-ink">{recipe.cook_time_minutes} min</p>
+              <p className="text-[11px] text-ink">Cuisson</p>
             </div>
           </div>
 

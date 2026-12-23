@@ -9,8 +9,8 @@
 
 @media (min-width: 1024px) {
   .layout {
-    grid-template-columns: 2fr 1fr;
-    grid-template-areas: "main sidebar";
+    grid-template-columns: 1fr 2fr;
+    grid-template-areas: "sidebar main";
   }
 }
 
