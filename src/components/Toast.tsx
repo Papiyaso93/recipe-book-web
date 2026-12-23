@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { CheckIcon } from "@/components/icons";
 
 export function Toast({
@@ -16,18 +16,27 @@ export function Toast({
   actionLabel?: string;
   onAction?: () => void;
 }) {
+  const [leaving, setLeaving] = useState(false);
+
   useEffect(() => {
+    setLeaving(false);
     if (!message) return;
-    const timer = setTimeout(onHide, duration);
+    const timer = setTimeout(() => setLeaving(true), duration);
     return () => clearTimeout(timer);
-  }, [message, duration, onHide]);
+  }, [message, duration]);
+
+  useEffect(() => {
+    if (!leaving) return;
+    const timer = setTimeout(onHide, 250);
+    return () => clearTimeout(timer);
+  }, [leaving, onHide]);
 
   if (!message) return null;
 
   return (
     <div
       key={message}
-      className="animate-toast-in pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center"
+      className={`pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center ${leaving ? "animate-toast-out" : "animate-toast-in"}`}
     >
       <div className="pointer-events-auto flex items-center gap-2 rounded-full bg-accent-tint px-5 py-3 text-sm font-medium text-white shadow-lg">
         <CheckIcon className="h-4 w-4" />
@@ -36,7 +45,7 @@ export function Toast({
           <button
             onClick={() => {
               onAction();
-              onHide();
+              setLeaving(true);
             }}
             className="ml-1 font-semibold underline"
           >
