@@ -169,7 +169,7 @@ function RecipeDetail() {
 
   async function handleDelete() {
     await supabase.from("recipes").delete().eq("id", id);
-    router.push("/");
+    router.push("/?deleted=1");
   }
 
   async function toggleFavorite() {
@@ -452,13 +452,13 @@ function RecipeDetail() {
               <div className="mb-3 flex rounded-lg border border-border p-0.5 text-xs font-medium">
                 <button
                   onClick={() => setShowNutritionTotal(false)}
-                  className={`flex-1 rounded-md py-1.5 ${!showNutritionTotal ? "bg-accent/10 text-accent" : "text-ink"}`}
+                  className={`flex-1 rounded-md py-1.5 text-ink ${!showNutritionTotal ? "bg-accent/10" : ""}`}
                 >
                   Par portion
                 </button>
                 <button
                   onClick={() => setShowNutritionTotal(true)}
-                  className={`flex-1 rounded-md py-1.5 ${showNutritionTotal ? "bg-accent/10 text-accent" : "text-ink"}`}
+                  className={`flex-1 rounded-md py-1.5 text-ink ${showNutritionTotal ? "bg-accent/10" : ""}`}
                 >
                   Recette entière
                 </button>

@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Material } from "@/lib/supabase/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Toast } from "@/components/Toast";
 
 function MaterialsLibrary() {
   const [materials, setMaterials] = useState<Material[]>([]);
@@ -12,6 +13,7 @@ function MaterialsLibrary() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Material | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   async function loadMaterials() {
     const { data } = await supabase.from("materials").select("*").order("name");
@@ -39,12 +41,14 @@ function MaterialsLibrary() {
 
     setName("");
     loadMaterials();
+    setToastMessage("Matériel ajouté");
   }
 
   async function handleDelete(id: string) {
     await supabase.from("materials").delete().eq("id", id);
     setPendingDelete(null);
     loadMaterials();
+    setToastMessage("Matériel supprimé");
   }
 
   return (
@@ -104,6 +108,8 @@ function MaterialsLibrary() {
           onCancel={() => setPendingDelete(null)}
         />
       )}
+
+      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
     </main>
   );
 }

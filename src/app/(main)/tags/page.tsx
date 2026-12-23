@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Tag, TagCategory } from "@/lib/supabase/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Toast } from "@/components/Toast";
 
 const CATEGORY_LABELS: Record<TagCategory, string> = {
   typeDePlat: "Type de plat",
@@ -19,6 +20,7 @@ function TagsLibrary() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Tag | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   async function loadTags() {
     const { data } = await supabase.from("tags").select("*").order("name");
@@ -46,12 +48,14 @@ function TagsLibrary() {
 
     setName("");
     loadTags();
+    setToastMessage("Tag ajouté");
   }
 
   async function handleDelete(id: string) {
     await supabase.from("tags").delete().eq("id", id);
     setPendingDelete(null);
     loadTags();
+    setToastMessage("Tag supprimé");
   }
 
   return (
@@ -133,6 +137,8 @@ function TagsLibrary() {
           onCancel={() => setPendingDelete(null)}
         />
       )}
+
+      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
     </main>
   );
 }

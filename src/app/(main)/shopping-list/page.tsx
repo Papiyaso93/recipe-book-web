@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient, ShoppingListItem, Unit } from "@/lib/supabase/types";
+import { Toast } from "@/components/Toast";
 
 function ShoppingList() {
   const [items, setItems] = useState<ShoppingListItem[]>([]);
@@ -10,6 +11,7 @@ function ShoppingList() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [newItem, setNewItem] = useState("");
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   async function loadItems() {
     const { data } = await supabase
@@ -38,6 +40,7 @@ function ShoppingList() {
     await supabase.from("shopping_list_items").insert({ raw_name: newItem.trim() });
     setNewItem("");
     loadItems();
+    setToastMessage("Ajouté à la liste de courses");
   }
 
   async function handleToggle(item: ShoppingListItem) {
@@ -53,11 +56,13 @@ function ShoppingList() {
   async function handleDelete(id: string) {
     await supabase.from("shopping_list_items").delete().eq("id", id);
     loadItems();
+    setToastMessage("Article supprimé");
   }
 
   async function handleClearChecked() {
     await supabase.from("shopping_list_items").delete().eq("is_checked", true);
     loadItems();
+    setToastMessage("Articles cochés supprimés");
   }
 
   const ingredientById = new Map(ingredients.map((i) => [i.id, i]));
@@ -131,6 +136,8 @@ function ShoppingList() {
           ))}
         </ul>
       )}
+
+      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
     </main>
   );
 }

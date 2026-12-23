@@ -1,9 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { Suspense, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
 import { FocusedImage } from "@/components/FocusedImage";
 import { CreateRecipeModal } from "@/components/CreateRecipeModal";
+import { Toast } from "@/components/Toast";
 import { supabase } from "@/lib/supabase/client";
 import { useTags } from "@/components/TagPicker";
 import { useClickOutside } from "@/lib/useClickOutside";
@@ -86,6 +88,9 @@ function EmptyState({
 }
 
 function RecipesList() {
+  const router = useRouter();
+  const searchParams = useSearchParams();
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [recipeTagIdsById, setRecipeTagIdsById] = useState<Record<string, string[]>>({});
   const [recipeIngredientsById, setRecipeIngredientsById] = useState<
@@ -110,6 +115,15 @@ function RecipesList() {
     emptyCharacteristicFilters
   );
   const tags = useTags();
+
+  useEffect(() => {
+    if (searchParams.get("deleted")) {
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setToastMessage("Recette supprimée");
+      router.replace("/");
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [searchParams]);
 
   useEffect(() => {
     const stored = localStorage.getItem(SORT_STORAGE_KEY) as SortOrder | null;
@@ -513,10 +527,16 @@ function RecipesList() {
       )}
 
       {showCreateModal && <CreateRecipeModal onClose={() => setShowCreateModal(false)} />}
+
+      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
     </main>
   );
 }
 
 export default function Home() {
-  return <RecipesList />;
+  return (
+    <Suspense fallback={null}>
+      <RecipesList />
+    </Suspense>
+  );
 }
