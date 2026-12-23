@@ -1,5 +1,6 @@
 "use client";
 
+import type { CSSProperties } from "react";
 import { computeFocusedLayout, useElementSize, useImageNaturalSize } from "@/lib/focusedPhoto";
 
 export function FocusedImage({
@@ -8,12 +9,14 @@ export function FocusedImage({
   focusY,
   zoomScale,
   className,
+  style,
 }: {
   src: string;
   focusX: number;
   focusY: number;
   zoomScale: number;
   className?: string;
+  style?: CSSProperties;
 }) {
   const { ref, size: containerSize } = useElementSize<HTMLDivElement>();
   const imageSize = useImageNaturalSize(src);
@@ -23,7 +26,8 @@ export function FocusedImage({
   return (
     <div
       ref={ref}
-      className={`relative overflow-hidden bg-neutral-100 ${className ?? ""}`}
+      style={{ position: "relative", overflow: "hidden", backgroundColor: "#f5f5f5", ...style }}
+      className={className}
     >
       {/* eslint-disable-next-line @next/next/no-img-element */}
       <img
