@@ -30,12 +30,19 @@ import {
 import { computeCharacteristics } from "@/lib/characteristics";
 import {
   UrlCreationIcon,
+  PlaceholderIcon,
   SourceReferenceIcon,
   ChevronRightIcon,
   HeartIcon,
   MoreIcon,
   EditIcon,
   DeleteIcon,
+  IngredientsSectionIcon,
+  MaterialsIcon,
+  StepsSectionIcon,
+  NotesSectionIcon,
+  CaloriesIcon,
+  CartToggleIcon,
 } from "@/components/icons";
 
 // Le champ "source" accepte aussi bien un lien qu'une référence libre (livre, page...) — on ne
@@ -66,10 +73,11 @@ function RecipeDetail() {
   const [notes, setNotes] = useState<Note[]>([]);
   const [newNote, setNewNote] = useState("");
   const [loading, setLoading] = useState(true);
-  const [addedToList, setAddedToList] = useState(false);
+  const [shoppingListedIds, setShoppingListedIds] = useState<Set<string>>(new Set());
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showNutritionTotal, setShowNutritionTotal] = useState(false);
   const [showActionsMenu, setShowActionsMenu] = useState(false);
+  const [showPhotoLightbox, setShowPhotoLightbox] = useState(false);
   const actionsMenuRef = useRef<HTMLDivElement>(null);
   useClickOutside(actionsMenuRef, () => setShowActionsMenu(false), showActionsMenu);
 
@@ -105,6 +113,7 @@ function RecipeDetail() {
         { data: tagLinks },
         { data: notesData },
         { data: materialLinks },
+        { data: shoppingListData },
       ] = await Promise.all([
         supabase.from("recipes").select("*").eq("id", id).single(),
         supabase
@@ -121,6 +130,10 @@ function RecipeDetail() {
           .eq("recipe_id", id)
           .order("created_at", { ascending: false }),
         supabase.from("recipe_materials").select("materials(id, name)").eq("recipe_id", id),
+        supabase
+          .from("shopping_list_items")
+          .select("recipe_ingredient_id")
+          .not("recipe_ingredient_id", "is", null),
       ]);
 
       if (cancelled) return;
@@ -137,6 +150,9 @@ function RecipeDetail() {
         (materialLinks ?? []).flatMap((link) =>
           link.materials ? [link.materials as unknown as Material] : []
         )
+      );
+      setShoppingListedIds(
+        new Set((shoppingListData ?? []).map((row) => row.recipe_ingredient_id as string))
       );
       setLoading(false);
     }
@@ -163,6 +179,7 @@ function RecipeDetail() {
       })
       .eq("id", id);
     setRecipe({ ...recipe, is_favorite: nextFavorite });
+    setToastMessage(nextFavorite ? "Ajouté aux favoris" : "Retiré des favoris");
   }
 
   async function handleAddNote(e: React.FormEvent) {
@@ -178,16 +195,61 @@ function RecipeDetail() {
     loadNotes();
   }
 
-  async function handleAddToShoppingList() {
-    const rowsToAdd = recipeIngredients.map((row) => ({
-      ingredient_id: row.ingredient_id,
-      raw_name: row.raw_name,
-      quantity: row.quantity,
-      unit_id: row.unit_id,
-    }));
-    if (rowsToAdd.length === 0) return;
-    await supabase.from("shopping_list_items").insert(rowsToAdd);
-    setAddedToList(true);
+  async function toggleIngredientInShoppingList(row: RecipeIngredient) {
+    const isListed = shoppingListedIds.has(row.id);
+    if (isListed) {
+      await supabase.from("shopping_list_items").delete().eq("recipe_ingredient_id", row.id);
+    } else {
+      await supabase.from("shopping_list_items").insert({
+        ingredient_id: row.ingredient_id,
+        raw_name: row.raw_name,
+        quantity: row.quantity,
+        unit_id: row.unit_id,
+        recipe_ingredient_id: row.id,
+      });
+    }
+    setShoppingListedIds((prev) => {
+      const next = new Set(prev);
+      if (isListed) next.delete(row.id);
+      else next.add(row.id);
+      return next;
+    });
+    setToastMessage(isListed ? "Retiré de la liste de courses" : "Ajouté à la liste de courses");
+  }
+
+  async function handleToggleAllInShoppingList(rows: RecipeIngredient[], add: boolean) {
+    if (rows.length === 0) return;
+    if (add) {
+      const rowsToAdd = rows.filter((row) => !shoppingListedIds.has(row.id));
+      if (rowsToAdd.length > 0) {
+        await supabase.from("shopping_list_items").insert(
+          rowsToAdd.map((row) => ({
+            ingredient_id: row.ingredient_id,
+            raw_name: row.raw_name,
+            quantity: row.quantity,
+            unit_id: row.unit_id,
+            recipe_ingredient_id: row.id,
+          }))
+        );
+      }
+    } else {
+      await supabase
+        .from("shopping_list_items")
+        .delete()
+        .in(
+          "recipe_ingredient_id",
+          rows.map((row) => row.id)
+        );
+    }
+    setShoppingListedIds((prev) => {
+      const next = new Set(prev);
+      for (const row of rows) {
+        if (add) next.add(row.id);
+        else next.delete(row.id);
+      }
+      return next;
+    });
+    setToastMessage(add ? "Tout ajouté à la liste de courses" : "Tout retiré de la liste de courses");
   }
 
   if (loading) {
@@ -223,108 +285,144 @@ function RecipeDetail() {
 
   const nutritionTotals = showNutritionTotal ? total : perServing;
 
+  const sortedRecipeIngredients = [...recipeIngredients].sort((a, b) => {
+    const nameA = (a.ingredient_id ? ingredientById.get(a.ingredient_id)?.name : null) ?? a.raw_name ?? "";
+    const nameB = (b.ingredient_id ? ingredientById.get(b.ingredient_id)?.name : null) ?? b.raw_name ?? "";
+    return nameA.localeCompare(nameB, "fr");
+  });
+
   return (
     <main className="mx-auto max-w-5xl px-8 py-10">
-      <div className="sticky top-4 z-10 mb-6 rounded-2xl border border-border bg-surface p-4 shadow-[0_4px_16px_rgba(44,44,42,0.06)]">
+      <div className="mb-6 flex items-start gap-4">
           {recipe.photo_url ? (
-            <FocusedImage
-              src={recipe.photo_url}
-              focusX={recipe.photo_focus_x}
-              focusY={recipe.photo_focus_y}
-              zoomScale={recipe.photo_zoom_scale}
-              className="h-[72px] w-[72px] rounded-xl"
-            />
-          ) : (
-            <div className="flex h-[72px] w-[72px] items-center justify-center rounded-xl bg-accent/10">
-              <UrlCreationIcon className="h-7 w-7 text-accent" />
-            </div>
-          )}
-          <div className="mt-3 flex items-center gap-3">
-            <h1 className="text-2xl font-bold text-ink">{recipe.name}</h1>
             <button
-              onClick={toggleFavorite}
-              aria-label="Basculer favori"
-              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
+              onClick={() => setShowPhotoLightbox(true)}
+              aria-label="Agrandir la photo"
+              className="shrink-0"
             >
-              <HeartIcon
-                className={`h-[18px] w-[18px] ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
+              <FocusedImage
+                src={recipe.photo_url}
+                focusX={recipe.photo_focus_x}
+                focusY={recipe.photo_focus_y}
+                zoomScale={recipe.photo_zoom_scale}
+                className="h-[72px] w-[72px] rounded-xl"
               />
             </button>
-            <div ref={actionsMenuRef} className="relative shrink-0">
-              <button
-                onClick={() => setShowActionsMenu((v) => !v)}
-                aria-label="Actions"
-                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
-              >
-                <MoreIcon className="h-[18px] w-[18px] text-ink" />
-              </button>
-              {showActionsMenu && (
-                <div className="absolute right-0 top-9 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
-                  <Link
-                    href={`/recipes/${id}/edit`}
-                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
-                  >
-                    <EditIcon className="h-4 w-4" />
-                    Modifier
-                  </Link>
-                  <ShareRecipeButton
-                    recipe={recipe}
-                    tags={recipeTags}
-                    materials={recipeMaterials}
-                    ingredientLines={recipeIngredients.map((row) => {
-                      const ingredient = row.ingredient_id
-                        ? ingredientById.get(row.ingredient_id)
-                        : undefined;
-                      const unit = row.unit_id ? unitById.get(row.unit_id) : undefined;
-                      return {
-                        name: ingredient?.name ?? row.raw_name ?? "Ingrédient supprimé",
-                        quantity: row.quantity,
-                        unitLabel: unit?.short_label ?? "",
-                      };
-                    })}
-                    totalsPerServing={knownMacros.length > 0 ? perServing : null}
-                    variant="menuItem"
-                    onTriggered={() => setShowActionsMenu(false)}
-                  />
-                  <button
-                    onClick={() => {
-                      setShowActionsMenu(false);
-                      setShowDeleteConfirm(true);
-                    }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-background"
-                  >
-                    <DeleteIcon className="h-4 w-4" />
-                    Supprimer
-                  </button>
-                </div>
-              )}
+          ) : (
+            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-accent/10">
+              <PlaceholderIcon className="h-7 w-7 text-accent" />
             </div>
+          )}
+          <div className="flex min-w-0 flex-1 flex-col gap-2">
+            <div className="flex min-w-0 items-center gap-3">
+              <h1 className="min-w-0 flex-1 truncate text-2xl font-bold text-ink">{recipe.name}</h1>
+              <button
+                onClick={toggleFavorite}
+                aria-label="Basculer favori"
+                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
+              >
+                <HeartIcon
+                  className={`h-[18px] w-[18px] ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
+                />
+              </button>
+              <div ref={actionsMenuRef} className="relative shrink-0">
+                <button
+                  onClick={() => setShowActionsMenu((v) => !v)}
+                  aria-label="Actions"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
+                >
+                  <MoreIcon className="h-[18px] w-[18px] text-ink" />
+                </button>
+                {showActionsMenu && (
+                  <div className="absolute right-0 top-9 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+                    <Link
+                      href={`/recipes/${id}/edit`}
+                      onClick={() => setShowActionsMenu(false)}
+                      className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
+                    >
+                      <EditIcon className="h-4 w-4" />
+                      Modifier
+                    </Link>
+                    <ShareRecipeButton
+                      recipe={recipe}
+                      tags={recipeTags}
+                      materials={recipeMaterials}
+                      ingredientLines={recipeIngredients.map((row) => {
+                        const ingredient = row.ingredient_id
+                          ? ingredientById.get(row.ingredient_id)
+                          : undefined;
+                        const unit = row.unit_id ? unitById.get(row.unit_id) : undefined;
+                        return {
+                          name: ingredient?.name ?? row.raw_name ?? "Ingrédient supprimé",
+                          quantity: row.quantity,
+                          unitLabel: unit?.short_label ?? "",
+                        };
+                      })}
+                      totalsPerServing={knownMacros.length > 0 ? perServing : null}
+                      variant="menuItem"
+                      onTriggered={() => setShowActionsMenu(false)}
+                    />
+                    <button
+                      onClick={() => {
+                        setShowActionsMenu(false);
+                        setShowDeleteConfirm(true);
+                      }}
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-background"
+                    >
+                      <DeleteIcon className="h-4 w-4" />
+                      Supprimer
+                    </button>
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {(recipeTags.length > 0 || activeCharacteristics.length > 0) && (
+              <div className="flex flex-wrap gap-2">
+                {recipeTags.map((tag) => (
+                  <span
+                    key={tag.id}
+                    className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink"
+                  >
+                    {tag.name}
+                  </span>
+                ))}
+                {activeCharacteristics.map(({ key, label, icon: Icon }) => (
+                  <span
+                    key={key}
+                    className="flex items-center gap-1.5 rounded-full border border-dashed border-border bg-surface px-3 py-1 text-xs font-medium text-ink"
+                  >
+                    <Icon className="h-3 w-3" />
+                    {label}
+                  </span>
+                ))}
+              </div>
+            )}
           </div>
       </div>
 
-      <div className={styles.layout}>
-        {(recipeTags.length > 0 || activeCharacteristics.length > 0) && (
-          <div className={`${styles.tags} flex flex-wrap gap-2`}>
-            {recipeTags.map((tag) => (
-              <span
-                key={tag.id}
-                className="rounded-full border border-border px-3 py-1 text-xs font-medium text-ink"
-              >
-                {tag.name}
-              </span>
-            ))}
-            {activeCharacteristics.map(({ key, label, icon: Icon }) => (
-              <span
-                key={key}
-                className="flex items-center gap-1.5 rounded-full border border-dashed border-border px-3 py-1 text-xs font-medium text-ink-muted"
-              >
-                <Icon className="h-3 w-3" />
-                {label}
-              </span>
-            ))}
-          </div>
-        )}
+      {showPhotoLightbox && recipe.photo_url && (
+        <div
+          onClick={() => setShowPhotoLightbox(false)}
+          className="fixed inset-0 z-50 flex items-center justify-center bg-black/70 p-6"
+        >
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img
+            src={recipe.photo_url}
+            alt={recipe.name}
+            className="max-h-[85vh] max-w-[90vw] rounded-2xl object-contain"
+          />
+          <button
+            onClick={() => setShowPhotoLightbox(false)}
+            aria-label="Fermer"
+            className="absolute right-6 top-6 flex h-9 w-9 items-center justify-center rounded-full bg-white/10 text-white"
+          >
+            ×
+          </button>
+        </div>
+      )}
 
+      <div className={styles.layout}>
         <div className={styles.sidebar}>
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-border bg-surface p-2 text-center">
@@ -352,17 +450,20 @@ function RecipeDetail() {
 
           {knownMacros.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
-              <p className="mb-3 text-[15px] font-bold text-ink">Valeurs nutritionnelles</p>
+              <p className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+                <CaloriesIcon className="h-4 w-4 text-accent" />
+                Valeurs nutritionnelles
+              </p>
               <div className="mb-3 flex rounded-lg border border-border p-0.5 text-xs font-medium">
                 <button
                   onClick={() => setShowNutritionTotal(false)}
-                  className={`flex-1 rounded-md py-1.5 ${!showNutritionTotal ? "bg-accent/10 text-accent" : "text-ink-muted"}`}
+                  className={`flex-1 rounded-md py-1.5 ${!showNutritionTotal ? "bg-accent/10 text-accent" : "text-ink"}`}
                 >
                   Par portion
                 </button>
                 <button
                   onClick={() => setShowNutritionTotal(true)}
-                  className={`flex-1 rounded-md py-1.5 ${showNutritionTotal ? "bg-accent/10 text-accent" : "text-ink-muted"}`}
+                  className={`flex-1 rounded-md py-1.5 ${showNutritionTotal ? "bg-accent/10 text-accent" : "text-ink"}`}
                 >
                   Recette entière
                 </button>
@@ -387,75 +488,13 @@ function RecipeDetail() {
               </div>
             </div>
           )}
-        </div>
-
-        <div className={styles.main}>
-          {recipeIngredients.length > 0 && (
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <div className="mb-3 flex items-center justify-between">
-                <h2 className="text-[15px] font-bold text-ink">Ingrédients</h2>
-                <button
-                  onClick={handleAddToShoppingList}
-                  disabled={addedToList}
-                  className="text-sm text-accent underline disabled:text-ink-muted"
-                >
-                  {addedToList ? "Ajouté ✓" : "Ajouter à la liste de courses"}
-                </button>
-              </div>
-              <ul className="flex flex-col gap-1.5">
-                {recipeIngredients.map((row) => {
-                  const ingredient = row.ingredient_id
-                    ? ingredientById.get(row.ingredient_id)
-                    : null;
-                  const unit = row.unit_id ? unitById.get(row.unit_id) : null;
-                  return (
-                    <li key={row.id} className="flex justify-between text-sm text-ink">
-                      <span>{ingredient?.name ?? row.raw_name}</span>
-                      <span className="text-ink-muted">
-                        {row.quantity} {unit?.short_label ?? ""}
-                      </span>
-                    </li>
-                  );
-                })}
-              </ul>
-            </div>
-          )}
-
-          {recipeMaterials.length > 0 && (
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <h2 className="mb-3 text-[15px] font-bold text-ink">Matériel</h2>
-              <ul className="flex flex-wrap gap-2">
-                {recipeMaterials.map((material) => (
-                  <li
-                    key={material.id}
-                    className="rounded-full border border-border px-3 py-1 text-xs text-ink-muted"
-                  >
-                    {material.name}
-                  </li>
-                ))}
-              </ul>
-            </div>
-          )}
-
-          {recipe.steps.length > 0 && (
-            <div className="rounded-2xl border border-border bg-surface p-5">
-              <h2 className="mb-3 text-[15px] font-bold text-ink">Étapes</h2>
-              <ol className="flex flex-col gap-3">
-                {recipe.steps.map((step, index) => (
-                  <li key={index} className="flex items-start gap-3 text-sm text-ink">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
-                      {index + 1}
-                    </span>
-                    <span className="pt-0.5">{step}</span>
-                  </li>
-                ))}
-              </ol>
-            </div>
-          )}
 
           {recipe.source_url && (
             <div className="rounded-2xl border border-border bg-surface p-5">
-              <h2 className="mb-3 text-[15px] font-bold text-ink">Source</h2>
+              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+                <SourceReferenceIcon className="h-4 w-4 text-accent" />
+                Source
+              </h2>
               {(() => {
                 const link = validSourceLink(recipe.source_url);
                 if (link) {
@@ -472,18 +511,123 @@ function RecipeDetail() {
                     </a>
                   );
                 }
-                return (
-                  <p className="flex items-center gap-2 text-sm text-ink-muted">
-                    <SourceReferenceIcon className="h-4 w-4" />
-                    {recipe.source_url}
-                  </p>
-                );
+                return <p className="text-sm text-ink">{recipe.source_url}</p>;
               })()}
+            </div>
+          )}
+        </div>
+
+        <div className={styles.main}>
+          {recipeIngredients.length > 0 &&
+            (() => {
+              const allListed =
+                recipeIngredients.length > 0 &&
+                recipeIngredients.every((row) => shoppingListedIds.has(row.id));
+              return (
+                <div className="rounded-2xl border border-border bg-surface p-5">
+                  <div className="mb-3 flex items-center justify-between">
+                    <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+                      <IngredientsSectionIcon className="h-4 w-4 text-accent" />
+                      Ingrédients{" "}
+                      <span className="font-normal text-ink-muted">
+                        ({recipeIngredients.length})
+                      </span>
+                    </h2>
+                    <button
+                      onClick={() => handleToggleAllInShoppingList(sortedRecipeIngredients, !allListed)}
+                      className="flex items-center gap-1.5 text-sm font-medium text-accent"
+                    >
+                      <CartToggleIcon className="h-3.5 w-3.5" />
+                      {allListed ? "Tout retirer" : "Tout ajouter"}
+                    </button>
+                  </div>
+                  <ul className="flex flex-col gap-1.5">
+                    {sortedRecipeIngredients.map((row) => {
+                      const ingredient = row.ingredient_id
+                        ? ingredientById.get(row.ingredient_id)
+                        : null;
+                      const unit = row.unit_id ? unitById.get(row.unit_id) : null;
+                      const isListed = shoppingListedIds.has(row.id);
+                      return (
+                        <li
+                          key={row.id}
+                          className="flex items-center justify-between text-sm text-ink"
+                        >
+                          <span className="flex items-center gap-2">
+                            <span className="h-1 w-1 shrink-0 rounded-full bg-ink-muted" />
+                            {ingredient?.name ?? row.raw_name}
+                          </span>
+                          <span className="flex items-center gap-3">
+                            <span className="text-ink">
+                              {row.quantity} {unit?.short_label ?? ""}
+                            </span>
+                            <button
+                              onClick={() => toggleIngredientInShoppingList(row)}
+                              aria-label={
+                                isListed
+                                  ? "Retirer de la liste de courses"
+                                  : "Ajouter à la liste de courses"
+                              }
+                              className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full ${
+                                isListed ? "bg-accent" : "bg-border/50"
+                              }`}
+                            >
+                              <CartToggleIcon
+                                className={`h-3.5 w-3.5 ${isListed ? "text-white" : "text-ink-muted"}`}
+                              />
+                            </button>
+                          </span>
+                        </li>
+                      );
+                    })}
+                  </ul>
+                </div>
+              );
+            })()}
+
+          {recipeMaterials.length > 0 && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+                <MaterialsIcon className="h-4 w-4 text-accent" />
+                Matériel
+              </h2>
+              <ul className="flex flex-wrap gap-2">
+                {recipeMaterials.map((material) => (
+                  <li
+                    key={material.id}
+                    className="rounded-full border border-border px-3 py-1 text-xs font-medium text-ink"
+                  >
+                    {material.name}
+                  </li>
+                ))}
+              </ul>
+            </div>
+          )}
+
+          {recipe.steps.length > 0 && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+                <StepsSectionIcon className="h-4 w-4 text-accent" />
+                Étapes
+              </h2>
+              <ol className="flex flex-col gap-3">
+                {recipe.steps.map((step, index) => (
+                  <li key={index} className="flex items-start gap-3 text-sm text-ink">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+                      {index + 1}
+                    </span>
+                    <span className="pt-0.5">{step}</span>
+                  </li>
+                ))}
+              </ol>
             </div>
           )}
 
           <div className="rounded-2xl border border-border bg-surface p-5">
-            <h2 className="mb-3 text-[15px] font-bold text-ink">Notes</h2>
+            <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+              <NotesSectionIcon className="h-4 w-4 text-accent" />
+              Notes
+            </h2>
             <form onSubmit={handleAddNote} className="mb-3 flex gap-2">
               <input
                 value={newNote}

@@ -4,21 +4,14 @@
   grid-template-columns: 1fr;
   grid-template-areas:
     "sidebar"
-    "tags"
     "main";
 }
 
 @media (min-width: 1024px) {
   .layout {
     grid-template-columns: 2fr 1fr;
-    grid-template-areas:
-      "tags tags"
-      "main sidebar";
+    grid-template-areas: "main sidebar";
   }
-}
-
-.tags {
-  grid-area: tags;
 }
 
 .main {
@@ -37,10 +30,6 @@
 
 @media (min-width: 1024px) {
   .sidebar {
-    position: sticky;
-    top: 192px;
     align-self: start;
-    max-height: calc(100vh - 208px);
-    overflow-y: auto;
   }
 }
