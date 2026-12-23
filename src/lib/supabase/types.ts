@@ -1,6 +1,7 @@
 export interface Profile {
   id: string;
   pseudo: string;
+  avatar_url: string | null;
   created_at: string;
 }
 

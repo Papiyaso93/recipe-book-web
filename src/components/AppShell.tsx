@@ -4,10 +4,10 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
-import { supabase } from "@/lib/supabase/client";
+import { useSession } from "@/lib/supabase/useSession";
+import { useProfile } from "@/lib/supabase/useProfile";
 import {
   IngredientsIcon,
-  LogoutIcon,
   MaterialsIcon,
   PanelCloseIcon,
   PanelOpenIcon,
@@ -39,6 +39,10 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
   const [collapsed, setCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
+  const { session } = useSession();
+  const { profile } = useProfile(session);
+  const displayName = profile?.pseudo ?? session?.user.email ?? "";
+  const initial = displayName.charAt(0).toUpperCase();
 
   useEffect(() => {
     setCollapsed(localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1");
@@ -123,14 +127,19 @@ export function AppShell({ children }: { children: React.ReactNode }) {
             <SettingsIcon className="h-[18px] w-[18px] flex-shrink-0" />
             <NavLabel collapsed={collapsed}>Réglages</NavLabel>
           </Link>
-          <button
-            onClick={() => supabase.auth.signOut()}
-            title={collapsed ? "Déconnexion" : undefined}
-            className="flex items-center gap-2.5 overflow-hidden rounded-[9px] px-2.5 py-2 text-[13px] font-medium text-ink-muted hover:bg-background"
-          >
-            <LogoutIcon className="h-[18px] w-[18px] flex-shrink-0" />
-            <NavLabel collapsed={collapsed}>Déconnexion</NavLabel>
-          </button>
+          <Link href="/account" title={collapsed ? displayName : undefined} className={linkClasses("/account")}>
+            <span className="h-[22px] w-[22px] flex-shrink-0 overflow-hidden rounded-full">
+              {profile?.avatar_url ? (
+                // eslint-disable-next-line @next/next/no-img-element
+                <img src={profile.avatar_url} alt="" className="h-full w-full object-cover" />
+              ) : (
+                <span className="flex h-full w-full items-center justify-center bg-accent text-[11px] font-semibold text-white">
+                  {initial}
+                </span>
+              )}
+            </span>
+            <NavLabel collapsed={collapsed}>{displayName}</NavLabel>
+          </Link>
         </div>
       </aside>
 

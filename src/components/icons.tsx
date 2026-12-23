@@ -45,4 +45,6 @@ export {
   ListOrdered as StepsSectionIcon,
   StickyNote as NotesSectionIcon,
   Maximize2 as ExpandIcon,
+  Eye as RevealIcon,
+  EyeOff as HideIcon,
 } from "lucide-react";
