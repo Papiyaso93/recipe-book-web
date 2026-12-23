@@ -263,7 +263,7 @@ function RecipesList() {
             }`}
           >
             <FilterIcon className="h-[15px] w-[15px]" />
-            Filtrer
+            Filtres
             {hasActiveFilters && (
               <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white/25 px-1 text-[11px]">
                 {typeDePlatIds.size + regimeIds.size + Object.values(characteristics).filter(Boolean).length}

@@ -416,10 +416,6 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
           />
         </FormCard>
 
-        <p className="text-xs text-ink-muted">
-          <span className="text-red-500">*</span> Champs obligatoires
-        </p>
-
         {error && <p className="text-sm text-red-600">{error}</p>}
 
         <button

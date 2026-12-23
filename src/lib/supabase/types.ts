@@ -38,6 +38,7 @@ export interface Ingredient {
   id: string;
   name: string;
   group_id: string | null;
+  owner_id: string | null;
   calories_per_100g: number;
   proteins_per_100g: number;
   carbs_per_100g: number;
