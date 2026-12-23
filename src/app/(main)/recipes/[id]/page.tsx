@@ -46,6 +46,7 @@ import {
   ServingsIcon,
   ClockIcon,
   CookTimeIcon,
+  ExpandIcon,
 } from "@/components/icons";
 
 // Le champ "source" accepte aussi bien un lien qu'une référence libre (livre, page...) — on ne
@@ -301,7 +302,7 @@ function RecipeDetail() {
             <button
               onClick={() => setShowPhotoLightbox(true)}
               aria-label="Agrandir la photo"
-              className="shrink-0"
+              className="relative shrink-0"
             >
               <FocusedImage
                 src={recipe.photo_url}
@@ -310,6 +311,9 @@ function RecipeDetail() {
                 zoomScale={recipe.photo_zoom_scale}
                 className="h-[72px] w-[72px] rounded-xl"
               />
+              <span className="absolute bottom-1 right-1 flex h-5 w-5 items-center justify-center rounded-full bg-black/55">
+                <ExpandIcon className="h-3 w-3 text-white" />
+              </span>
             </button>
           ) : (
             <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-accent/10">
@@ -449,7 +453,7 @@ function RecipeDetail() {
             href={`/recipes/${id}/cook`}
             className="block w-full rounded-xl bg-accent py-3 text-center text-sm font-semibold text-white"
           >
-            Mode cuisine
+            Démarrer la recette
           </Link>
 
           {knownMacros.length > 0 && (

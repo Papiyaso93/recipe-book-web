@@ -44,4 +44,5 @@ export {
   Salad as IngredientsSectionIcon,
   ListOrdered as StepsSectionIcon,
   StickyNote as NotesSectionIcon,
+  Maximize2 as ExpandIcon,
 } from "lucide-react";
