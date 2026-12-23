@@ -13,6 +13,7 @@ import styles from "./recipe-detail.module.css";
 import { supabase } from "@/lib/supabase/client";
 import type {
   Ingredient,
+  IngredientGroup,
   Material,
   Note,
   Recipe,
@@ -71,6 +72,7 @@ function RecipeDetail() {
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [ingredientGroups, setIngredientGroups] = useState<IngredientGroup[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [recipeTags, setRecipeTags] = useState<Tag[]>([]);
   const [recipeMaterials, setRecipeMaterials] = useState<Material[]>([]);
@@ -113,6 +115,7 @@ function RecipeDetail() {
         { data: recipeData },
         { data: riData },
         { data: ingredientsData },
+        { data: ingredientGroupsData },
         { data: unitsData },
         { data: tagLinks },
         { data: notesData },
@@ -126,6 +129,7 @@ function RecipeDetail() {
           .eq("recipe_id", id)
           .order("position", { ascending: true }),
         supabase.from("ingredients").select("*"),
+        supabase.from("ingredient_groups").select("*"),
         supabase.from("units").select("*"),
         supabase.from("recipe_tags").select("tags(id, name)").eq("recipe_id", id),
         supabase
@@ -145,6 +149,7 @@ function RecipeDetail() {
       setRecipe(recipeData);
       setRecipeIngredients(riData ?? []);
       setIngredients(ingredientsData ?? []);
+      setIngredientGroups(ingredientGroupsData ?? []);
       setUnits(unitsData ?? []);
       setRecipeTags(
         (tagLinks ?? []).flatMap((link) => (link.tags ? [link.tags as unknown as Tag] : []))
@@ -273,6 +278,7 @@ function RecipeDetail() {
   }
 
   const ingredientById = new Map(ingredients.map((i) => [i.id, i]));
+  const ingredientGroupById = new Map(ingredientGroups.map((g) => [g.id, g]));
   const unitById = new Map(units.map((u) => [u.id, u]));
   const characteristics = computeCharacteristics(recipe, recipeIngredients, ingredientById, unitById);
   const activeCharacteristics = CHARACTERISTICS.filter((c) => c.isActive(characteristics));
@@ -294,6 +300,23 @@ function RecipeDetail() {
     const nameB = (b.ingredient_id ? ingredientById.get(b.ingredient_id)?.name : null) ?? b.raw_name ?? "";
     return nameA.localeCompare(nameB, "fr");
   });
+
+  const OTHER_INGREDIENT_GROUP_LABEL = "Autres ingrédients";
+  const ingredientGroupSections = (() => {
+    const buckets = new Map<string, RecipeIngredient[]>();
+    for (const row of sortedRecipeIngredients) {
+      const ingredient = row.ingredient_id ? ingredientById.get(row.ingredient_id) : undefined;
+      const groupName = ingredient?.group_id
+        ? ingredientGroupById.get(ingredient.group_id)?.name ?? OTHER_INGREDIENT_GROUP_LABEL
+        : OTHER_INGREDIENT_GROUP_LABEL;
+      const bucket = buckets.get(groupName);
+      if (bucket) bucket.push(row);
+      else buckets.set(groupName, [row]);
+    }
+    return [...buckets.entries()]
+      .map(([category, rows]) => ({ category, rows }))
+      .sort((a, b) => a.category.localeCompare(b.category, "fr"));
+  })();
 
   return (
     <main className="mx-auto max-w-5xl px-8 py-10">
@@ -536,46 +559,55 @@ function RecipeDetail() {
                       {allListed ? "Tout retirer" : "Tout ajouter"}
                     </button>
                   </div>
-                  <ul className="flex flex-col gap-1.5">
-                    {sortedRecipeIngredients.map((row) => {
-                      const ingredient = row.ingredient_id
-                        ? ingredientById.get(row.ingredient_id)
-                        : null;
-                      const unit = row.unit_id ? unitById.get(row.unit_id) : null;
-                      const isListed = shoppingListedIds.has(row.id);
-                      return (
-                        <li
-                          key={row.id}
-                          className="flex items-center justify-between text-sm text-ink"
-                        >
-                          <span className="flex items-center gap-2">
-                            <span className="h-1 w-1 shrink-0 rounded-full bg-ink-muted" />
-                            {ingredient?.name ?? row.raw_name}
-                          </span>
-                          <span className="flex items-center gap-3">
-                            <span className="text-ink">
-                              {row.quantity} {unit?.short_label ?? ""}
-                            </span>
-                            <button
-                              onClick={() => toggleIngredientInShoppingList(row)}
-                              aria-label={
-                                isListed
-                                  ? "Retirer de la liste de courses"
-                                  : "Ajouter à la liste de courses"
-                              }
-                              className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full ${
-                                isListed ? "bg-accent" : "bg-border/50"
-                              }`}
-                            >
-                              <CartToggleIcon
-                                className={`h-3.5 w-3.5 ${isListed ? "text-white" : "text-ink-muted"}`}
-                              />
-                            </button>
-                          </span>
-                        </li>
-                      );
-                    })}
-                  </ul>
+                  <div className="flex flex-col gap-2.5">
+                    {ingredientGroupSections.map((section) => (
+                      <div key={section.category}>
+                        <p className="mb-1.5 text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
+                          {section.category}
+                        </p>
+                        <ul className="flex flex-col gap-1.5 pl-3">
+                          {section.rows.map((row) => {
+                            const ingredient = row.ingredient_id
+                              ? ingredientById.get(row.ingredient_id)
+                              : null;
+                            const unit = row.unit_id ? unitById.get(row.unit_id) : null;
+                            const isListed = shoppingListedIds.has(row.id);
+                            return (
+                              <li
+                                key={row.id}
+                                className="flex items-center justify-between text-sm text-ink"
+                              >
+                                <span className="flex items-center gap-2">
+                                  <span className="h-1 w-1 shrink-0 rounded-full bg-ink-muted" />
+                                  {ingredient?.name ?? row.raw_name}
+                                </span>
+                                <span className="flex items-center gap-3">
+                                  <span className="text-ink">
+                                    {row.quantity} {unit?.short_label ?? ""}
+                                  </span>
+                                  <button
+                                    onClick={() => toggleIngredientInShoppingList(row)}
+                                    aria-label={
+                                      isListed
+                                        ? "Retirer de la liste de courses"
+                                        : "Ajouter à la liste de courses"
+                                    }
+                                    className={`flex h-[26px] w-[26px] shrink-0 items-center justify-center rounded-full ${
+                                      isListed ? "bg-accent" : "bg-border/50"
+                                    }`}
+                                  >
+                                    <CartToggleIcon
+                                      className={`h-3.5 w-3.5 ${isListed ? "text-white" : "text-ink-muted"}`}
+                                    />
+                                  </button>
+                                </span>
+                              </li>
+                            );
+                          })}
+                        </ul>
+                      </div>
+                    ))}
+                  </div>
                 </div>
               );
             })()}
