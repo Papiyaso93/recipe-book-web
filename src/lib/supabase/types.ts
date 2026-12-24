@@ -73,6 +73,7 @@ export interface Tag {
   name: string;
   emoji: string | null;
   category: TagCategory;
+  owner_id: string | null;
 }
 
 export interface Material {
