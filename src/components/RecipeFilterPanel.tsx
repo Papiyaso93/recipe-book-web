@@ -1,6 +1,6 @@
 "use client";
 
-import type { Tag } from "@/lib/supabase/types";
+import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
 import {
   FewIngredientsIcon,
   HighProteinIcon,
@@ -98,6 +98,7 @@ function RuleChip({
 
 export function RecipeFilterPanel({
   tags,
+  categories,
   typeDePlatIds,
   onToggleTypeDePlat,
   regimeIds,
@@ -107,6 +108,7 @@ export function RecipeFilterPanel({
   onReset,
 }: {
   tags: Tag[];
+  categories: TagCategoryRow[];
   typeDePlatIds: Set<string>;
   onToggleTypeDePlat: (id: string) => void;
   regimeIds: Set<string>;
@@ -115,8 +117,10 @@ export function RecipeFilterPanel({
   onToggleCharacteristic: (key: keyof CharacteristicFilters) => void;
   onReset: () => void;
 }) {
-  const typeDePlatTags = tags.filter((t) => t.category === "typeDePlat");
-  const regimeTags = tags.filter((t) => t.category === "regime");
+  const typeDePlatCategoryId = categories.find((c) => c.owner_id === null && c.name === "Type de plat")?.id;
+  const regimeCategoryId = categories.find((c) => c.owner_id === null && c.name === "Régime")?.id;
+  const typeDePlatTags = tags.filter((t) => t.category_id === typeDePlatCategoryId);
+  const regimeTags = tags.filter((t) => t.category_id === regimeCategoryId);
   const hasActiveFilters =
     typeDePlatIds.size > 0 || regimeIds.size > 0 || Object.values(characteristics).some(Boolean);
 
