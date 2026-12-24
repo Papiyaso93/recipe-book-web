@@ -83,7 +83,7 @@ export interface Tag {
 export interface Material {
   id: string;
   name: string;
-  type: string | null;
+  owner_id: string | null;
 }
 
 export interface Note {
