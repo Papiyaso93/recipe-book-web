@@ -105,9 +105,12 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
         <Option
           icon={UrlCreationIcon}
           title="Depuis un lien"
-          description="Bientôt disponible"
+          description="L'IA remplit le formulaire pour toi"
           badge="IA"
-          disabled
+          onClick={() => {
+            onClose();
+            router.push("/recipes/new?mode=url");
+          }}
         />
       </div>
     </ModalBackdrop>

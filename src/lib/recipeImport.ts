@@ -21,6 +21,9 @@ export interface ExtractedRecipeDraft {
 export type ImportErrorCode =
   | "no_api_key"
   | "no_images"
+  | "no_url"
+  | "fetch_failed"
+  | "no_content"
   | "invalid_key"
   | "insufficient_credits"
   | "extraction_failed"
@@ -29,9 +32,13 @@ export type ImportErrorCode =
 export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
   no_api_key: "Aucune clé API Anthropic configurée — ajoute-la dans Réglages.",
   no_images: "Choisis au moins une photo.",
+  no_url: "Colle un lien valide.",
+  fetch_failed:
+    "Impossible d'accéder à cette page — le lien nécessite peut-être une connexion, ou n'est pas accessible.",
+  no_content: "Aucune recette trouvée sur cette page.",
   invalid_key: "La clé API Anthropic est invalide ou a expiré.",
   insufficient_credits: "Le compte Anthropic associé n'a plus de crédit.",
-  extraction_failed: "Impossible de lire cette photo, réessaie avec une photo plus nette.",
+  extraction_failed: "Impossible d'extraire la recette, réessaie.",
   network_error: "Impossible de contacter le service d'import — vérifie ta connexion.",
 };
 
@@ -72,6 +79,29 @@ export async function importRecipeFromPhotos(
       return { error: (data.error as ImportErrorCode) ?? "extraction_failed" };
     }
     return { draft: data.draft as ExtractedRecipeDraft };
+  } catch {
+    return { error: "network_error" };
+  }
+}
+
+export async function importRecipeFromUrl(
+  url: string,
+  knownIngredientNames: string[]
+): Promise<{ draft: ExtractedRecipeDraft; imageUrl: string | null } | { error: ImportErrorCode }> {
+  try {
+    const apiKey = await getSetting(ANTHROPIC_API_KEY_SETTING);
+
+    const res = await fetch("/api/import-recipe-url", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ url, knownIngredientNames, apiKey }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      return { error: (data.error as ImportErrorCode) ?? "extraction_failed" };
+    }
+    return { draft: data.draft as ExtractedRecipeDraft, imageUrl: data.imageUrl ?? null };
   } catch {
     return { error: "network_error" };
   }

@@ -12,6 +12,7 @@ import { TagPicker, useTags } from "@/components/TagPicker";
 import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { ImportFromPhoto } from "@/components/ImportFromPhoto";
+import { ImportFromUrl } from "@/components/ImportFromUrl";
 import { emptyPhotoDraft, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
 import type { ExtractedRecipeDraft } from "@/lib/recipeImport";
 import type { RecipeIngredientDraft } from "@/lib/supabase/types";
@@ -41,12 +42,12 @@ function FormCard({
   );
 }
 
-function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) {
+function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   const router = useRouter();
   const { ingredients, units } = useIngredientOptions();
   const tags = useTags();
   const materials = useMaterials();
-  const [step, setStep] = useState<"import" | "form">(startInPhotoImport ? "import" : "form");
+  const [step, setStep] = useState<"import" | "form">(importMode ? "import" : "form");
   const [photo, setPhoto] = useState<PhotoDraft>(emptyPhotoDraft());
   const [name, setName] = useState("");
   const [servings, setServings] = useState(2);
@@ -99,10 +100,7 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
     }
   }
 
-  function handleImported(draft: ExtractedRecipeDraft, files: File[]) {
-    if (files[0]) {
-      setPhoto({ file: files[0], previewUrl: URL.createObjectURL(files[0]), removed: false, focusX: 0.5, focusY: 0.5, zoomScale: 1 });
-    }
+  function applyDraft(draft: ExtractedRecipeDraft) {
     setName(draft.name);
     if (draft.servings != null) setServings(draft.servings);
     if (draft.prepTimeMinutes != null) setPrepTimeMinutes(draft.prepTimeMinutes);
@@ -136,6 +134,28 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
     setMaterialIds(matchedMaterialIds);
     setUnmatchedMaterials(unmatched);
     setStep("form");
+  }
+
+  function handlePhotoImported(draft: ExtractedRecipeDraft, files: File[]) {
+    if (files[0]) {
+      setPhoto({
+        file: files[0],
+        previewUrl: URL.createObjectURL(files[0]),
+        removed: false,
+        focusX: 0.5,
+        focusY: 0.5,
+        zoomScale: 1,
+      });
+    }
+    applyDraft(draft);
+  }
+
+  function handleUrlImported(draft: ExtractedRecipeDraft, imageUrl: string | null, sourceUrl: string) {
+    if (imageUrl) {
+      setPhoto({ file: null, previewUrl: imageUrl, removed: false, focusX: 0.5, focusY: 0.5, zoomScale: 1 });
+    }
+    setSource(sourceUrl);
+    applyDraft(draft);
   }
 
   function updateStep(index: number, value: string) {
@@ -254,10 +274,17 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
     return (
       <main className="mx-auto max-w-md px-8 py-10">
         <h1 className="mb-6 text-2xl font-bold text-ink">Nouvelle recette</h1>
-        <ImportFromPhoto
-          knownIngredientNames={ingredients.map((i) => i.name)}
-          onImported={handleImported}
-        />
+        {importMode === "url" ? (
+          <ImportFromUrl
+            knownIngredientNames={ingredients.map((i) => i.name)}
+            onImported={handleUrlImported}
+          />
+        ) : (
+          <ImportFromPhoto
+            knownIngredientNames={ingredients.map((i) => i.name)}
+            onImported={handlePhotoImported}
+          />
+        )}
         <button
           type="button"
           onClick={() => setStep("form")}
@@ -447,7 +474,9 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
 
 function NewRecipePageInner() {
   const searchParams = useSearchParams();
-  return <NewRecipeForm startInPhotoImport={searchParams.get("mode") === "photo"} />;
+  const mode = searchParams.get("mode");
+  const importMode = mode === "photo" || mode === "url" ? mode : null;
+  return <NewRecipeForm importMode={importMode} />;
 }
 
 export default function NewRecipePage() {
