@@ -228,7 +228,7 @@ function buildCard(data: CardData) {
 
       {sortedMaterials.length > 0 && (
         <div style={{ display: "flex", flexDirection: "column", gap: 16 }}>
-          <div style={labelStyle}>Matériel</div>
+          <div style={labelStyle}>Matériels</div>
           <div style={{ display: "flex", flexWrap: "wrap", gap: 12 }}>
             {sortedMaterials.map((material) => (
               <span key={material.id} style={chipStyle}>
@@ -414,7 +414,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     "Valeurs nutritionnelles · par portion kcal Protéines Glucides Lipides",
     "Ingrédients",
     ...ingredientLines.map((l) => `${l.name} ${Math.round(l.quantity)} ${l.unitLabel}`),
-    "Matériel",
+    "Matériels",
     ...materials.map((m) => m.name),
     "Étapes",
     ...recipe.steps,

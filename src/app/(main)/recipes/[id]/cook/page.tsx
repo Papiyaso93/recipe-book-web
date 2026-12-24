@@ -211,7 +211,7 @@ function CookingMode() {
                   )}
                   {hasMaterials && (
                     <ChecklistSection
-                      title="Matériel"
+                      title="Matériels"
                       rows={materialRows}
                       checked={checkedMaterials}
                       isCollapsed={isMaterialsCollapsed}

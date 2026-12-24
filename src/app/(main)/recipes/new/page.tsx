@@ -353,7 +353,7 @@ function NewRecipeForm({ startInPhotoImport }: { startInPhotoImport: boolean }) 
         </FormCard>
 
         <FormCard
-          title="Matériel"
+          title="Matériels"
           action={
             <Link href="/materials" className="text-xs text-accent underline">
               Gérer le matériel

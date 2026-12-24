@@ -22,7 +22,7 @@ const NAV_ITEMS = [
   { href: "/shopping-list", label: "Liste de courses", Icon: ShoppingListIcon },
   { href: "/ingredients", label: "Ingrédients", Icon: IngredientsIcon },
   { href: "/tags", label: "Tags", Icon: TagsIcon },
-  { href: "/materials", label: "Matériel", Icon: MaterialsIcon },
+  { href: "/materials", label: "Matériels", Icon: MaterialsIcon },
 ];
 
 const COLLAPSE_STORAGE_KEY = "sidebarCollapsed";

@@ -616,7 +616,7 @@ function RecipeDetail() {
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
                 <MaterialsIcon className="h-4 w-4 text-accent" />
-                Matériel
+                Matériels
               </h2>
               <ul className="flex flex-wrap gap-2">
                 {recipeMaterials.map((material) => (
