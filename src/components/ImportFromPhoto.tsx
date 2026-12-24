@@ -39,14 +39,14 @@ export function ImportFromPhoto({
   }
 
   return (
-    <div className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-surface px-8 py-10 text-center">
+    <div className="flex flex-col items-center gap-5 rounded-2xl border border-border bg-surface px-8 pb-8 pt-10 text-center">
       <span className="flex h-12 w-12 items-center justify-center rounded-full bg-accent/10">
         <AiImportIcon className="h-5 w-5 text-accent" />
       </span>
       <div>
-        <p className="text-[15px] font-semibold text-ink">Importer depuis une ou plusieurs photos</p>
+        <p className="text-[15px] font-semibold text-ink">Importer depuis une photo</p>
         <p className="mt-1 text-[13px] text-ink-muted">
-          Page de livre, note manuscrite ou capture d&apos;écran — l&apos;IA pré-remplit le
+          Page de livre, note manuscrite ou capture d&apos;écran. L&apos;IA pré-remplit le
           formulaire pour toi.
         </p>
       </div>

@@ -120,6 +120,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
           raw_name: matched ? "" : line.name,
           quantity: line.quantity ?? 0,
           unit_id: matchedUnit?.id ?? null,
+          excluded_from_calories: false,
         };
       })
     );
@@ -229,6 +230,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
             quantity: row.quantity,
             unit_id: row.unit_id,
             position: index,
+            excluded_from_calories: row.excluded_from_calories,
           }))
         );
 
@@ -290,7 +292,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
           onClick={() => setStep("form")}
           className="mt-4 w-full text-center text-[13px] font-medium text-ink-muted hover:underline"
         >
-          Remplir manuellement à la place
+          Je préfère remplir manuellement
         </button>
       </main>
     );

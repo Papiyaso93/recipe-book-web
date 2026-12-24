@@ -57,6 +57,7 @@ export interface RecipeIngredient {
   quantity: number;
   unit_id: string | null;
   position: number;
+  excluded_from_calories: boolean;
 }
 
 export interface RecipeIngredientDraft {
@@ -64,6 +65,7 @@ export interface RecipeIngredientDraft {
   raw_name: string;
   quantity: number;
   unit_id: string | null;
+  excluded_from_calories: boolean;
 }
 
 export interface TagCategoryRow {

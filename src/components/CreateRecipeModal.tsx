@@ -95,7 +95,7 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
         <Option
           icon={PhotoCreationIcon}
           title="Depuis une photo"
-          description="L'IA remplit le formulaire pour toi"
+          description="Page de livre, note ou capture d'écran"
           badge="IA"
           onClick={() => {
             onClose();
@@ -105,7 +105,7 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
         <Option
           icon={UrlCreationIcon}
           title="Depuis un lien"
-          description="L'IA remplit le formulaire pour toi"
+          description="Blog de recette ou réseau social"
           badge="IA"
           onClick={() => {
             onClose();

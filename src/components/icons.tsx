@@ -48,4 +48,5 @@ export {
   Eye as RevealIcon,
   EyeOff as HideIcon,
   ChevronUp as ChevronUpIcon,
+  TriangleAlert as WarningIcon,
 } from "lucide-react";
