@@ -70,6 +70,7 @@ function RecipeDetail() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
@@ -210,8 +211,18 @@ function RecipeDetail() {
   }
 
   async function handleDeleteNote(noteId: string) {
+    const note = notes.find((n) => n.id === noteId);
+    if (!note) return;
     await supabase.from("notes").delete().eq("id", noteId);
     loadNotes();
+    setToastMessage("Note supprimée");
+    setUndoAction(() => () => restoreNote(note));
+  }
+
+  async function restoreNote(note: Note) {
+    await supabase.from("notes").insert(note);
+    loadNotes();
+    setToastMessage("Note restaurée");
   }
 
   async function toggleIngredientInShoppingList(row: RecipeIngredient) {
@@ -714,7 +725,16 @@ function RecipeDetail() {
         </div>
       </div>
 
-      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
+      <Toast
+        message={toastMessage}
+        onHide={() => {
+          setToastMessage(null);
+          setUndoAction(null);
+        }}
+        duration={undoAction ? 5000 : undefined}
+        actionLabel={undoAction ? "Annuler" : undefined}
+        onAction={undoAction ?? undefined}
+      />
 
       {showDeleteConfirm && (
         <ConfirmDialog

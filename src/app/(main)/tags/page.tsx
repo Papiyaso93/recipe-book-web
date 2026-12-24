@@ -464,6 +464,7 @@ function TagsLibrary() {
   const [pendingDeleteCategory, setPendingDeleteCategory] = useState<TagCategoryRow | null>(null);
   const [renamingCategory, setRenamingCategory] = useState<TagCategoryRow | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
 
   async function loadData() {
     const [tagsRes, categoriesRes] = await Promise.all([
@@ -480,10 +481,26 @@ function TagsLibrary() {
   }, []);
 
   async function handleDelete(id: string) {
+    const tag = tags.find((t) => t.id === id);
+    if (!tag) return;
+    const { data: linkedRecipeTags } = await supabase
+      .from("recipe_tags")
+      .select("recipe_id, tag_id")
+      .eq("tag_id", id);
     await supabase.from("tags").delete().eq("id", id);
     setPendingDelete(null);
     loadData();
     setToastMessage("Tag supprimé");
+    setUndoAction(() => () => restoreTag(tag, linkedRecipeTags ?? []));
+  }
+
+  async function restoreTag(tag: Tag, recipeTags: { recipe_id: string; tag_id: string }[]) {
+    await supabase.from("tags").insert(tag);
+    if (recipeTags.length) {
+      await supabase.from("recipe_tags").insert(recipeTags);
+    }
+    loadData();
+    setToastMessage("Tag restauré");
   }
 
   const defaultCategoryId =
@@ -492,6 +509,7 @@ function TagsLibrary() {
 
   async function handleDeleteCategory(category: TagCategoryRow) {
     const tagsInCategory = tags.filter((t) => t.category_id === category.id);
+    const movedTagIds = tagsInCategory.map((t) => t.id);
     if (tagsInCategory.length > 0) {
       await supabase.from("tags").update({ category_id: defaultCategoryId }).eq("category_id", category.id);
     }
@@ -499,6 +517,16 @@ function TagsLibrary() {
     setPendingDeleteCategory(null);
     loadData();
     setToastMessage("Catégorie supprimée");
+    setUndoAction(() => () => restoreCategory(category, movedTagIds));
+  }
+
+  async function restoreCategory(category: TagCategoryRow, movedTagIds: string[]) {
+    await supabase.from("tag_categories").insert(category);
+    if (movedTagIds.length) {
+      await supabase.from("tags").update({ category_id: category.id }).in("id", movedTagIds);
+    }
+    loadData();
+    setToastMessage("Catégorie restaurée");
   }
 
   return (
@@ -637,7 +665,16 @@ function TagsLibrary() {
         />
       )}
 
-      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
+      <Toast
+        message={toastMessage}
+        onHide={() => {
+          setToastMessage(null);
+          setUndoAction(null);
+        }}
+        duration={undoAction ? 5000 : undefined}
+        actionLabel={undoAction ? "Annuler" : undefined}
+        onAction={undoAction ?? undefined}
+      />
     </main>
   );
 }

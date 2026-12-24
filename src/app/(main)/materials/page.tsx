@@ -158,6 +158,7 @@ function MaterialsLibrary() {
   const [editingMaterial, setEditingMaterial] = useState<Material | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Material | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
 
   async function loadMaterials() {
     const { data } = await supabase.from("materials").select("*").order("name");
@@ -170,10 +171,29 @@ function MaterialsLibrary() {
   }, []);
 
   async function handleDelete(id: string) {
+    const material = materials.find((m) => m.id === id);
+    if (!material) return;
+    const { data: linkedRecipeMaterials } = await supabase
+      .from("recipe_materials")
+      .select("recipe_id, material_id")
+      .eq("material_id", id);
     await supabase.from("materials").delete().eq("id", id);
     setPendingDelete(null);
     loadMaterials();
     setToastMessage("Matériel supprimé");
+    setUndoAction(() => () => restoreMaterial(material, linkedRecipeMaterials ?? []));
+  }
+
+  async function restoreMaterial(
+    material: Material,
+    recipeMaterials: { recipe_id: string; material_id: string }[]
+  ) {
+    await supabase.from("materials").insert(material);
+    if (recipeMaterials.length) {
+      await supabase.from("recipe_materials").insert(recipeMaterials);
+    }
+    loadMaterials();
+    setToastMessage("Matériel restauré");
   }
 
   return (
@@ -248,7 +268,16 @@ function MaterialsLibrary() {
         />
       )}
 
-      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
+      <Toast
+        message={toastMessage}
+        onHide={() => {
+          setToastMessage(null);
+          setUndoAction(null);
+        }}
+        duration={undoAction ? 5000 : undefined}
+        actionLabel={undoAction ? "Annuler" : undefined}
+        onAction={undoAction ?? undefined}
+      />
     </main>
   );
 }
