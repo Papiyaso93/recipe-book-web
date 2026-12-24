@@ -255,17 +255,15 @@ function RecipesList() {
           <button
             onClick={() => setShowFilters((v) => !v)}
             className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
-              hasActiveFilters
-                ? "border-transparent bg-accent text-white"
-                : showFilters
-                  ? "border-accent bg-accent/10 text-accent"
-                  : "border-border bg-surface text-ink hover:bg-background"
+              hasActiveFilters || showFilters
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
             <FilterIcon className="h-[15px] w-[15px]" />
             Filtres
             {hasActiveFilters && (
-              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-white/25 px-1 text-[11px]">
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] text-white">
                 {typeDePlatIds.size + regimeIds.size + Object.values(characteristics).filter(Boolean).length}
               </span>
             )}
@@ -277,7 +275,7 @@ function RecipesList() {
             aria-pressed={favoritesOnly}
             className={`flex h-[38px] w-[38px] flex-shrink-0 items-center justify-center rounded-[9px] border transition-colors ${
               favoritesOnly
-                ? "border-transparent bg-accent text-white"
+                ? "border-accent bg-accent/10 text-accent"
                 : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
