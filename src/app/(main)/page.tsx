@@ -20,18 +20,14 @@ import {
   AddIcon,
   CheckIcon,
   ClockIcon,
-  ComfortableViewIcon,
-  CompactViewIcon,
   DisplayOptionsIcon,
   EmptyLibraryIcon,
   FilterIcon,
   CaloriesIcon,
   HeartIcon,
-  LargeViewIcon,
   NoResultsIcon,
   PlaceholderIcon,
   SearchIcon,
-  ServingsIcon,
 } from "@/components/icons";
 import { gramsFor, macrosForGrams, sumMacros, divideMacros } from "@/lib/nutrition";
 import type { Ingredient, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
@@ -45,16 +41,6 @@ const SORT_LABELS: Record<SortOrder, string> = {
 };
 
 const SORT_STORAGE_KEY = "recipesSortOrder";
-
-type Density = "compact" | "comfortable" | "large";
-
-const DENSITY_OPTIONS: { value: Density; label: string; icon: typeof CompactViewIcon }[] = [
-  { value: "compact", label: "Compact", icon: CompactViewIcon },
-  { value: "comfortable", label: "Confortable", icon: ComfortableViewIcon },
-  { value: "large", label: "Large", icon: LargeViewIcon },
-];
-
-const DENSITY_STORAGE_KEY = "recipesDensity";
 
 function RecipesList() {
   const router = useRouter();
@@ -72,7 +58,6 @@ function RecipesList() {
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>("recentFirst");
-  const [density, setDensity] = useState<Density>("comfortable");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [showDisplayOptions, setShowDisplayOptions] = useState(false);
   const displayOptionsRef = useRef<HTMLDivElement>(null);
@@ -98,8 +83,6 @@ function RecipesList() {
   useEffect(() => {
     const stored = localStorage.getItem(SORT_STORAGE_KEY) as SortOrder | null;
     if (stored) setSortOrder(stored);
-    const storedDensity = localStorage.getItem(DENSITY_STORAGE_KEY) as Density | null;
-    if (storedDensity) setDensity(storedDensity);
   }, []);
 
   function updateSortOrder(order: SortOrder) {
@@ -107,9 +90,21 @@ function RecipesList() {
     localStorage.setItem(SORT_STORAGE_KEY, order);
   }
 
-  function updateDensity(value: Density) {
-    setDensity(value);
-    localStorage.setItem(DENSITY_STORAGE_KEY, value);
+  async function toggleFavorite(e: React.MouseEvent, recipe: Recipe) {
+    e.preventDefault();
+    e.stopPropagation();
+    const nextFavorite = !recipe.is_favorite;
+    await supabase
+      .from("recipes")
+      .update({
+        is_favorite: nextFavorite,
+        favorited_at: nextFavorite ? new Date().toISOString() : null,
+      })
+      .eq("id", recipe.id);
+    setRecipes((prev) =>
+      prev.map((r) => (r.id === recipe.id ? { ...r, is_favorite: nextFavorite } : r))
+    );
+    setToastMessage(nextFavorite ? "Ajouté aux favoris" : "Retiré des favoris");
   }
 
   useEffect(() => {
@@ -153,7 +148,6 @@ function RecipesList() {
 
   const ingredientById = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
   const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
-  const tagById = useMemo(() => new Map(tags.map((t) => [t.id, t])), [tags]);
 
   function caloriesPerServingLabel(recipe: Recipe): string {
     const rows = recipeIngredientsById[recipe.id] ?? [];
@@ -294,13 +288,12 @@ function RecipesList() {
               }`}
             >
               <DisplayOptionsIcon className="h-[15px] w-[15px]" />
-              Affichage
+              Trier
             </button>
 
             {showDisplayOptions && (
               <div className="absolute right-0 top-[calc(100%+6px)] z-10 w-[220px] rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
-                <p className="mb-1 text-xs font-semibold text-ink">Trier par</p>
-                <div className="mb-3 flex flex-col gap-0.5">
+                <div className="flex flex-col gap-0.5">
                   {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
                     <button
                       key={key}
@@ -313,27 +306,6 @@ function RecipesList() {
                     >
                       {SORT_LABELS[key]}
                       {sortOrder === key && <CheckIcon className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
-                </div>
-
-                <div className="mb-3 h-px bg-border" />
-
-                <p className="mb-1.5 text-xs font-semibold text-ink">Densité</p>
-                <div className="flex items-center gap-1">
-                  {DENSITY_OPTIONS.map(({ value, label, icon: Icon }) => (
-                    <button
-                      key={value}
-                      onClick={() => updateDensity(value)}
-                      aria-label={label}
-                      aria-pressed={density === value}
-                      className={`flex h-8 flex-1 items-center justify-center rounded-[7px] transition-colors ${
-                        density === value
-                          ? "bg-accent text-white"
-                          : "border border-border text-ink-muted hover:bg-background"
-                      }`}
-                    >
-                      <Icon className="h-[15px] w-[15px]" />
                     </button>
                   ))}
                 </div>
@@ -398,31 +370,15 @@ function RecipesList() {
           />
         )
       ) : (
-        <div
-          className={`grid gap-3 pb-20 ${
-            density === "compact"
-              ? "grid-cols-3 sm:grid-cols-4"
-              : density === "large"
-                ? "grid-cols-1 sm:grid-cols-2"
-                : "grid-cols-2 sm:grid-cols-3"
-          }`}
-        >
+        <div className="grid grid-cols-2 gap-3 pb-20 sm:grid-cols-3">
           {filteredRecipes.map((recipe) => {
-            const recipeTagNames = (recipeTagIdsById[recipe.id] ?? [])
-              .map((id) => tagById.get(id)?.name)
-              .filter((name): name is string => Boolean(name));
-
             return (
               <Link
                 key={recipe.id}
                 href={`/recipes/${recipe.id}`}
                 className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(44,44,42,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_8px_20px_rgba(44,44,42,0.1)]"
               >
-                <div
-                  className={`relative w-full overflow-hidden bg-accent/10 ${
-                    density === "compact" ? "aspect-square" : density === "large" ? "aspect-video" : "aspect-[4/3]"
-                  }`}
-                >
+                <div className="relative aspect-[4/3] w-full overflow-hidden bg-accent/10">
                   {recipe.photo_url ? (
                     <FocusedImage
                       src={recipe.photo_url}
@@ -433,65 +389,37 @@ function RecipesList() {
                     />
                   ) : (
                     <div className="flex h-full w-full items-center justify-center">
-                      <PlaceholderIcon
-                        className={`text-accent/70 ${density === "compact" ? "h-6 w-6" : "h-8 w-8"}`}
-                      />
+                      <PlaceholderIcon className="h-8 w-8 text-accent/70" />
                     </div>
                   )}
-                  {recipe.is_favorite && (
-                    <span className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow-sm">
-                      <HeartIcon className="h-[15px] w-[15px] fill-accent text-accent" />
+                  <button
+                    type="button"
+                    onClick={(e) => toggleFavorite(e, recipe)}
+                    aria-label={recipe.is_favorite ? "Retirer des favoris" : "Ajouter aux favoris"}
+                    className="absolute right-2 top-2 flex h-7 w-7 items-center justify-center rounded-full bg-white/90 shadow-sm transition-transform hover:scale-110"
+                  >
+                    <HeartIcon
+                      className={`h-[15px] w-[15px] ${
+                        recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"
+                      }`}
+                    />
+                  </button>
+                  <div className="absolute bottom-2 left-2 flex items-center gap-1.5">
+                    <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-[2px]">
+                      <ClockIcon className="h-3 w-3" />
+                      {recipe.prep_time_minutes + recipe.cook_time_minutes} min
                     </span>
-                  )}
-                  {density !== "compact" && (
-                    <div className="absolute bottom-2 left-2 flex items-center gap-1.5">
-                      <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-[2px]">
-                        <ClockIcon className="h-3 w-3" />
-                        {recipe.prep_time_minutes + recipe.cook_time_minutes} min
-                      </span>
-                      <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-[2px]">
-                        <CaloriesIcon className="h-3 w-3" />
-                        {caloriesPerServingLabel(recipe)}
-                      </span>
-                      {density === "large" && (
-                        <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-[2px]">
-                          <ServingsIcon className="h-3 w-3" />
-                          {recipe.servings} pers.
-                        </span>
-                      )}
-                    </div>
-                  )}
+                    <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-[2px]">
+                      <CaloriesIcon className="h-3 w-3" />
+                      {caloriesPerServingLabel(recipe)}
+                    </span>
+                  </div>
                 </div>
 
-                <div
-                  className={`flex flex-col ${
-                    density === "compact" ? "gap-1 p-2" : density === "large" ? "gap-2 p-4" : "gap-1.5 p-3"
-                  }`}
-                >
-                  <p
-                    className={`leading-snug text-ink ${
-                      density === "compact"
-                        ? "line-clamp-2 min-h-[2.2em] text-[13px] font-semibold"
-                        : density === "large"
-                          ? "text-[17px] font-semibold"
-                          : "line-clamp-2 min-h-[2.6em] text-[15px] font-semibold"
-                    }`}
-                  >
+                <div className="flex flex-col gap-1.5 p-3">
+                  <p className="line-clamp-2 min-h-[2.6em] text-[15px] font-semibold leading-snug text-ink">
                     {recipe.name}
                   </p>
-
-                  {density === "large" && recipeTagNames.length > 0 && (
-                    <div className="flex flex-wrap gap-1.5">
-                      {recipeTagNames.slice(0, 2).map((name) => (
-                        <span
-                          key={name}
-                          className="rounded-full bg-background px-2.5 py-1 text-[11px] font-medium text-ink-muted"
-                        >
-                          {name}
-                        </span>
-                      ))}
-                    </div>
-                  )}
                 </div>
               </Link>
             );
