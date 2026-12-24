@@ -292,7 +292,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
           onClick={() => setStep("form")}
           className="mt-4 w-full text-center text-[13px] font-medium text-ink-muted hover:underline"
         >
-          Remplir manuellement à la place
+          Je préfère remplir manuellement
         </button>
       </main>
     );

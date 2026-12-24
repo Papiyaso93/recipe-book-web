@@ -290,7 +290,7 @@ export function RecipeIngredientsEditor({
           {isUnknown && (
             <p className="flex items-center gap-1.5 text-[11px] text-amber-700">
               <WarningIcon className="h-3 w-3 flex-shrink-0" />
-              Quantité non convertible en grammes — exclue du calcul des calories.
+              Quantité non convertible en grammes, exclue du calcul des calories.
             </p>
           )}
 

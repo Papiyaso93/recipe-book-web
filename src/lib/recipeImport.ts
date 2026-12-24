@@ -106,3 +106,26 @@ export async function importRecipeFromUrl(
     return { error: "network_error" };
   }
 }
+
+export async function importRecipeFromText(
+  rawText: string,
+  knownIngredientNames: string[]
+): Promise<{ draft: ExtractedRecipeDraft } | { error: ImportErrorCode }> {
+  try {
+    const apiKey = await getSetting(ANTHROPIC_API_KEY_SETTING);
+
+    const res = await fetch("/api/import-recipe-url", {
+      method: "POST",
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ rawText, knownIngredientNames, apiKey }),
+    });
+
+    const data = await res.json();
+    if (!res.ok || data.error) {
+      return { error: (data.error as ImportErrorCode) ?? "extraction_failed" };
+    }
+    return { draft: data.draft as ExtractedRecipeDraft };
+  } catch {
+    return { error: "network_error" };
+  }
+}

@@ -154,8 +154,14 @@ ${sourceText}
 }
 
 export async function POST(req: NextRequest) {
-  const { url, knownIngredientNames, apiKey: clientApiKey } = (await req.json()) as {
+  const {
+    url,
+    rawText,
+    knownIngredientNames,
+    apiKey: clientApiKey,
+  } = (await req.json()) as {
     url?: string;
+    rawText?: string;
     knownIngredientNames: string[];
     apiKey?: string;
   };
@@ -165,56 +171,62 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "no_api_key" }, { status: 500 });
   }
 
-  if (!url || !/^https?:\/\//i.test(url)) {
-    return NextResponse.json({ error: "no_url" }, { status: 400 });
-  }
+  let sourceText: string;
+  let imageUrl: string | null = null;
 
-  let html: string;
-  try {
-    const controller = new AbortController();
-    const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
-    const pageRes = await fetch(url, {
-      signal: controller.signal,
-      headers: {
-        "user-agent":
-          "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
-        accept: "text/html,application/xhtml+xml",
-      },
-    });
-    clearTimeout(timeout);
-    if (!pageRes.ok) {
+  if (rawText?.trim()) {
+    sourceText = rawText.trim();
+  } else {
+    if (!url || !/^https?:\/\//i.test(url)) {
+      return NextResponse.json({ error: "no_url" }, { status: 400 });
+    }
+
+    let html: string;
+    try {
+      const controller = new AbortController();
+      const timeout = setTimeout(() => controller.abort(), FETCH_TIMEOUT_MS);
+      const pageRes = await fetch(url, {
+        signal: controller.signal,
+        headers: {
+          "user-agent":
+            "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36",
+          accept: "text/html,application/xhtml+xml",
+        },
+      });
+      clearTimeout(timeout);
+      if (!pageRes.ok) {
+        return NextResponse.json({ error: "fetch_failed" }, { status: 502 });
+      }
+      html = await pageRes.text();
+    } catch {
       return NextResponse.json({ error: "fetch_failed" }, { status: 502 });
     }
-    html = await pageRes.text();
-  } catch {
-    return NextResponse.json({ error: "fetch_failed" }, { status: 502 });
-  }
 
-  const jsonLdBlocks = extractJsonLdBlocks(html);
-  let recipeNode: Record<string, unknown> | null = null;
-  for (const block of jsonLdBlocks) {
-    recipeNode = findRecipeNode(block);
-    if (recipeNode) break;
-  }
+    const jsonLdBlocks = extractJsonLdBlocks(html);
+    let recipeNode: Record<string, unknown> | null = null;
+    for (const block of jsonLdBlocks) {
+      recipeNode = findRecipeNode(block);
+      if (recipeNode) break;
+    }
 
-  let sourceText: string;
-  if (recipeNode) {
-    sourceText = recipeNodeToText(recipeNode);
-  } else {
-    const ogTitle = extractMetaContent(html, "og:title");
-    const ogDescription = extractMetaContent(html, "og:description");
-    const metaDescription = extractMetaContent(html, "description");
-    const bodyText = stripHtmlTags(html).slice(0, MAX_BODY_TEXT_LENGTH);
-    sourceText = [ogTitle, ogDescription, metaDescription, bodyText]
-      .filter((part): part is string => !!part && part.trim().length > 0)
-      .join("\n\n");
+    if (recipeNode) {
+      sourceText = recipeNodeToText(recipeNode);
+    } else {
+      const ogTitle = extractMetaContent(html, "og:title");
+      const ogDescription = extractMetaContent(html, "og:description");
+      const metaDescription = extractMetaContent(html, "description");
+      const bodyText = stripHtmlTags(html).slice(0, MAX_BODY_TEXT_LENGTH);
+      sourceText = [ogTitle, ogDescription, metaDescription, bodyText]
+        .filter((part): part is string => !!part && part.trim().length > 0)
+        .join("\n\n");
+    }
+
+    imageUrl = extractImageUrl(recipeNode, html);
   }
 
   if (!sourceText || sourceText.trim().length < 20) {
     return NextResponse.json({ error: "no_content" }, { status: 422 });
   }
-
-  const imageUrl = extractImageUrl(recipeNode, html);
 
   const anthropicRes = await fetch("https://api.anthropic.com/v1/messages", {
     method: "POST",
@@ -249,15 +261,15 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "extraction_failed" }, { status: 502 });
   }
 
-  const rawText: string | undefined = data.content
+  const responseText: string | undefined = data.content
     ?.map((block: { text?: string }) => block.text)
     .find((text: string | undefined) => !!text);
 
-  if (!rawText) {
+  if (!responseText) {
     return NextResponse.json({ error: "extraction_failed" }, { status: 502 });
   }
 
-  const cleaned = rawText
+  const cleaned = responseText
     .trim()
     .replace(/```json/g, "")
     .replace(/```/g, "")
