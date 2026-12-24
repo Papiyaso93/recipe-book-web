@@ -66,13 +66,17 @@ export interface RecipeIngredientDraft {
   unit_id: string | null;
 }
 
-export type TagCategory = "typeDePlat" | "regime" | "autre";
+export interface TagCategoryRow {
+  id: string;
+  name: string;
+  owner_id: string | null;
+}
 
 export interface Tag {
   id: string;
   name: string;
   emoji: string | null;
-  category: TagCategory;
+  category_id: string;
   owner_id: string | null;
 }
 

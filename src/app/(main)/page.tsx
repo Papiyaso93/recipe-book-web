@@ -8,7 +8,7 @@ import { CreateRecipeModal } from "@/components/CreateRecipeModal";
 import { Toast } from "@/components/Toast";
 import { EmptyState } from "@/components/EmptyState";
 import { supabase } from "@/lib/supabase/client";
-import { useTags } from "@/components/TagPicker";
+import { useTagCategories, useTags } from "@/components/TagPicker";
 import { useClickOutside } from "@/lib/useClickOutside";
 import {
   RecipeFilterPanel,
@@ -84,6 +84,7 @@ function RecipesList() {
     emptyCharacteristicFilters
   );
   const tags = useTags();
+  const tagCategories = useTagCategories();
 
   useEffect(() => {
     if (searchParams.get("deleted")) {
@@ -351,6 +352,7 @@ function RecipesList() {
         {showFilters && (
           <RecipeFilterPanel
             tags={tags}
+            categories={tagCategories}
             typeDePlatIds={typeDePlatIds}
             onToggleTypeDePlat={(id) => toggleInSet(typeDePlatIds, id, setTypeDePlatIds)}
             regimeIds={regimeIds}

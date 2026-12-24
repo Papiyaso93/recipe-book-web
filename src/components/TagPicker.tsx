@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import type { Tag, TagCategory } from "@/lib/supabase/types";
+import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
 
 export function useTags() {
   const [tags, setTags] = useState<Tag[]>([]);
@@ -16,6 +16,20 @@ export function useTags() {
   }, []);
 
   return tags;
+}
+
+export function useTagCategories() {
+  const [categories, setCategories] = useState<TagCategoryRow[]>([]);
+
+  useEffect(() => {
+    supabase
+      .from("tag_categories")
+      .select("*")
+      .order("created_at", { ascending: true })
+      .then(({ data }) => setCategories(data ?? []));
+  }, []);
+
+  return categories;
 }
 
 function ChipGroup({
@@ -50,12 +64,6 @@ function ChipGroup({
   );
 }
 
-const CATEGORY_LABELS: Record<TagCategory, string> = {
-  typeDePlat: "Type de plat",
-  regime: "Régime",
-  autre: "Autre",
-};
-
 export function TagPicker({
   tags,
   selectedIds,
@@ -65,6 +73,8 @@ export function TagPicker({
   selectedIds: string[];
   onChange: (ids: string[]) => void;
 }) {
+  const categories = useTagCategories();
+
   function toggle(id: string) {
     if (selectedIds.includes(id)) {
       onChange(selectedIds.filter((tagId) => tagId !== id));
@@ -77,16 +87,14 @@ export function TagPicker({
     return <p className="text-sm text-ink-muted">Aucun tag disponible pour l&apos;instant.</p>;
   }
 
-  const categories: TagCategory[] = ["typeDePlat", "regime", "autre"];
-
   return (
     <div className="flex flex-col gap-3">
       {categories.map((category) => {
-        const tagsInCategory = tags.filter((t) => t.category === category);
+        const tagsInCategory = tags.filter((t) => t.category_id === category.id);
         if (tagsInCategory.length === 0) return null;
         return (
-          <div key={category}>
-            <p className="mb-2 text-xs font-semibold text-ink">{CATEGORY_LABELS[category]}</p>
+          <div key={category.id}>
+            <p className="mb-2 text-xs font-semibold text-ink">{category.name}</p>
             <ChipGroup tags={tagsInCategory} selectedIds={selectedIds} onToggle={toggle} />
           </div>
         );
