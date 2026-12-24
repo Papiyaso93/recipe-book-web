@@ -293,6 +293,7 @@ function RecipeDetail() {
   const knownMacros = macrosByRow.filter((m): m is NonNullable<typeof m> => m != null);
   const total = roundMacros(sumMacros(knownMacros));
   const perServing = roundMacros(divideMacros(sumMacros(knownMacros), recipe.servings || 1));
+  const hasExcludedRows = recipeIngredients.some((row) => row.excluded_from_calories);
 
   const nutritionTotals = showNutritionTotal ? total : perServing;
 
@@ -488,9 +489,17 @@ function RecipeDetail() {
                 </button>
               </div>
               <div className="rounded-lg bg-accent/10 py-3 text-center">
-                <span className="text-2xl font-bold text-ink">{nutritionTotals.calories}</span>
+                <span className="text-2xl font-bold text-ink">
+                  {hasExcludedRows && "~"}
+                  {nutritionTotals.calories}
+                </span>
                 <span className="text-xs text-ink-muted"> kcal</span>
               </div>
+              {hasExcludedRows && (
+                <p className="mt-2 text-[11px] text-ink-muted">
+                  ~ Un ou plusieurs ingrédients sont exclus du calcul.
+                </p>
+              )}
               <div className="mt-2 grid grid-cols-3 gap-2">
                 <div className="rounded-lg bg-accent/10 py-2 text-center">
                   <p className="text-xs font-semibold text-ink">{nutritionTotals.proteins}g</p>

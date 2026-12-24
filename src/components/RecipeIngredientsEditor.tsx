@@ -10,7 +10,14 @@ import {
   divideMacros,
   roundMacros,
 } from "@/lib/nutrition";
-import { AddIcon, CheckIcon, ChevronDownIcon, CloseIcon, DeleteIcon } from "@/components/icons";
+import {
+  AddIcon,
+  CheckIcon,
+  ChevronDownIcon,
+  CloseIcon,
+  DeleteIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { useClickOutside } from "@/lib/useClickOutside";
 
@@ -233,11 +240,20 @@ export function RecipeIngredientsEditor({
         : null
     )
     .filter((name): name is string => name != null);
+  const hasExcludedRows = rows.some((row) => row.excluded_from_calories);
 
   return (
     <div className="flex flex-col gap-2.5">
-      {rows.map((row, index) => (
-        <div key={rowKeys[index]} className="flex flex-col gap-2 rounded-xl border border-border bg-surface p-3">
+      {rows.map((row, index) => {
+        const isUnknown =
+          row.ingredient_id != null && !row.excluded_from_calories && macrosByRow[index] == null;
+        return (
+        <div
+          key={rowKeys[index]}
+          className={`flex flex-col gap-2 rounded-xl border p-3 ${
+            isUnknown ? "border-amber-200 bg-amber-50" : "border-border bg-surface"
+          }`}
+        >
           <div className="flex items-center gap-2">
             <IngredientCombobox
               ingredients={ingredients}
@@ -259,7 +275,9 @@ export function RecipeIngredientsEditor({
               value={row.quantity}
               onChange={(quantity) => updateRow(index, { quantity })}
               step="0.1"
-              className="w-20 rounded-lg border border-border bg-background px-3 py-1.5 text-[13px] text-ink outline-none focus:border-accent"
+              className={`w-20 rounded-lg border bg-background px-3 py-1.5 text-[13px] text-ink outline-none focus:border-accent ${
+                isUnknown ? "border-amber-300" : "border-border"
+              }`}
             />
 
             <UnitDropdown
@@ -269,26 +287,35 @@ export function RecipeIngredientsEditor({
             />
           </div>
 
-          {row.excluded_from_calories ? (
-            <button
-              type="button"
-              onClick={() => updateRow(index, { excluded_from_calories: false })}
-              className="inline-flex items-center gap-1.5 self-start rounded-full border border-accent bg-accent/10 px-2.5 py-1 text-[12px] font-medium text-accent-tint"
-            >
-              Non compté dans les calories
-              <CloseIcon className="h-3 w-3" />
-            </button>
-          ) : (
-            <button
-              type="button"
-              onClick={() => updateRow(index, { excluded_from_calories: true })}
-              className="self-start text-[12px] text-ink-muted underline-offset-2 hover:underline"
-            >
-              Exclure des calories
-            </button>
+          {isUnknown && (
+            <p className="flex items-center gap-1.5 text-[11px] text-amber-700">
+              <WarningIcon className="h-3 w-3 flex-shrink-0" />
+              Quantité non convertible en grammes — exclue du calcul des calories.
+            </p>
           )}
+
+          {!isUnknown &&
+            (row.excluded_from_calories ? (
+              <button
+                type="button"
+                onClick={() => updateRow(index, { excluded_from_calories: false })}
+                className="inline-flex items-center gap-1.5 self-start rounded-full border border-accent bg-accent/10 px-2.5 py-1 text-[12px] font-medium text-accent-tint"
+              >
+                Non compté dans les calories
+                <CloseIcon className="h-3 w-3" />
+              </button>
+            ) : (
+              <button
+                type="button"
+                onClick={() => updateRow(index, { excluded_from_calories: true })}
+                className="self-start text-[12px] text-ink-muted underline-offset-2 hover:underline"
+              >
+                Exclure des calories
+              </button>
+            ))}
         </div>
-      ))}
+        );
+      })}
 
       <button
         type="button"
@@ -308,7 +335,10 @@ export function RecipeIngredientsEditor({
           >
             <div className="text-left">
               <p className="text-xs text-accent">Par portion</p>
-              <p className="text-[15px] font-medium text-accent-tint">{perServing.calories} kcal</p>
+              <p className="text-[15px] font-medium text-accent-tint">
+                {hasExcludedRows && "~"}
+                {perServing.calories} kcal
+              </p>
             </div>
             <span className="flex items-center gap-1 text-xs text-accent">
               Détails
@@ -335,8 +365,9 @@ export function RecipeIngredientsEditor({
                 </div>
               </div>
               <p className="mt-2.5 text-xs text-ink">
-                Total recette : {total.calories} kcal · {total.proteins}g protéines ·{" "}
-                {total.carbs}g glucides · {total.fat}g lipides
+                Total recette : {hasExcludedRows && "~"}
+                {total.calories} kcal · {total.proteins}g protéines · {total.carbs}g glucides ·{" "}
+                {total.fat}g lipides
               </p>
             </div>
           )}
@@ -344,10 +375,19 @@ export function RecipeIngredientsEditor({
       )}
 
       {unknownIngredientNames.length > 0 && (
-        <p className="text-xs text-amber-600">
-          Certains ingrédients ne sont pas inclus dans le total : leur quantité ne peut pas être
-          convertie en grammes ({unknownIngredientNames.join(", ")}).
-        </p>
+        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
+          <WarningIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-600" />
+          <div className="text-xs text-amber-800">
+            <p>Quantité non convertible en grammes, donc exclue du total :</p>
+            <ul className="mt-1 list-disc pl-4">
+              {unknownIngredientNames.map((name) => (
+                <li key={name} className="font-medium">
+                  {name}
+                </li>
+              ))}
+            </ul>
+          </div>
+        </div>
       )}
     </div>
   );
