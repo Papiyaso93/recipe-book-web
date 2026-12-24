@@ -12,6 +12,7 @@ import { useClickOutside } from "@/lib/useClickOutside";
 import styles from "./recipe-detail.module.css";
 import { supabase } from "@/lib/supabase/client";
 import type {
+  DeletedRecipeSnapshot,
   Ingredient,
   IngredientGroup,
   Material,
@@ -173,8 +174,17 @@ function RecipeDetail() {
   }, [id]);
 
   async function handleDelete() {
+    if (!recipe) return;
+    const snapshot: DeletedRecipeSnapshot = {
+      recipe,
+      ingredients: recipeIngredients,
+      tags: recipeTags.map((tag) => ({ recipe_id: id, tag_id: tag.id })),
+      materials: recipeMaterials.map((material) => ({ recipe_id: id, material_id: material.id })),
+      notes,
+    };
     await supabase.from("recipes").delete().eq("id", id);
-    router.push("/?deleted=1");
+    sessionStorage.setItem(`deletedRecipe:${id}`, JSON.stringify(snapshot));
+    router.push(`/?deleted=${id}`);
   }
 
   async function toggleFavorite() {
