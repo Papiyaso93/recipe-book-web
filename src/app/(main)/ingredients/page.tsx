@@ -429,6 +429,7 @@ function IngredientsLibrary() {
   const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Ingredient | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
 
   async function loadData() {
     const [{ data: ingredientsData }, { data: groupsData }] = await Promise.all([
@@ -494,10 +495,45 @@ function IngredientsLibrary() {
   }
 
   async function handleDelete(id: string) {
+    const ingredient = ingredients.find((i) => i.id === id);
+    if (!ingredient) return;
+    const [{ data: linkedRecipeIngredients }, { data: linkedShoppingListItems }] = await Promise.all([
+      supabase.from("recipe_ingredients").select("id").eq("ingredient_id", id),
+      supabase.from("shopping_list_items").select("id").eq("ingredient_id", id),
+    ]);
     await supabase.from("ingredients").delete().eq("id", id);
     setPendingDelete(null);
     loadData();
     setToastMessage("Ingrédient supprimé");
+    setUndoAction(() => () =>
+      restoreIngredient(
+        ingredient,
+        (linkedRecipeIngredients ?? []).map((r) => r.id),
+        (linkedShoppingListItems ?? []).map((r) => r.id)
+      )
+    );
+  }
+
+  async function restoreIngredient(
+    ingredient: Ingredient,
+    recipeIngredientIds: string[],
+    shoppingListItemIds: string[]
+  ) {
+    await supabase.from("ingredients").insert(ingredient);
+    if (recipeIngredientIds.length) {
+      await supabase
+        .from("recipe_ingredients")
+        .update({ ingredient_id: ingredient.id })
+        .in("id", recipeIngredientIds);
+    }
+    if (shoppingListItemIds.length) {
+      await supabase
+        .from("shopping_list_items")
+        .update({ ingredient_id: ingredient.id })
+        .in("id", shoppingListItemIds);
+    }
+    loadData();
+    setToastMessage("Ingrédient restauré");
   }
 
   return (
@@ -730,7 +766,16 @@ function IngredientsLibrary() {
         />
       )}
 
-      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
+      <Toast
+        message={toastMessage}
+        onHide={() => {
+          setToastMessage(null);
+          setUndoAction(null);
+        }}
+        duration={undoAction ? 5000 : undefined}
+        actionLabel={undoAction ? "Annuler" : undefined}
+        onAction={undoAction ?? undefined}
+      />
     </main>
   );
 }
