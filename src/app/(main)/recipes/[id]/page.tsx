@@ -284,6 +284,7 @@ function RecipeDetail() {
   const activeCharacteristics = CHARACTERISTICS.filter((c) => c.isActive(characteristics));
 
   const macrosByRow = recipeIngredients.map((row) => {
+    if (row.excluded_from_calories) return null;
     const ingredient = row.ingredient_id ? ingredientById.get(row.ingredient_id) ?? null : null;
     const unit = row.unit_id ? unitById.get(row.unit_id) ?? null : null;
     const grams = ingredient ? gramsFor(row.quantity, unit, ingredient) : null;

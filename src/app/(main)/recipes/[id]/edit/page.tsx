@@ -151,6 +151,7 @@ function EditRecipeForm() {
         raw_name: row.raw_name ?? "",
         quantity: row.quantity,
         unit_id: row.unit_id,
+        excluded_from_calories: row.excluded_from_calories,
       }));
       const loadedTagIds = (recipeTags ?? []).map((row) => row.tag_id);
       const loadedMaterialIds = (recipeMaterials ?? []).map((row) => row.material_id);
@@ -267,6 +268,7 @@ function EditRecipeForm() {
             quantity: row.quantity,
             unit_id: row.unit_id,
             position: index,
+            excluded_from_calories: row.excluded_from_calories,
           }))
         );
 

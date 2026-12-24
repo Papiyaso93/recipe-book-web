@@ -10,7 +10,7 @@ import {
   divideMacros,
   roundMacros,
 } from "@/lib/nutrition";
-import { AddIcon, CheckIcon, ChevronDownIcon, DeleteIcon } from "@/components/icons";
+import { AddIcon, CheckIcon, ChevronDownIcon, CloseIcon, DeleteIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { useClickOutside } from "@/lib/useClickOutside";
 
@@ -115,7 +115,13 @@ function makeRowKey(): string {
 
 function emptyRow(units: Unit[]): RecipeIngredientDraft {
   const gram = units.find((u) => u.short_label === "g");
-  return { ingredient_id: null, raw_name: "", quantity: 100, unit_id: gram?.id ?? null };
+  return {
+    ingredient_id: null,
+    raw_name: "",
+    quantity: 100,
+    unit_id: gram?.id ?? null,
+    excluded_from_calories: false,
+  };
 }
 
 function UnitDropdown({
@@ -210,6 +216,7 @@ export function RecipeIngredientsEditor({
   }
 
   const macrosByRow = rows.map((row) => {
+    if (row.excluded_from_calories) return null;
     const ingredient = ingredients.find((i) => i.id === row.ingredient_id) ?? null;
     const unit = units.find((u) => u.id === row.unit_id) ?? null;
     const grams = ingredient ? gramsFor(row.quantity, unit, ingredient) : null;
@@ -221,7 +228,7 @@ export function RecipeIngredientsEditor({
   const perServing = roundMacros(divideMacros(sumMacros(knownMacros), servings || 1));
   const unknownIngredientNames = rows
     .map((row, i) =>
-      row.ingredient_id != null && macrosByRow[i] == null
+      row.ingredient_id != null && !row.excluded_from_calories && macrosByRow[i] == null
         ? ingredients.find((ing) => ing.id === row.ingredient_id)?.name
         : null
     )
@@ -261,6 +268,25 @@ export function RecipeIngredientsEditor({
               onChange={(unit_id) => updateRow(index, { unit_id })}
             />
           </div>
+
+          {row.excluded_from_calories ? (
+            <button
+              type="button"
+              onClick={() => updateRow(index, { excluded_from_calories: false })}
+              className="inline-flex items-center gap-1.5 self-start rounded-full border border-accent bg-accent/10 px-2.5 py-1 text-[12px] font-medium text-accent-tint"
+            >
+              Non compté dans les calories
+              <CloseIcon className="h-3 w-3" />
+            </button>
+          ) : (
+            <button
+              type="button"
+              onClick={() => updateRow(index, { excluded_from_calories: true })}
+              className="self-start text-[12px] text-ink-muted underline-offset-2 hover:underline"
+            >
+              Exclure des calories
+            </button>
+          )}
         </div>
       ))}
 

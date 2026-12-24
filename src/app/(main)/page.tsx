@@ -158,6 +158,7 @@ function RecipesList() {
   function caloriesPerServingLabel(recipe: Recipe): string {
     const rows = recipeIngredientsById[recipe.id] ?? [];
     const macros = rows.flatMap((row) => {
+      if (row.excluded_from_calories) return [];
       const ingredient = row.ingredient_id ? ingredientById.get(row.ingredient_id) ?? null : null;
       const unit = row.unit_id ? unitById.get(row.unit_id) ?? null : null;
       const grams = ingredient ? gramsFor(row.quantity, unit, ingredient) : null;
