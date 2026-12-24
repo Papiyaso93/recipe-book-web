@@ -2,9 +2,16 @@
 
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
+import { useSession } from "@/lib/supabase/useSession";
+import { useProfile } from "@/lib/supabase/useProfile";
 import type { Tag, TagCategory } from "@/lib/supabase/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { InlineSelect } from "@/components/InlineSelect";
+import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { Toast } from "@/components/Toast";
+import { AddIcon, CloseIcon } from "@/components/icons";
+
+const OWN_LABEL = "Personnel";
 
 const CATEGORY_LABELS: Record<TagCategory, string> = {
   typeDePlat: "Type de plat",
@@ -12,13 +19,102 @@ const CATEGORY_LABELS: Record<TagCategory, string> = {
   autre: "Autre",
 };
 
-function TagsLibrary() {
-  const [tags, setTags] = useState<Tag[]>([]);
-  const [loading, setLoading] = useState(true);
+const CATEGORY_ORDER: TagCategory[] = ["typeDePlat", "regime", "autre"];
+
+function AddTagDialog({
+  onClose,
+  onSaved,
+}: {
+  onClose: () => void;
+  onSaved: (message: string) => void;
+}) {
   const [name, setName] = useState("");
   const [category, setCategory] = useState<TagCategory>("autre");
-  const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSave() {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("Entre un nom.");
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+
+    const { error: saveError } = await supabase.from("tags").insert({ name: trimmed, category });
+
+    setSaving(false);
+
+    if (saveError) {
+      if (saveError.code === "23505") {
+        setError("Un tag porte déjà ce nom.");
+      } else {
+        setError("Impossible d'enregistrer le tag.");
+      }
+      return;
+    }
+
+    onSaved("Tag ajouté");
+    onClose();
+  }
+
+  return (
+    <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
+      <p className="text-[16px] font-semibold text-ink">Ajouter un tag</p>
+
+      <div className="mt-4 flex flex-col gap-3">
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-semibold text-ink">
+            Nom <span className="text-red-500">*</span>
+          </span>
+          <input
+            value={name}
+            onChange={(e) => setName(e.target.value)}
+            className="rounded-lg border border-border px-3 py-2 text-sm text-ink outline-none"
+            autoFocus
+          />
+          {error && <p className="text-xs text-red-600">{error}</p>}
+        </label>
+
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-semibold text-ink">Catégorie</span>
+          <InlineSelect
+            value={category}
+            options={CATEGORY_ORDER.map((key) => ({ value: key, label: CATEGORY_LABELS[key] }))}
+            onChange={setCategory}
+          />
+        </label>
+      </div>
+
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:bg-border/50 disabled:text-ink-muted"
+        >
+          {saving ? "..." : "Enregistrer"}
+        </button>
+      </div>
+    </ModalBackdrop>
+  );
+}
+
+function TagsLibrary() {
+  const { session } = useSession();
+  const { profile } = useProfile(session);
+  const [tags, setTags] = useState<Tag[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [showDialog, setShowDialog] = useState(false);
   const [pendingDelete, setPendingDelete] = useState<Tag | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
@@ -32,25 +128,6 @@ function TagsLibrary() {
     loadTags();
   }, []);
 
-  async function handleSubmit(e: React.FormEvent) {
-    e.preventDefault();
-    setSaving(true);
-    setError(null);
-
-    const { error } = await supabase.from("tags").insert({ name, category });
-
-    setSaving(false);
-
-    if (error) {
-      setError(error.message);
-      return;
-    }
-
-    setName("");
-    loadTags();
-    setToastMessage("Tag ajouté");
-  }
-
   async function handleDelete(id: string) {
     await supabase.from("tags").delete().eq("id", id);
     setPendingDelete(null);
@@ -60,71 +137,73 @@ function TagsLibrary() {
 
   return (
     <main className="mx-auto max-w-4xl px-8 py-10">
-      <h1 className="mb-6 text-2xl font-bold">Tags</h1>
+      <div className="mb-5">
+        <h1 className="text-[26px] font-bold text-ink">Tags</h1>
+      </div>
 
-      <form onSubmit={handleSubmit} className="mb-8 flex gap-3">
-        <input
-          required
-          placeholder="Nom du tag"
-          value={name}
-          onChange={(e) => setName(e.target.value)}
-          className="flex-1 rounded-lg border border-neutral-300 px-3 py-2"
-        />
-        <select
-          value={category}
-          onChange={(e) => setCategory(e.target.value as TagCategory)}
-          className="rounded-lg border border-neutral-300 px-3 py-2"
-        >
-          {(Object.keys(CATEGORY_LABELS) as TagCategory[]).map((key) => (
-            <option key={key} value={key}>
-              {CATEGORY_LABELS[key]}
-            </option>
-          ))}
-        </select>
+      <div className="mb-5">
         <button
-          type="submit"
-          disabled={saving}
-          className="rounded-lg bg-green-700 px-3 py-2 text-sm font-medium text-white disabled:opacity-50"
+          onClick={() => setShowDialog(true)}
+          className="flex items-center gap-1.5 rounded-[9px] bg-accent px-3.5 py-2 text-[13px] font-semibold text-white"
         >
-          {saving ? "..." : "Ajouter"}
+          <AddIcon className="h-[15px] w-[15px]" />
+          Ajouter un tag
         </button>
-      </form>
-
-      {error && <p className="mb-4 text-sm text-red-600">{error}</p>}
+      </div>
 
       {loading ? (
-        <p className="text-sm text-neutral-500">Chargement...</p>
+        <p className="text-sm text-ink-muted">Chargement...</p>
       ) : tags.length === 0 ? (
-        <p className="text-sm text-neutral-500">Aucun tag pour l&apos;instant.</p>
+        <p className="text-sm text-ink-muted">Aucun tag pour l&apos;instant.</p>
       ) : (
-        (["typeDePlat", "regime", "autre"] as TagCategory[]).map((cat) => {
-          const tagsInCategory = tags.filter((t) => t.category === cat);
-          if (tagsInCategory.length === 0) return null;
-          return (
-            <div key={cat} className="mb-6">
-              <h2 className="mb-2 text-sm font-medium text-neutral-500">
-                {CATEGORY_LABELS[cat]}
-              </h2>
-              <ul className="flex flex-wrap gap-2">
-                {tagsInCategory.map((tag) => (
-                  <li
-                    key={tag.id}
-                    className="flex items-center gap-2 rounded-full border border-neutral-200 px-3 py-1 text-sm"
-                  >
-                    {tag.name}
-                    <button
-                      onClick={() => setPendingDelete(tag)}
-                      className="text-red-600"
-                      aria-label={`Supprimer ${tag.name}`}
-                    >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            </div>
-          );
-        })
+        <div className="flex flex-col gap-6">
+          {CATEGORY_ORDER.map((cat) => {
+            const tagsInCategory = tags.filter((t) => t.category === cat);
+            if (tagsInCategory.length === 0) return null;
+            return (
+              <div key={cat}>
+                <p className="mb-2 text-xs font-semibold text-ink">{CATEGORY_LABELS[cat]}</p>
+                <ul className="flex flex-wrap gap-2">
+                  {tagsInCategory.map((tag) => {
+                    const isMine = !!profile && tag.owner_id === profile.id;
+                    return (
+                      <li
+                        key={tag.id}
+                        className="flex items-center gap-1.5 rounded-full border border-border bg-surface px-3 py-1.5 text-[13px] font-medium text-ink"
+                      >
+                        {tag.name}
+                        {isMine && (
+                          <span className="rounded-full bg-background px-1.5 py-0.5 text-[11px] font-medium text-ink-muted">
+                            {OWN_LABEL}
+                          </span>
+                        )}
+                        {isMine && (
+                          <button
+                            onClick={() => setPendingDelete(tag)}
+                            aria-label={`Supprimer ${tag.name}`}
+                            className="text-ink-muted hover:text-red-600"
+                          >
+                            <CloseIcon className="h-3.5 w-3.5" />
+                          </button>
+                        )}
+                      </li>
+                    );
+                  })}
+                </ul>
+              </div>
+            );
+          })}
+        </div>
+      )}
+
+      {showDialog && (
+        <AddTagDialog
+          onClose={() => setShowDialog(false)}
+          onSaved={(message) => {
+            loadTags();
+            setToastMessage(message);
+          }}
+        />
       )}
 
       {pendingDelete && (
