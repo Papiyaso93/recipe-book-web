@@ -14,14 +14,19 @@ import {
   AddIcon,
   CheckIcon,
   ChevronDownIcon,
+  ChevronUpIcon,
   DeleteIcon,
   EditIcon,
   FilterIcon,
+  MoreIcon,
   SearchIcon,
 } from "@/components/icons";
 
-const SHARED_LABEL = "Partagé";
+const OWN_LABEL = "Personnel";
 const DEFAULT_GROUP_NAME = "Autres ingrédients";
+
+type SortKey = "name" | "group" | "calories" | "proteins" | "carbs" | "fat";
+type SortDir = "asc" | "desc";
 
 function escapeLike(value: string): string {
   return value.replace(/[%_\\]/g, (m) => `\\${m}`);
@@ -368,6 +373,98 @@ function IngredientDialog({
   );
 }
 
+function SortableHeader({
+  label,
+  sortKey,
+  currentKey,
+  dir,
+  onSort,
+  align = "left",
+  className = "",
+}: {
+  label: string;
+  sortKey: SortKey;
+  currentKey: SortKey;
+  dir: SortDir;
+  onSort: (key: SortKey) => void;
+  align?: "left" | "right";
+  className?: string;
+}) {
+  const active = sortKey === currentKey;
+  return (
+    <th className={`bg-ink/[0.03] px-4 py-2.5 text-xs font-semibold text-ink ${className}`}>
+      <button
+        type="button"
+        onClick={() => onSort(sortKey)}
+        className={`flex w-full items-center gap-1 ${align === "right" ? "justify-end" : "justify-start"} ${
+          active ? "text-ink" : "text-ink-muted hover:text-ink"
+        }`}
+      >
+        <span>{label}</span>
+        {active &&
+          (dir === "asc" ? (
+            <ChevronUpIcon className="h-3 w-3 shrink-0" />
+          ) : (
+            <ChevronDownIcon className="h-3 w-3 shrink-0" />
+          ))}
+      </button>
+    </th>
+  );
+}
+
+function RowActionsMenu({
+  ingredientName,
+  onEdit,
+  onDelete,
+}: {
+  ingredientName: string;
+  onEdit: () => void;
+  onDelete: () => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const containerRef = useRef<HTMLDivElement>(null);
+  useClickOutside(containerRef, () => setOpen(false), open);
+
+  return (
+    <div ref={containerRef} className="relative inline-block">
+      <button
+        type="button"
+        onClick={() => setOpen((v) => !v)}
+        aria-label={`Actions pour ${ingredientName}`}
+        className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:bg-background"
+      >
+        <MoreIcon className="h-4 w-4" />
+      </button>
+      {open && (
+        <div className="absolute right-0 top-8 z-10 w-36 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onEdit();
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-ink hover:bg-background"
+          >
+            <EditIcon className="h-4 w-4" />
+            Modifier
+          </button>
+          <button
+            type="button"
+            onClick={() => {
+              setOpen(false);
+              onDelete();
+            }}
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-background"
+          >
+            <DeleteIcon className="h-4 w-4" />
+            Supprimer
+          </button>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function IngredientsLibrary() {
   const { session } = useSession();
   const { profile } = useProfile(session);
@@ -375,7 +472,10 @@ function IngredientsLibrary() {
   const [groups, setGroups] = useState<IngredientGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
-  const [groupFilter, setGroupFilter] = useState("");
+  const [groupFilter, setGroupFilter] = useState<Set<string>>(new Set());
+  const [ownOnly, setOwnOnly] = useState(false);
+  const [sortKey, setSortKey] = useState<SortKey>("name");
+  const [sortDir, setSortDir] = useState<SortDir>("asc");
   const [showFilters, setShowFilters] = useState(false);
   const [showDialog, setShowDialog] = useState(false);
   const [editingIngredient, setEditingIngredient] = useState<Ingredient | null>(null);
@@ -398,12 +498,52 @@ function IngredientsLibrary() {
 
   const groupById = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
   const defaultGroupId = groups.find((g) => g.name === DEFAULT_GROUP_NAME)?.id ?? "";
+  const hasOwnIngredients = !!profile && ingredients.some((i) => i.owner_id === profile.id);
+  const hasActiveFilters = groupFilter.size > 0 || ownOnly;
 
   const filteredIngredients = ingredients.filter((ingredient) => {
-    if (groupFilter && ingredient.group_id !== groupFilter) return false;
+    if (groupFilter.size > 0 && !(ingredient.group_id && groupFilter.has(ingredient.group_id))) return false;
+    if (ownOnly && !(profile && ingredient.owner_id === profile.id)) return false;
     if (search.trim() && !ingredient.name.toLowerCase().includes(search.trim().toLowerCase())) return false;
     return true;
   });
+
+  const sortedIngredients = [...filteredIngredients].sort((a, b) => {
+    const factor = sortDir === "asc" ? 1 : -1;
+    switch (sortKey) {
+      case "group": {
+        const nameA = a.group_id ? (groupById.get(a.group_id)?.name ?? "") : "";
+        const nameB = b.group_id ? (groupById.get(b.group_id)?.name ?? "") : "";
+        return nameA.localeCompare(nameB) * factor;
+      }
+      case "calories":
+        return (a.calories_per_100g - b.calories_per_100g) * factor;
+      case "proteins":
+        return (a.proteins_per_100g - b.proteins_per_100g) * factor;
+      case "carbs":
+        return (a.carbs_per_100g - b.carbs_per_100g) * factor;
+      case "fat":
+        return (a.fat_per_100g - b.fat_per_100g) * factor;
+      default:
+        return a.name.localeCompare(b.name) * factor;
+    }
+  });
+
+  function toggleGroupFilter(id: string) {
+    const next = new Set(groupFilter);
+    if (next.has(id)) next.delete(id);
+    else next.add(id);
+    setGroupFilter(next);
+  }
+
+  function toggleSort(key: SortKey) {
+    if (sortKey === key) {
+      setSortDir((d) => (d === "asc" ? "desc" : "asc"));
+    } else {
+      setSortKey(key);
+      setSortDir("asc");
+    }
+  }
 
   async function handleDelete(id: string) {
     await supabase.from("ingredients").delete().eq("id", id);
@@ -433,15 +573,18 @@ function IngredientsLibrary() {
           <button
             onClick={() => setShowFilters((v) => !v)}
             className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
-              groupFilter
-                ? "border-transparent bg-accent text-white"
-                : showFilters
-                  ? "border-accent bg-accent/10 text-accent"
-                  : "border-border bg-surface text-ink hover:bg-background"
+              hasActiveFilters || showFilters
+                ? "border-accent bg-accent/10 text-accent"
+                : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
             <FilterIcon className="h-[15px] w-[15px]" />
             Filtres
+            {hasActiveFilters && (
+              <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] text-white">
+                {groupFilter.size + (ownOnly ? 1 : 0)}
+              </span>
+            )}
           </button>
 
           <button
@@ -457,32 +600,57 @@ function IngredientsLibrary() {
         </div>
 
         {showFilters && (
-          <div className="relative flex flex-col gap-2 rounded-2xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(44,44,42,0.04)]">
-            {groupFilter && (
+          <div className="relative flex flex-col gap-4 rounded-2xl border border-border bg-surface p-4 shadow-[0_1px_2px_rgba(44,44,42,0.04)]">
+            {hasActiveFilters && (
               <button
                 type="button"
-                onClick={() => setGroupFilter("")}
+                onClick={() => {
+                  setGroupFilter(new Set());
+                  setOwnOnly(false);
+                }}
                 className="absolute right-4 top-4 text-[13px] font-medium text-red-600 hover:underline"
               >
                 Réinitialiser
               </button>
             )}
-            <p className="text-xs font-semibold text-ink">Catégorie</p>
-            <div className="flex flex-wrap gap-2">
-              {groups.map((g) => (
-                <button
-                  key={g.id}
-                  type="button"
-                  onClick={() => setGroupFilter(groupFilter === g.id ? "" : g.id)}
-                  className={`rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
-                    groupFilter === g.id
-                      ? "border-transparent bg-accent text-white"
-                      : "border-border text-ink hover:bg-background"
-                  }`}
-                >
-                  {g.name}
-                </button>
-              ))}
+
+            {hasOwnIngredients && (
+              <div>
+                <p className="mb-2 text-xs font-semibold text-ink">Origine</p>
+                <div className="flex flex-wrap gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setOwnOnly((v) => !v)}
+                    className={`rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                      ownOnly
+                        ? "border-transparent bg-accent text-white"
+                        : "border-border text-ink hover:bg-background"
+                    }`}
+                  >
+                    Mes ingrédients
+                  </button>
+                </div>
+              </div>
+            )}
+
+            <div>
+              <p className="mb-2 text-xs font-semibold text-ink">Catégorie</p>
+              <div className="flex flex-wrap gap-2">
+                {groups.map((g) => (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => toggleGroupFilter(g.id)}
+                    className={`rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
+                      groupFilter.has(g.id)
+                        ? "border-transparent bg-accent text-white"
+                        : "border-border text-ink hover:bg-background"
+                    }`}
+                  >
+                    {g.name}
+                  </button>
+                ))}
+              </div>
             </div>
           </div>
         )}
@@ -493,53 +661,99 @@ function IngredientsLibrary() {
       ) : filteredIngredients.length === 0 ? (
         <p className="text-sm text-ink-muted">Aucun ingrédient ne correspond.</p>
       ) : (
-        <div className="rounded-2xl border border-border bg-surface px-4 py-1">
-          {filteredIngredients.map((ingredient, index) => {
-            const isMine = !!profile && ingredient.owner_id === profile.id;
-            return (
-              <div
-                key={ingredient.id}
-                className={`flex items-center justify-between gap-3 py-2.5 ${
-                  index > 0 ? "border-t border-background" : ""
-                }`}
-              >
-                <div className="min-w-0 flex-1">
-                  <div className="flex items-center gap-2">
-                    <p className="truncate text-sm font-medium text-ink">{ingredient.name}</p>
-                    {!isMine && (
-                      <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-ink-muted">
-                        {SHARED_LABEL}
-                      </span>
-                    )}
-                  </div>
-                  <p className="truncate text-xs text-ink-muted">
-                    {ingredient.group_id && groupById.get(ingredient.group_id)
-                      ? `${groupById.get(ingredient.group_id)!.name} · `
-                      : ""}
-                    {ingredient.calories_per_100g} kcal · {ingredient.proteins_per_100g}g prot ·{" "}
-                    {ingredient.carbs_per_100g}g gluc · {ingredient.fat_per_100g}g lip (/100g)
-                  </p>
-                </div>
-                {isMine && (
-                  <div className="flex shrink-0 items-center gap-3">
-                    <button
-                      onClick={() => {
-                        setEditingIngredient(ingredient);
-                        setShowDialog(true);
-                      }}
-                      aria-label={`Modifier ${ingredient.name}`}
-                      className="text-accent"
-                    >
-                      <EditIcon className="h-4 w-4" />
-                    </button>
-                    <button onClick={() => setPendingDelete(ingredient)} className="text-sm font-medium text-red-600">
-                      Supprimer
-                    </button>
-                  </div>
-                )}
-              </div>
-            );
-          })}
+        <div className="rounded-2xl border border-border bg-surface">
+          <table className="w-full border-collapse text-sm">
+            <thead>
+              <tr className="border-b border-border">
+                <SortableHeader
+                  label="Nom"
+                  sortKey="name"
+                  currentKey={sortKey}
+                  dir={sortDir}
+                  onSort={toggleSort}
+                  className="rounded-tl-2xl"
+                />
+                <SortableHeader
+                  label="Catégorie"
+                  sortKey="group"
+                  currentKey={sortKey}
+                  dir={sortDir}
+                  onSort={toggleSort}
+                />
+                <SortableHeader
+                  label="Calories"
+                  sortKey="calories"
+                  currentKey={sortKey}
+                  dir={sortDir}
+                  onSort={toggleSort}
+                  align="right"
+                />
+                <SortableHeader
+                  label="Protéines"
+                  sortKey="proteins"
+                  currentKey={sortKey}
+                  dir={sortDir}
+                  onSort={toggleSort}
+                  align="right"
+                />
+                <SortableHeader
+                  label="Glucides"
+                  sortKey="carbs"
+                  currentKey={sortKey}
+                  dir={sortDir}
+                  onSort={toggleSort}
+                  align="right"
+                />
+                <SortableHeader
+                  label="Lipides"
+                  sortKey="fat"
+                  currentKey={sortKey}
+                  dir={sortDir}
+                  onSort={toggleSort}
+                  align="right"
+                />
+                <th className="rounded-tr-2xl bg-ink/[0.03] px-4 py-2.5" />
+              </tr>
+            </thead>
+            <tbody>
+              {sortedIngredients.map((ingredient, index) => {
+                const isMine = !!profile && ingredient.owner_id === profile.id;
+                return (
+                  <tr key={ingredient.id} className={index > 0 ? "border-t border-background" : ""}>
+                    <td className="px-4 py-2.5">
+                      <div className="flex items-center gap-2">
+                        <span className="text-ink">{ingredient.name}</span>
+                        {isMine && (
+                          <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                            {OWN_LABEL}
+                          </span>
+                        )}
+                      </div>
+                    </td>
+                    <td className="px-4 py-2.5 text-ink">
+                      {ingredient.group_id ? (groupById.get(ingredient.group_id)?.name ?? "") : ""}
+                    </td>
+                    <td className="px-4 py-2.5 text-right text-ink">{ingredient.calories_per_100g}</td>
+                    <td className="px-4 py-2.5 text-right text-ink">{ingredient.proteins_per_100g}</td>
+                    <td className="px-4 py-2.5 text-right text-ink">{ingredient.carbs_per_100g}</td>
+                    <td className="px-4 py-2.5 text-right text-ink">{ingredient.fat_per_100g}</td>
+                    <td className="px-4 py-2.5 text-right">
+                      {isMine && (
+                        <RowActionsMenu
+                          ingredientName={ingredient.name}
+                          onEdit={() => {
+                            setEditingIngredient(ingredient);
+                            setShowDialog(true);
+                          }}
+                          onDelete={() => setPendingDelete(ingredient)}
+                        />
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
+            </tbody>
+          </table>
         </div>
       )}
 
