@@ -416,12 +416,10 @@ function RecipesList() {
               <Link
                 key={recipe.id}
                 href={`/recipes/${recipe.id}`}
-                className={`group flex flex-col rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(44,44,42,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_8px_20px_rgba(44,44,42,0.1)] ${
-                  density === "compact" ? "gap-1.5 p-2" : density === "large" ? "gap-3 p-4" : "gap-2.5 p-3"
-                }`}
+                className="group flex flex-col overflow-hidden rounded-2xl border border-border bg-surface shadow-[0_1px_2px_rgba(44,44,42,0.04)] transition-all duration-150 hover:-translate-y-0.5 hover:border-transparent hover:shadow-[0_8px_20px_rgba(44,44,42,0.1)]"
               >
                 <div
-                  className={`relative w-full overflow-hidden rounded-xl bg-accent/10 ${
+                  className={`relative w-full overflow-hidden bg-accent/10 ${
                     density === "compact" ? "aspect-square" : density === "large" ? "aspect-video" : "aspect-[4/3]"
                   }`}
                 >
@@ -445,51 +443,56 @@ function RecipesList() {
                       <HeartIcon className="h-[15px] w-[15px] fill-accent text-accent" />
                     </span>
                   )}
+                  {density !== "compact" && (
+                    <div className="absolute bottom-2 left-2 flex items-center gap-1.5">
+                      <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-[2px]">
+                        <ClockIcon className="h-3 w-3" />
+                        {recipe.prep_time_minutes + recipe.cook_time_minutes} min
+                      </span>
+                      <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-[2px]">
+                        <CaloriesIcon className="h-3 w-3" />
+                        {caloriesPerServingLabel(recipe)}
+                      </span>
+                      {density === "large" && (
+                        <span className="flex items-center gap-1 rounded-full bg-black/50 px-2 py-1 text-[11px] font-semibold text-white backdrop-blur-[2px]">
+                          <ServingsIcon className="h-3 w-3" />
+                          {recipe.servings} pers.
+                        </span>
+                      )}
+                    </div>
+                  )}
                 </div>
 
-                <p
-                  className={`leading-snug text-ink ${
-                    density === "compact"
-                      ? "line-clamp-2 min-h-[2.2em] text-[13px] font-semibold"
-                      : density === "large"
-                        ? "text-[17px] font-semibold"
-                        : "line-clamp-2 min-h-[2.6em] text-[15px] font-semibold"
+                <div
+                  className={`flex flex-col ${
+                    density === "compact" ? "gap-1 p-2" : density === "large" ? "gap-2 p-4" : "gap-1.5 p-3"
                   }`}
                 >
-                  {recipe.name}
-                </p>
+                  <p
+                    className={`leading-snug text-ink ${
+                      density === "compact"
+                        ? "line-clamp-2 min-h-[2.2em] text-[13px] font-semibold"
+                        : density === "large"
+                          ? "text-[17px] font-semibold"
+                          : "line-clamp-2 min-h-[2.6em] text-[15px] font-semibold"
+                    }`}
+                  >
+                    {recipe.name}
+                  </p>
 
-                {density !== "compact" && (
-                  <div className="flex items-center gap-3 text-xs text-ink-muted">
-                    <span className="flex items-center gap-1">
-                      <ClockIcon className="h-3.5 w-3.5" />
-                      {recipe.prep_time_minutes + recipe.cook_time_minutes} min
-                    </span>
-                    <span className="flex items-center gap-1">
-                      <CaloriesIcon className="h-3.5 w-3.5 text-[color:var(--color-calorie)]" />
-                      {caloriesPerServingLabel(recipe)}
-                    </span>
-                    {density === "large" && (
-                      <span className="flex items-center gap-1">
-                        <ServingsIcon className="h-3.5 w-3.5" />
-                        {recipe.servings} pers.
-                      </span>
-                    )}
-                  </div>
-                )}
-
-                {density === "large" && recipeTagNames.length > 0 && (
-                  <div className="flex flex-wrap gap-1.5">
-                    {recipeTagNames.slice(0, 2).map((name) => (
-                      <span
-                        key={name}
-                        className="rounded-full bg-background px-2.5 py-1 text-[11px] font-medium text-ink-muted"
-                      >
-                        {name}
-                      </span>
-                    ))}
-                  </div>
-                )}
+                  {density === "large" && recipeTagNames.length > 0 && (
+                    <div className="flex flex-wrap gap-1.5">
+                      {recipeTagNames.slice(0, 2).map((name) => (
+                        <span
+                          key={name}
+                          className="rounded-full bg-background px-2.5 py-1 text-[11px] font-medium text-ink-muted"
+                        >
+                          {name}
+                        </span>
+                      ))}
+                    </div>
+                  )}
+                </div>
               </Link>
             );
           })}
