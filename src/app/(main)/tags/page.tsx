@@ -185,6 +185,88 @@ function CategoryActionsMenu({
   );
 }
 
+function RenameCategoryDialog({
+  category,
+  onClose,
+  onRenamed,
+}: {
+  category: TagCategoryRow;
+  onClose: () => void;
+  onRenamed: () => void;
+}) {
+  const [name, setName] = useState(category.name);
+  const [error, setError] = useState<string | null>(null);
+  const [saving, setSaving] = useState(false);
+
+  async function handleSave() {
+    const trimmed = name.trim();
+    if (!trimmed) {
+      setError("Entre un nom.");
+      return;
+    }
+
+    setSaving(true);
+    setError(null);
+
+    const { error: saveError } = await supabase
+      .from("tag_categories")
+      .update({ name: trimmed })
+      .eq("id", category.id);
+
+    setSaving(false);
+
+    if (saveError) {
+      setError(saveError.code === "23505" ? "Une catégorie porte déjà ce nom." : "Impossible de renommer.");
+      return;
+    }
+
+    onRenamed();
+    onClose();
+  }
+
+  return (
+    <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
+      <p className="text-[16px] font-semibold text-ink">Renommer la catégorie</p>
+
+      <div className="mt-4 flex flex-col gap-1">
+        <label className="flex flex-col gap-1">
+          <span className="text-xs font-semibold text-ink">
+            Nom <span className="text-red-500">*</span>
+          </span>
+          <input
+            value={name}
+            onChange={(e) => {
+              setName(e.target.value);
+              setError(null);
+            }}
+            className="rounded-lg border border-border px-3 py-2 text-sm text-ink outline-none"
+            autoFocus
+          />
+          {error && <p className="text-xs text-red-600">{error}</p>}
+        </label>
+      </div>
+
+      <div className="mt-5 flex justify-end gap-2">
+        <button
+          type="button"
+          onClick={onClose}
+          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
+        >
+          Annuler
+        </button>
+        <button
+          type="button"
+          onClick={handleSave}
+          disabled={saving}
+          className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:bg-border/50 disabled:text-ink-muted"
+        >
+          {saving ? "..." : "Enregistrer"}
+        </button>
+      </div>
+    </ModalBackdrop>
+  );
+}
+
 function TagDialog({
   editing,
   categories,
@@ -380,10 +462,7 @@ function TagsLibrary() {
   const [editingTag, setEditingTag] = useState<Tag | null>(null);
   const [pendingDelete, setPendingDelete] = useState<Tag | null>(null);
   const [pendingDeleteCategory, setPendingDeleteCategory] = useState<TagCategoryRow | null>(null);
-  const [renamingCategoryId, setRenamingCategoryId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState("");
-  const [renameError, setRenameError] = useState<string | null>(null);
-  const [savingRename, setSavingRename] = useState(false);
+  const [renamingCategory, setRenamingCategory] = useState<TagCategoryRow | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   async function loadData() {
@@ -410,32 +489,6 @@ function TagsLibrary() {
   const defaultCategoryId =
     categories.find((c) => c.owner_id === null && c.name === DEFAULT_CATEGORY_NAME)?.id ?? categories[0]?.id ?? "";
   const firstOwnCategoryId = categories.find((c) => !!profile && c.owner_id === profile.id)?.id;
-
-  async function handleRenameCategory(category: TagCategoryRow) {
-    const trimmed = renameValue.trim();
-    if (!trimmed) {
-      setRenameError("Entre un nom.");
-      return;
-    }
-
-    setSavingRename(true);
-    setRenameError(null);
-
-    const { error: saveError } = await supabase
-      .from("tag_categories")
-      .update({ name: trimmed })
-      .eq("id", category.id);
-
-    setSavingRename(false);
-
-    if (saveError) {
-      setRenameError(saveError.code === "23505" ? "Une catégorie porte déjà ce nom." : "Impossible de renommer.");
-      return;
-    }
-
-    setRenamingCategoryId(null);
-    loadData();
-  }
 
   async function handleDeleteCategory(category: TagCategoryRow) {
     const tagsInCategory = tags.filter((t) => t.category_id === category.id);
@@ -469,101 +522,64 @@ function TagsLibrary() {
       ) : tags.length === 0 ? (
         <p className="text-sm text-ink-muted">Aucun tag pour l&apos;instant.</p>
       ) : (
-        <div className="flex flex-col gap-6">
+        <div className="flex flex-col gap-3">
           {categories.map((cat) => {
             const tagsInCategory = tags.filter((t) => t.category_id === cat.id);
             const isOwnCategory = !!profile && cat.owner_id === profile.id;
             if (tagsInCategory.length === 0 && !isOwnCategory) return null;
-            const isRenaming = renamingCategoryId === cat.id;
             const isFirstOwnCategory = isOwnCategory && cat.id === firstOwnCategoryId;
             return (
               <div key={cat.id}>
                 {isFirstOwnCategory && (
-                  <div className="mb-6 flex items-center gap-2">
+                  <div className="mb-3 mt-3 flex items-center gap-2">
                     <span className="text-[11px] font-semibold uppercase tracking-wide text-ink-muted">
                       Tes catégories
                     </span>
                     <div className="h-px flex-1 bg-border" />
                   </div>
                 )}
-                {isRenaming ? (
-                  <div className="mb-2 flex flex-col gap-1">
-                    <div className="flex items-center gap-1.5">
-                      <input
-                        value={renameValue}
-                        onChange={(e) => {
-                          setRenameValue(e.target.value);
-                          setRenameError(null);
-                        }}
-                        onKeyDown={(e) => {
-                          if (e.key === "Enter") {
-                            e.preventDefault();
-                            handleRenameCategory(cat);
-                          }
-                        }}
-                        autoFocus
-                        className="max-w-xs flex-1 rounded-lg border border-border px-2.5 py-1.5 text-[13px] text-ink outline-none"
-                      />
-                      <button
-                        type="button"
-                        onClick={() => handleRenameCategory(cat)}
-                        disabled={savingRename}
-                        aria-label="Valider le renommage"
-                        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border border-accent bg-accent/10 text-accent hover:bg-accent/20 disabled:border-border disabled:bg-border/50 disabled:text-ink-muted"
-                      >
-                        <CheckIcon className="h-4 w-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setRenamingCategoryId(null)}
-                        aria-label="Annuler"
-                        className="flex h-8 w-8 flex-shrink-0 items-center justify-center rounded-md border border-border text-ink-muted hover:bg-background"
-                      >
-                        <CloseIcon className="h-4 w-4" />
-                      </button>
-                    </div>
-                    {renameError && <p className="text-xs text-red-600">{renameError}</p>}
-                  </div>
-                ) : (
-                  <div className="mb-2 flex items-center gap-1.5">
-                    <p className="text-xs font-semibold text-ink">{cat.name}</p>
-                    {isOwnCategory && (
+                <div
+                  className={`relative rounded-2xl border bg-surface p-4 ${
+                    isOwnCategory ? "border-accent/30" : "border-border"
+                  }`}
+                >
+                  {isOwnCategory && (
+                    <div className="absolute right-3 top-3">
                       <CategoryActionsMenu
                         categoryName={cat.name}
-                        onRename={() => {
-                          setRenamingCategoryId(cat.id);
-                          setRenameValue(cat.name);
-                          setRenameError(null);
-                        }}
+                        onRename={() => setRenamingCategory(cat)}
                         onDelete={() => setPendingDeleteCategory(cat)}
                       />
-                    )}
-                  </div>
-                )}
-                {tagsInCategory.length === 0 ? (
-                  <p className="text-xs text-ink-muted">Aucun tag dans cette catégorie.</p>
-                ) : (
-                <ul className="flex flex-wrap gap-2">
-                  {tagsInCategory.map((tag) => {
-                    const isMine = !!profile && tag.owner_id === profile.id;
-                    return (
-                      <li
-                        key={tag.id}
-                        className="flex items-center gap-1 rounded-full border border-border bg-surface py-1.5 pl-3 pr-1.5 text-[13px] font-medium text-ink"
-                      >
-                        {tag.name}
-                        {isMine && (
-                          <TagActionsMenu
-                            tagName={tag.name}
-                            onEdit={() => setEditingTag(tag)}
-                            onDelete={() => setPendingDelete(tag)}
-                          />
-                        )}
-                      </li>
-                    );
-                  })}
-                </ul>
-                )}
+                    </div>
+                  )}
+                  <p className="mb-2.5 text-xs font-semibold text-ink">{cat.name}</p>
+                  {tagsInCategory.length === 0 ? (
+                    <p className="text-xs text-ink-muted">Aucun tag dans cette catégorie.</p>
+                  ) : (
+                    <ul className="flex flex-wrap gap-2">
+                      {tagsInCategory.map((tag) => {
+                        const isMine = !!profile && tag.owner_id === profile.id;
+                        return (
+                          <li
+                            key={tag.id}
+                            className={`flex items-center gap-1 rounded-full border border-border bg-background py-1.5 pl-3 text-[13px] font-medium text-ink ${
+                              isMine ? "pr-1.5" : "pr-3"
+                            }`}
+                          >
+                            {tag.name}
+                            {isMine && (
+                              <TagActionsMenu
+                                tagName={tag.name}
+                                onEdit={() => setEditingTag(tag)}
+                                onDelete={() => setPendingDelete(tag)}
+                              />
+                            )}
+                          </li>
+                        );
+                      })}
+                    </ul>
+                  )}
+                </div>
               </div>
             );
           })}
@@ -595,6 +611,14 @@ function TagsLibrary() {
           cancelLabel="Annuler"
           onConfirm={() => handleDelete(pendingDelete.id)}
           onCancel={() => setPendingDelete(null)}
+        />
+      )}
+
+      {renamingCategory && (
+        <RenameCategoryDialog
+          category={renamingCategory}
+          onClose={() => setRenamingCategory(null)}
+          onRenamed={loadData}
         />
       )}
 
