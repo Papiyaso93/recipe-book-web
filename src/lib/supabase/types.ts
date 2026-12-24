@@ -95,6 +95,14 @@ export interface Note {
   created_at: string;
 }
 
+export interface DeletedRecipeSnapshot {
+  recipe: Recipe;
+  ingredients: RecipeIngredient[];
+  tags: { recipe_id: string; tag_id: string }[];
+  materials: { recipe_id: string; material_id: string }[];
+  notes: Note[];
+}
+
 export interface ShoppingListItem {
   id: string;
   ingredient_id: string | null;

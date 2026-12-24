@@ -30,7 +30,13 @@ import {
   SearchIcon,
 } from "@/components/icons";
 import { gramsFor, macrosForGrams, sumMacros, divideMacros } from "@/lib/nutrition";
-import type { Ingredient, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
+import type {
+  DeletedRecipeSnapshot,
+  Ingredient,
+  Recipe,
+  RecipeIngredient,
+  Unit,
+} from "@/lib/supabase/types";
 
 type SortOrder = "recentFirst" | "oldestFirst" | "alphabetical";
 
@@ -71,14 +77,41 @@ function RecipesList() {
   const tags = useTags();
   const tagCategories = useTagCategories();
 
+  const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
+
   useEffect(() => {
-    if (searchParams.get("deleted")) {
+    const deletedId = searchParams.get("deleted");
+    if (deletedId) {
+      const raw = sessionStorage.getItem(`deletedRecipe:${deletedId}`);
+      sessionStorage.removeItem(`deletedRecipe:${deletedId}`);
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setToastMessage("Recette supprimée");
+      if (raw) {
+        const snapshot = JSON.parse(raw) as DeletedRecipeSnapshot;
+        setUndoAction(() => () => restoreRecipe(snapshot));
+      }
       router.replace("/");
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  async function restoreRecipe(snapshot: DeletedRecipeSnapshot) {
+    await supabase.from("recipes").insert(snapshot.recipe);
+    if (snapshot.ingredients.length) {
+      await supabase.from("recipe_ingredients").insert(snapshot.ingredients);
+    }
+    if (snapshot.tags.length) {
+      await supabase.from("recipe_tags").insert(snapshot.tags);
+    }
+    if (snapshot.materials.length) {
+      await supabase.from("recipe_materials").insert(snapshot.materials);
+    }
+    if (snapshot.notes.length) {
+      await supabase.from("notes").insert(snapshot.notes);
+    }
+    await loadData();
+    setToastMessage("Recette restaurée");
+  }
 
   useEffect(() => {
     const stored = localStorage.getItem(SORT_STORAGE_KEY) as SortOrder | null;
@@ -107,43 +140,44 @@ function RecipesList() {
     setToastMessage(nextFavorite ? "Ajouté aux favoris" : "Retiré des favoris");
   }
 
-  useEffect(() => {
-    async function load() {
-      const [
-        { data: recipesData },
-        { data: tagLinks },
-        { data: ingredientLinks },
-        { data: ingredientsData },
-        { data: unitsData },
-      ] = await Promise.all([
-        supabase.from("recipes").select("*"),
-        supabase.from("recipe_tags").select("recipe_id, tag_id"),
-        supabase.from("recipe_ingredients").select("*"),
-        supabase.from("ingredients").select("*"),
-        supabase.from("units").select("*"),
-      ]);
+  async function loadData() {
+    const [
+      { data: recipesData },
+      { data: tagLinks },
+      { data: ingredientLinks },
+      { data: ingredientsData },
+      { data: unitsData },
+    ] = await Promise.all([
+      supabase.from("recipes").select("*"),
+      supabase.from("recipe_tags").select("recipe_id, tag_id"),
+      supabase.from("recipe_ingredients").select("*"),
+      supabase.from("ingredients").select("*"),
+      supabase.from("units").select("*"),
+    ]);
 
-      setRecipes(recipesData ?? []);
-      setIngredients(ingredientsData ?? []);
-      setUnits(unitsData ?? []);
+    setRecipes(recipesData ?? []);
+    setIngredients(ingredientsData ?? []);
+    setUnits(unitsData ?? []);
 
-      const tagMap: Record<string, string[]> = {};
-      for (const link of tagLinks ?? []) {
-        if (!tagMap[link.recipe_id]) tagMap[link.recipe_id] = [];
-        tagMap[link.recipe_id].push(link.tag_id);
-      }
-      setRecipeTagIdsById(tagMap);
-
-      const ingredientMap: Record<string, RecipeIngredient[]> = {};
-      for (const row of ingredientLinks ?? []) {
-        if (!ingredientMap[row.recipe_id]) ingredientMap[row.recipe_id] = [];
-        ingredientMap[row.recipe_id].push(row);
-      }
-      setRecipeIngredientsById(ingredientMap);
-
-      setLoading(false);
+    const tagMap: Record<string, string[]> = {};
+    for (const link of tagLinks ?? []) {
+      if (!tagMap[link.recipe_id]) tagMap[link.recipe_id] = [];
+      tagMap[link.recipe_id].push(link.tag_id);
     }
-    load();
+    setRecipeTagIdsById(tagMap);
+
+    const ingredientMap: Record<string, RecipeIngredient[]> = {};
+    for (const row of ingredientLinks ?? []) {
+      if (!ingredientMap[row.recipe_id]) ingredientMap[row.recipe_id] = [];
+      ingredientMap[row.recipe_id].push(row);
+    }
+    setRecipeIngredientsById(ingredientMap);
+
+    setLoading(false);
+  }
+
+  useEffect(() => {
+    loadData();
   }, []);
 
   const ingredientById = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
@@ -429,7 +463,16 @@ function RecipesList() {
 
       {showCreateModal && <CreateRecipeModal onClose={() => setShowCreateModal(false)} />}
 
-      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
+      <Toast
+        message={toastMessage}
+        onHide={() => {
+          setToastMessage(null);
+          setUndoAction(null);
+        }}
+        duration={undoAction ? 5000 : undefined}
+        actionLabel={undoAction ? "Annuler" : undefined}
+        onAction={undoAction ?? undefined}
+      />
     </main>
   );
 }
