@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Material } from "@/lib/supabase/types";
 
-export function useMaterials() {
+export function useMaterials(): [Material[], (material: Material) => void] {
   const [materials, setMaterials] = useState<Material[]>([]);
 
   useEffect(() => {
@@ -15,7 +15,11 @@ export function useMaterials() {
       .then(({ data }) => setMaterials(data ?? []));
   }, []);
 
-  return materials;
+  function addMaterial(material: Material) {
+    setMaterials((prev) => [...prev, material].sort((a, b) => a.name.localeCompare(b.name)));
+  }
+
+  return [materials, addMaterial];
 }
 
 export function MaterialPicker({

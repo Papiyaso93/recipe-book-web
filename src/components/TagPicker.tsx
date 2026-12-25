@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
 
-export function useTags() {
+export function useTags(): [Tag[], (tag: Tag) => void] {
   const [tags, setTags] = useState<Tag[]>([]);
 
   useEffect(() => {
@@ -15,10 +15,14 @@ export function useTags() {
       .then(({ data }) => setTags(data ?? []));
   }, []);
 
-  return tags;
+  function addTag(tag: Tag) {
+    setTags((prev) => [...prev, tag].sort((a, b) => a.name.localeCompare(b.name)));
+  }
+
+  return [tags, addTag];
 }
 
-export function useTagCategories() {
+export function useTagCategories(): [TagCategoryRow[], (category: TagCategoryRow) => void] {
   const [categories, setCategories] = useState<TagCategoryRow[]>([]);
 
   useEffect(() => {
@@ -29,7 +33,11 @@ export function useTagCategories() {
       .then(({ data }) => setCategories(data ?? []));
   }, []);
 
-  return categories;
+  function addCategory(category: TagCategoryRow) {
+    setCategories((prev) => [...prev, category]);
+  }
+
+  return [categories, addCategory];
 }
 
 function ChipGroup({
@@ -66,15 +74,15 @@ function ChipGroup({
 
 export function TagPicker({
   tags,
+  categories,
   selectedIds,
   onChange,
 }: {
   tags: Tag[];
+  categories: TagCategoryRow[];
   selectedIds: string[];
   onChange: (ids: string[]) => void;
 }) {
-  const categories = useTagCategories();
-
   function toggle(id: string) {
     if (selectedIds.includes(id)) {
       onChange(selectedIds.filter((tagId) => tagId !== id));
