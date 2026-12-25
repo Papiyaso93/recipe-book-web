@@ -74,8 +74,8 @@ function RecipesList() {
   const [characteristics, setCharacteristics] = useState<CharacteristicFilters>(
     emptyCharacteristicFilters
   );
-  const tags = useTags();
-  const tagCategories = useTagCategories();
+  const [tags] = useTags();
+  const [tagCategories] = useTagCategories();
 
   const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
 
