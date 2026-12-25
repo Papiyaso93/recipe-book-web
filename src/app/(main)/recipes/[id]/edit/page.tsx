@@ -11,9 +11,10 @@ import {
 import { TagPicker, useTagCategories, useTags } from "@/components/TagPicker";
 import { TagDialog } from "@/components/TagDialog";
 import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
+import { MaterialDialog } from "@/components/MaterialDialog";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { emptyPhotoDraft, photoDraftFromRecipe, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
-import type { RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
+import type { Material, RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
 import { DeleteIcon, AddIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
@@ -64,7 +65,8 @@ function EditRecipeForm() {
   const [tagCategories, addTagCategory] = useTagCategories();
   const [showTagDialog, setShowTagDialog] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const materials = useMaterials();
+  const [materials, addMaterial] = useMaterials();
+  const [showMaterialDialog, setShowMaterialDialog] = useState(false);
   const [photo, setPhoto] = useState<PhotoDraft>(emptyPhotoDraft());
 
   const [loading, setLoading] = useState(true);
@@ -93,6 +95,12 @@ function EditRecipeForm() {
     addTag(tag);
     setTagIds((prev) => [...prev, tag.id]);
     setToastMessage("Tag ajouté");
+  }
+
+  function handleMaterialCreated(material: Material) {
+    addMaterial(material);
+    setMaterialIds((prev) => [...prev, material.id]);
+    setToastMessage("Matériel ajouté");
   }
 
   const isDirty =
@@ -469,9 +477,14 @@ function EditRecipeForm() {
         <FormCard
           title="Matériels"
           action={
-            <Link href="/materials" className="text-xs text-accent underline">
-              Gérer le matériel
-            </Link>
+            <button
+              type="button"
+              onClick={() => setShowMaterialDialog(true)}
+              className="flex items-center gap-1 text-xs font-semibold text-accent"
+            >
+              <AddIcon className="h-3.5 w-3.5" />
+              Ajouter un matériel
+            </button>
           }
         >
           <MaterialPicker
@@ -480,6 +493,14 @@ function EditRecipeForm() {
             onChange={setMaterialIds}
           />
         </FormCard>
+
+        {showMaterialDialog && (
+          <MaterialDialog
+            editing={null}
+            onClose={() => setShowMaterialDialog(false)}
+            onSaved={(_message, material) => handleMaterialCreated(material)}
+          />
+        )}
 
         <FormCard title="Étapes">
           <div className="flex flex-col gap-2.5">

@@ -11,12 +11,13 @@ import {
 import { TagPicker, useTagCategories, useTags } from "@/components/TagPicker";
 import { TagDialog } from "@/components/TagDialog";
 import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
+import { MaterialDialog } from "@/components/MaterialDialog";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { ImportFromPhoto } from "@/components/ImportFromPhoto";
 import { ImportFromUrl } from "@/components/ImportFromUrl";
 import { emptyPhotoDraft, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
 import type { ExtractedRecipeDraft } from "@/lib/recipeImport";
-import type { RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
+import type { Material, RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
 import { DeleteIcon, AddIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
@@ -51,7 +52,8 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   const [tagCategories, addTagCategory] = useTagCategories();
   const [showTagDialog, setShowTagDialog] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
-  const materials = useMaterials();
+  const [materials, addMaterial] = useMaterials();
+  const [showMaterialDialog, setShowMaterialDialog] = useState(false);
   const [step, setStep] = useState<"import" | "form">(importMode ? "import" : "form");
   const [photo, setPhoto] = useState<PhotoDraft>(emptyPhotoDraft());
   const [name, setName] = useState("");
@@ -79,6 +81,12 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
     addTag(tag);
     setTagIds((prev) => [...prev, tag.id]);
     setToastMessage("Tag ajouté");
+  }
+
+  function handleMaterialCreated(material: Material) {
+    addMaterial(material);
+    setMaterialIds((prev) => [...prev, material.id]);
+    setToastMessage("Matériel ajouté");
   }
 
   const isDirty =
@@ -421,9 +429,14 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
         <FormCard
           title="Matériels"
           action={
-            <Link href="/materials" className="text-xs text-accent underline">
-              Gérer le matériel
-            </Link>
+            <button
+              type="button"
+              onClick={() => setShowMaterialDialog(true)}
+              className="flex items-center gap-1 text-xs font-semibold text-accent"
+            >
+              <AddIcon className="h-3.5 w-3.5" />
+              Ajouter un matériel
+            </button>
           }
         >
           <MaterialPicker
@@ -434,10 +447,18 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
           {unmatchedMaterials.length > 0 && (
             <p className="mt-2 text-xs text-amber-600">
               Matériel détecté non reconnu : {unmatchedMaterials.join(", ")}. Ajoute-le via
-              &quot;Gérer le matériel&quot; si besoin.
+              &quot;Ajouter un matériel&quot; si besoin.
             </p>
           )}
         </FormCard>
+
+        {showMaterialDialog && (
+          <MaterialDialog
+            editing={null}
+            onClose={() => setShowMaterialDialog(false)}
+            onSaved={(_message, material) => handleMaterialCreated(material)}
+          />
+        )}
 
         <FormCard title="Étapes">
           <div className="flex flex-col gap-2.5">
