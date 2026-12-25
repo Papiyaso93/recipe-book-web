@@ -49,4 +49,5 @@ export {
   EyeOff as HideIcon,
   ChevronUp as ChevronUpIcon,
   TriangleAlert as WarningIcon,
+  ClipboardList as PasteTextIcon,
 } from "lucide-react";
