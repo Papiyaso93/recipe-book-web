@@ -2,7 +2,8 @@
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import type { Ingredient, Unit, RecipeIngredientDraft } from "@/lib/supabase/types";
+import type { Ingredient, IngredientGroup, Unit, RecipeIngredientDraft } from "@/lib/supabase/types";
+import { IngredientDialog } from "@/components/IngredientDialog";
 import {
   gramsFor,
   macrosForGrams,
@@ -25,10 +26,12 @@ function IngredientCombobox({
   ingredients,
   value,
   onChange,
+  onRequestCreate,
 }: {
   ingredients: Ingredient[];
   value: string | null;
   onChange: (id: string) => void;
+  onRequestCreate: (name: string) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -71,7 +74,23 @@ function IngredientCombobox({
       {open && (
         <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-56 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
           {filtered.length === 0 && (
-            <p className="px-3 py-2 text-[13px] text-ink-muted">Aucun résultat.</p>
+            <>
+              <p className="px-3 py-2 text-[13px] text-ink-muted">Aucun résultat.</p>
+              {query.trim() && (
+                <button
+                  type="button"
+                  onClick={() => {
+                    onRequestCreate(query.trim());
+                    setQuery("");
+                    setOpen(false);
+                  }}
+                  className="flex w-full items-center gap-1.5 px-3 py-2 text-left text-[13px] font-medium text-accent hover:bg-background"
+                >
+                  <AddIcon className="h-3.5 w-3.5" />
+                  Créer « {query.trim()} »
+                </button>
+              )}
+            </>
           )}
           {filtered.map((ingredient) => (
             <button
@@ -99,6 +118,7 @@ function IngredientCombobox({
 export function useIngredientOptions() {
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
+  const [groups, setGroups] = useState<IngredientGroup[]>([]);
 
   useEffect(() => {
     supabase
@@ -111,9 +131,18 @@ export function useIngredientOptions() {
       .select("*")
       .order("name", { ascending: true })
       .then(({ data }) => setUnits(data ?? []));
+    supabase
+      .from("ingredient_groups")
+      .select("*")
+      .order("name", { ascending: true })
+      .then(({ data }) => setGroups(data ?? []));
   }, []);
 
-  return { ingredients, units };
+  function addIngredient(ingredient: Ingredient) {
+    setIngredients((prev) => [...prev, ingredient].sort((a, b) => a.name.localeCompare(b.name)));
+  }
+
+  return { ingredients, units, groups, addIngredient };
 }
 
 function makeRowKey(): string {
@@ -184,20 +213,30 @@ function UnitDropdown({
   );
 }
 
+const DEFAULT_GROUP_NAME = "Autres ingrédients";
+
 export function RecipeIngredientsEditor({
   rows,
   onChange,
   ingredients,
   units,
+  groups,
+  ownerId,
   servings,
+  onIngredientCreated,
 }: {
   rows: RecipeIngredientDraft[];
   onChange: (rows: RecipeIngredientDraft[]) => void;
   ingredients: Ingredient[];
   units: Unit[];
+  groups: IngredientGroup[];
+  ownerId: string;
   servings: number;
+  onIngredientCreated: (ingredient: Ingredient) => void;
 }) {
   const [detailsOpen, setDetailsOpen] = useState(false);
+  const [creatingForRow, setCreatingForRow] = useState<{ rowIndex: number; name: string } | null>(null);
+  const defaultGroupId = groups.find((g) => g.name === DEFAULT_GROUP_NAME)?.id ?? groups[0]?.id ?? "";
 
   const [rowKeys, setRowKeys] = useState<string[]>(() => rows.map(() => makeRowKey()));
   const [prevRows, setPrevRows] = useState(rows);
@@ -259,6 +298,7 @@ export function RecipeIngredientsEditor({
               ingredients={ingredients}
               value={row.ingredient_id}
               onChange={(id) => updateRow(index, { ingredient_id: id })}
+              onRequestCreate={(name) => setCreatingForRow({ rowIndex: index, name })}
             />
             <button
               type="button"
@@ -388,6 +428,22 @@ export function RecipeIngredientsEditor({
             </ul>
           </div>
         </div>
+      )}
+
+      {creatingForRow && (
+        <IngredientDialog
+          editing={null}
+          ownerId={ownerId}
+          groups={groups}
+          defaultGroupId={defaultGroupId}
+          prefillName={creatingForRow.name}
+          onClose={() => setCreatingForRow(null)}
+          onSaved={(_message, ingredient) => {
+            onIngredientCreated(ingredient);
+            updateRow(creatingForRow.rowIndex, { ingredient_id: ingredient.id });
+            setCreatingForRow(null);
+          }}
+        />
       )}
     </div>
   );
