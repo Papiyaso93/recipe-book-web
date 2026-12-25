@@ -2,12 +2,13 @@
 
 import { Suspense, useRef, useState } from "react";
 import { useRouter, useSearchParams } from "next/navigation";
-import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
+import { useSession } from "@/lib/supabase/useSession";
 import {
   RecipeIngredientsEditor,
   useIngredientOptions,
 } from "@/components/RecipeIngredientsEditor";
+import { IngredientDialog } from "@/components/IngredientDialog";
 import { TagPicker, useTagCategories, useTags } from "@/components/TagPicker";
 import { TagDialog } from "@/components/TagDialog";
 import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
@@ -17,7 +18,7 @@ import { ImportFromPhoto } from "@/components/ImportFromPhoto";
 import { ImportFromUrl } from "@/components/ImportFromUrl";
 import { emptyPhotoDraft, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
 import type { ExtractedRecipeDraft } from "@/lib/recipeImport";
-import type { Material, RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
+import type { Ingredient, Material, RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
 import { DeleteIcon, AddIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
@@ -47,13 +48,15 @@ function FormCard({
 
 function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   const router = useRouter();
-  const { ingredients, units } = useIngredientOptions();
+  const { session } = useSession();
+  const { ingredients, units, groups: ingredientGroups, addIngredient } = useIngredientOptions();
   const [tags, addTag] = useTags();
   const [tagCategories, addTagCategory] = useTagCategories();
   const [showTagDialog, setShowTagDialog] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [materials, addMaterial] = useMaterials();
   const [showMaterialDialog, setShowMaterialDialog] = useState(false);
+  const [showIngredientDialog, setShowIngredientDialog] = useState(false);
   const [step, setStep] = useState<"import" | "form">(importMode ? "import" : "form");
   const [photo, setPhoto] = useState<PhotoDraft>(emptyPhotoDraft());
   const [name, setName] = useState("");
@@ -87,6 +90,14 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
     addMaterial(material);
     setMaterialIds((prev) => [...prev, material.id]);
     setToastMessage("Matériel ajouté");
+  }
+
+  const defaultIngredientGroupId =
+    ingredientGroups.find((g) => g.name === "Autres ingrédients")?.id ?? ingredientGroups[0]?.id ?? "";
+
+  function handleIngredientCreated(ingredient: Ingredient) {
+    addIngredient(ingredient);
+    setToastMessage("Ingrédient ajouté");
   }
 
   const isDirty =
@@ -412,9 +423,14 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
         <FormCard
           title="Ingrédients"
           action={
-            <Link href="/ingredients" className="text-xs text-accent underline">
-              Gérer les ingrédients
-            </Link>
+            <button
+              type="button"
+              onClick={() => setShowIngredientDialog(true)}
+              className="flex items-center gap-1 text-xs font-semibold text-accent"
+            >
+              <AddIcon className="h-3.5 w-3.5" />
+              Ajouter un ingrédient
+            </button>
           }
         >
           <RecipeIngredientsEditor
@@ -422,9 +438,23 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
             onChange={setIngredientRows}
             ingredients={ingredients}
             units={units}
+            groups={ingredientGroups}
+            ownerId={session?.user.id ?? ""}
             servings={servings}
+            onIngredientCreated={handleIngredientCreated}
           />
         </FormCard>
+
+        {showIngredientDialog && (
+          <IngredientDialog
+            editing={null}
+            ownerId={session?.user.id ?? ""}
+            groups={ingredientGroups}
+            defaultGroupId={defaultIngredientGroupId}
+            onClose={() => setShowIngredientDialog(false)}
+            onSaved={(_message, ingredient) => handleIngredientCreated(ingredient)}
+          />
+        )}
 
         <FormCard
           title="Matériels"

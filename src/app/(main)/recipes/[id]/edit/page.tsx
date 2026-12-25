@@ -4,17 +4,19 @@ import { useEffect, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
+import { useSession } from "@/lib/supabase/useSession";
 import {
   RecipeIngredientsEditor,
   useIngredientOptions,
 } from "@/components/RecipeIngredientsEditor";
+import { IngredientDialog } from "@/components/IngredientDialog";
 import { TagPicker, useTagCategories, useTags } from "@/components/TagPicker";
 import { TagDialog } from "@/components/TagDialog";
 import { MaterialPicker, useMaterials } from "@/components/MaterialPicker";
 import { MaterialDialog } from "@/components/MaterialDialog";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { emptyPhotoDraft, photoDraftFromRecipe, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
-import type { Material, RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
+import type { Ingredient, Material, RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
 import { DeleteIcon, AddIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
@@ -60,13 +62,15 @@ interface EditSnapshot {
 function EditRecipeForm() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
-  const { ingredients, units } = useIngredientOptions();
+  const { session } = useSession();
+  const { ingredients, units, groups: ingredientGroups, addIngredient } = useIngredientOptions();
   const [tags, addTag] = useTags();
   const [tagCategories, addTagCategory] = useTagCategories();
   const [showTagDialog, setShowTagDialog] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [materials, addMaterial] = useMaterials();
   const [showMaterialDialog, setShowMaterialDialog] = useState(false);
+  const [showIngredientDialog, setShowIngredientDialog] = useState(false);
   const [photo, setPhoto] = useState<PhotoDraft>(emptyPhotoDraft());
 
   const [loading, setLoading] = useState(true);
@@ -101,6 +105,14 @@ function EditRecipeForm() {
     addMaterial(material);
     setMaterialIds((prev) => [...prev, material.id]);
     setToastMessage("Matériel ajouté");
+  }
+
+  const defaultIngredientGroupId =
+    ingredientGroups.find((g) => g.name === "Autres ingrédients")?.id ?? ingredientGroups[0]?.id ?? "";
+
+  function handleIngredientCreated(ingredient: Ingredient) {
+    addIngredient(ingredient);
+    setToastMessage("Ingrédient ajouté");
   }
 
   const isDirty =
@@ -460,9 +472,14 @@ function EditRecipeForm() {
         <FormCard
           title="Ingrédients"
           action={
-            <Link href="/ingredients" className="text-xs text-accent underline">
-              Gérer les ingrédients
-            </Link>
+            <button
+              type="button"
+              onClick={() => setShowIngredientDialog(true)}
+              className="flex items-center gap-1 text-xs font-semibold text-accent"
+            >
+              <AddIcon className="h-3.5 w-3.5" />
+              Ajouter un ingrédient
+            </button>
           }
         >
           <RecipeIngredientsEditor
@@ -470,9 +487,23 @@ function EditRecipeForm() {
             onChange={setIngredientRows}
             ingredients={ingredients}
             units={units}
+            groups={ingredientGroups}
+            ownerId={session?.user.id ?? ""}
             servings={servings}
+            onIngredientCreated={handleIngredientCreated}
           />
         </FormCard>
+
+        {showIngredientDialog && (
+          <IngredientDialog
+            editing={null}
+            ownerId={session?.user.id ?? ""}
+            groups={ingredientGroups}
+            defaultGroupId={defaultIngredientGroupId}
+            onClose={() => setShowIngredientDialog(false)}
+            onSaved={(_message, ingredient) => handleIngredientCreated(ingredient)}
+          />
+        )}
 
         <FormCard
           title="Matériels"
