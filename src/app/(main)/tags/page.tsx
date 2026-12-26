@@ -211,7 +211,14 @@ function TagsLibrary() {
       supabase.from("tag_categories").select("*").order("created_at"),
     ]);
     setTags(tagsRes.data ?? []);
-    setCategories(categoriesRes.data ?? []);
+    setCategories(
+      [...(categoriesRes.data ?? [])].sort((a, b) => {
+        if ((a.owner_id === null) !== (b.owner_id === null)) {
+          return a.owner_id === null ? -1 : 1;
+        }
+        return 0;
+      })
+    );
     setLoading(false);
   }
 
