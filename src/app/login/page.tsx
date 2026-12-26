@@ -59,7 +59,14 @@ export default function LoginPage() {
         </div>
 
         {status === "sent" ? (
-          <div className="flex flex-col gap-2 text-center">
+          <div className="flex flex-col items-center gap-2 text-center">
+            <Image
+              src="/illustrations/message-sent.svg"
+              alt=""
+              width={160}
+              height={120}
+              className="mb-1 h-auto w-20"
+            />
             <p className="text-sm text-ink-muted">
               Lien envoyé à <b className="text-ink">{email}</b>. Ouvre-le depuis ta boîte mail
               pour continuer.

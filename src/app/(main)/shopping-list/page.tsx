@@ -12,7 +12,6 @@ import {
   DeleteIcon,
   DisplayOptionsIcon,
   RecipesIcon,
-  ShoppingListIcon,
 } from "@/components/icons";
 import type {
   Ingredient,
@@ -321,7 +320,7 @@ function ShoppingList() {
         <p className="text-caption">Chargement...</p>
       ) : items.length === 0 ? (
         <EmptyState
-          icon={ShoppingListIcon}
+          illustration="/illustrations/empty-shopping-list.svg"
           title="Ta liste est vide"
           description="Ouvre une recette et ajoute ses ingrédients en un clic pour les retrouver ici."
           action={{ label: "Voir mes recettes", onClick: () => router.push("/") }}

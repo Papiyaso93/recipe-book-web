@@ -9,6 +9,7 @@ import { Toast } from "@/components/Toast";
 import { EmptyState } from "@/components/EmptyState";
 import { Button } from "@/components/Button";
 import { supabase } from "@/lib/supabase/client";
+import { useSession } from "@/lib/supabase/useSession";
 import { useTagCategories, useTags } from "@/components/TagPicker";
 import { useClickOutside } from "@/lib/useClickOutside";
 import {
@@ -22,11 +23,9 @@ import {
   CheckIcon,
   ClockIcon,
   DisplayOptionsIcon,
-  EmptyLibraryIcon,
   FilterIcon,
   CaloriesIcon,
   HeartIcon,
-  NoResultsIcon,
   PlaceholderIcon,
   SearchIcon,
 } from "@/components/icons";
@@ -58,6 +57,7 @@ const SORT_STORAGE_KEY = "recipesSortOrder";
 function RecipesList() {
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { session } = useSession();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [recipes, setRecipes] = useState<Recipe[]>([]);
   const [recipeTagIdsById, setRecipeTagIdsById] = useState<Record<string, string[]>>({});
@@ -148,6 +148,7 @@ function RecipesList() {
   }
 
   async function loadData() {
+    if (!session) return;
     const [
       { data: recipesData },
       { data: tagLinks },
@@ -155,7 +156,7 @@ function RecipesList() {
       { data: ingredientsData },
       { data: unitsData },
     ] = await Promise.all([
-      supabase.from("recipes").select("*"),
+      supabase.from("recipes").select("*").eq("owner_id", session.user.id),
       supabase.from("recipe_tags").select("recipe_id, tag_id"),
       supabase.from("recipe_ingredients").select("*"),
       supabase.from("ingredients").select("*"),
@@ -185,7 +186,8 @@ function RecipesList() {
 
   useEffect(() => {
     loadData();
-  }, []);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [session]);
 
   const ingredientById = useMemo(() => new Map(ingredients.map((i) => [i.id, i])), [ingredients]);
   const unitById = useMemo(() => new Map(units.map((u) => [u.id, u])), [units]);
@@ -384,15 +386,19 @@ function RecipesList() {
       {loading ? (
         <p className="text-sm text-ink-muted">Chargement...</p>
       ) : filteredRecipes.length === 0 ? (
-        recipes.length === 0 ? (
+        recipes.length === 0 && !search.trim() && !favoritesOnly && !hasActiveFilters ? (
           <EmptyState
-            icon={EmptyLibraryIcon}
-            title="Aucune recette pour l'instant"
-            description="Ajoutez votre première recette pour commencer votre livre de cuisine."
+            illustration="/illustrations/empty-recipes.svg"
+            title="Rien à cuisiner pour l'instant"
+            description="Ajoute ta première recette pour commencer."
+            action={{
+              label: "Créer ma première recette",
+              onClick: () => setShowCreateModal(true),
+            }}
           />
         ) : (
           <EmptyState
-            icon={NoResultsIcon}
+            illustration="/illustrations/no-results.svg"
             title="Aucune recette ne correspond"
             description="Essayez d'autres mots-clés ou ajustez vos filtres."
             action={{

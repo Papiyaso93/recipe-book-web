@@ -18,7 +18,6 @@ import {
   EditIcon,
   FilterIcon,
   MoreIcon,
-  NoResultsIcon,
   SearchIcon,
 } from "@/components/icons";
 import { Button } from "@/components/Button";
@@ -354,7 +353,7 @@ function IngredientsLibrary() {
         <p className="text-caption">Chargement...</p>
       ) : filteredIngredients.length === 0 ? (
         <EmptyState
-          icon={NoResultsIcon}
+          illustration="/illustrations/no-results.svg"
           title="Aucun résultat"
           description="Aucun ingrédient ne correspond à ta recherche."
           action={

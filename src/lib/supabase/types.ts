@@ -5,8 +5,19 @@ export interface Profile {
   created_at: string;
 }
 
+export type FriendshipStatus = "pending" | "accepted";
+
+export interface Friendship {
+  requester_id: string;
+  addressee_id: string;
+  status: FriendshipStatus;
+  created_at: string;
+  responded_at: string | null;
+}
+
 export interface Recipe {
   id: string;
+  owner_id: string;
   name: string;
   photo_url: string | null;
   photo_focus_x: number;

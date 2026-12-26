@@ -10,6 +10,7 @@ import { Toast } from "@/components/Toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CHARACTERISTICS } from "@/components/RecipeFilterPanel";
 import { useClickOutside } from "@/lib/useClickOutside";
+import { useSession } from "@/lib/supabase/useSession";
 import styles from "./recipe-detail.module.css";
 import { supabase } from "@/lib/supabase/client";
 import type {
@@ -18,6 +19,7 @@ import type {
   IngredientGroup,
   Material,
   Note,
+  Profile,
   Recipe,
   RecipeIngredient,
   Tag,
@@ -33,6 +35,7 @@ import {
 } from "@/lib/nutrition";
 import { computeCharacteristics } from "@/lib/characteristics";
 import {
+  BackIcon,
   UrlCreationIcon,
   PlaceholderIcon,
   SourceReferenceIcon,
@@ -51,6 +54,7 @@ import {
   ClockIcon,
   CookTimeIcon,
   ExpandIcon,
+  DuplicateIcon,
 } from "@/components/icons";
 
 // Le champ "source" accepte aussi bien un lien qu'une référence libre (livre, page...) — on ne
@@ -71,9 +75,11 @@ function RecipeDetail() {
   const { id } = useParams<{ id: string }>();
   const router = useRouter();
   const searchParams = useSearchParams();
+  const { session } = useSession();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
+  const [ownerProfile, setOwnerProfile] = useState<Profile | null>(null);
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
   const [ingredients, setIngredients] = useState<Ingredient[]>([]);
   const [ingredientGroups, setIngredientGroups] = useState<IngredientGroup[]>([]);
@@ -88,6 +94,7 @@ function RecipeDetail() {
   const [showNutritionTotal, setShowNutritionTotal] = useState(false);
   const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showPhotoLightbox, setShowPhotoLightbox] = useState(false);
+  const [duplicating, setDuplicating] = useState(false);
   const actionsMenuRef = useRef<HTMLDivElement>(null);
   useClickOutside(actionsMenuRef, () => setShowActionsMenu(false), showActionsMenu);
 
@@ -103,9 +110,12 @@ function RecipeDetail() {
   useEffect(() => {
     const created = searchParams.get("created");
     const updated = searchParams.get("updated");
-    if (created || updated) {
+    const duplicated = searchParams.get("duplicated");
+    if (created || updated || duplicated) {
       // eslint-disable-next-line react-hooks/set-state-in-effect
-      setToastMessage(created ? "Recette créée" : "Recette modifiée");
+      setToastMessage(
+        duplicated ? "Ajoutée à ta collection" : created ? "Recette créée" : "Recette modifiée"
+      );
       router.replace(`/recipes/${id}`);
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -167,6 +177,16 @@ function RecipeDetail() {
       setShoppingListedIds(
         new Set((shoppingListData ?? []).map((row) => row.recipe_ingredient_id as string))
       );
+
+      if (recipeData && session && recipeData.owner_id !== session.user.id) {
+        const { data: ownerData } = await supabase
+          .from("profiles")
+          .select("*")
+          .eq("id", recipeData.owner_id)
+          .single();
+        if (!cancelled) setOwnerProfile(ownerData);
+      }
+
       setLoading(false);
     }
     load();
@@ -174,7 +194,7 @@ function RecipeDetail() {
     return () => {
       cancelled = true;
     };
-  }, [id]);
+  }, [id, session]);
 
   async function handleDelete() {
     if (!recipe) return;
@@ -202,6 +222,19 @@ function RecipeDetail() {
       .eq("id", id);
     setRecipe({ ...recipe, is_favorite: nextFavorite });
     setToastMessage(nextFavorite ? "Ajouté aux favoris" : "Retiré des favoris");
+  }
+
+  async function duplicateRecipe() {
+    setDuplicating(true);
+    const { data: newRecipeId, error } = await supabase.rpc("duplicate_recipe_for_user", {
+      p_recipe_id: id,
+    });
+    if (error || !newRecipeId) {
+      setDuplicating(false);
+      setToastMessage("Impossible d'ajouter la recette");
+      return;
+    }
+    router.push(`/recipes/${newRecipeId}?duplicated=1`);
   }
 
   async function handleAddNote(e: React.FormEvent) {
@@ -300,6 +333,7 @@ function RecipeDetail() {
     );
   }
 
+  const isOwner = !!session && recipe.owner_id === session.user.id;
   const ingredientById = new Map(ingredients.map((i) => [i.id, i]));
   const ingredientGroupById = new Map(ingredientGroups.map((g) => [g.id, g]));
   const unitById = new Map(units.map((u) => [u.id, u]));
@@ -345,6 +379,15 @@ function RecipeDetail() {
 
   return (
     <main className="mx-auto max-w-5xl px-8 py-10">
+      <button
+        type="button"
+        onClick={() => router.back()}
+        className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-accent"
+      >
+        <BackIcon className="h-4 w-4" />
+        Retour
+      </button>
+
       <div className="mb-6 flex items-start gap-4">
           {recipe.photo_url ? (
             <button
@@ -370,56 +413,80 @@ function RecipeDetail() {
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex min-w-0 items-center gap-3">
-              <h1 className="min-w-0 flex-1 truncate text-display">{recipe.name}</h1>
-              <button
-                onClick={toggleFavorite}
-                aria-label="Basculer favori"
-                className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
-              >
-                <HeartIcon
-                  className={`h-5 w-5 ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
-                />
-              </button>
-              <div ref={actionsMenuRef} className="relative shrink-0">
-                <button
-                  onClick={() => setShowActionsMenu((v) => !v)}
-                  aria-label="Actions"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
-                >
-                  <MoreIcon className="h-5 w-5 text-ink" />
-                </button>
-                {showActionsMenu && (
-                  <div className="absolute right-0 top-9 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
-                    <Link
-                      href={`/recipes/${id}/edit`}
-                      onClick={() => setShowActionsMenu(false)}
-                      className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
-                    >
-                      <EditIcon className="h-4 w-4" />
-                      Modifier
-                    </Link>
-                    <ShareRecipeButton
-                      recipeId={id}
-                      recipeName={recipe.name}
-                      variant="menuItem"
-                      onTriggered={() => setShowActionsMenu(false)}
-                    />
-                    <button
-                      onClick={() => {
-                        setShowActionsMenu(false);
-                        setShowDeleteConfirm(true);
-                      }}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
-                    >
-                      <DeleteIcon className="h-4 w-4" />
-                      Supprimer
-                    </button>
-                  </div>
+              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
+                <h1 className="min-w-0 truncate text-display">{recipe.name}</h1>
+                {!isOwner && ownerProfile && (
+                  <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary-tint">
+                    <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-secondary text-[9px] font-bold text-white">
+                      {ownerProfile.pseudo.charAt(0).toUpperCase()}
+                    </span>
+                    {ownerProfile.pseudo}
+                  </span>
                 )}
               </div>
+              {isOwner && (
+                <button
+                  onClick={toggleFavorite}
+                  aria-label="Basculer favori"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
+                >
+                  <HeartIcon
+                    className={`h-5 w-5 ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
+                  />
+                </button>
+              )}
+              {isOwner && (
+                <div ref={actionsMenuRef} className="relative shrink-0">
+                  <button
+                    onClick={() => setShowActionsMenu((v) => !v)}
+                    aria-label="Actions"
+                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
+                  >
+                    <MoreIcon className="h-5 w-5 text-ink" />
+                  </button>
+                  {showActionsMenu && (
+                    <div className="absolute right-0 top-9 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+                      <Link
+                        href={`/recipes/${id}/edit`}
+                        onClick={() => setShowActionsMenu(false)}
+                        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
+                      >
+                        <EditIcon className="h-4 w-4" />
+                        Modifier
+                      </Link>
+                      <ShareRecipeButton
+                        recipeId={id}
+                        recipeName={recipe.name}
+                        variant="menuItem"
+                        onTriggered={() => setShowActionsMenu(false)}
+                      />
+                      <button
+                        onClick={() => {
+                          setShowActionsMenu(false);
+                          setShowDeleteConfirm(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
+                      >
+                        <DeleteIcon className="h-4 w-4" />
+                        Supprimer
+                      </button>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!isOwner && (
+                <button
+                  onClick={duplicateRecipe}
+                  disabled={duplicating}
+                  aria-label="Ajouter à ma collection"
+                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface disabled:opacity-50"
+                >
+                  <DuplicateIcon className="h-4 w-4 text-ink" />
+                </button>
+              )}
             </div>
 
-            {(recipeTags.length > 0 || activeCharacteristics.length > 0) && (
+            {recipeTags.length > 0 || activeCharacteristics.length > 0 ? (
               <div className="flex flex-wrap gap-2">
                 {recipeTags.map((tag) => (
                   <span
@@ -439,7 +506,7 @@ function RecipeDetail() {
                   </span>
                 ))}
               </div>
-            )}
+            ) : null}
           </div>
       </div>
 
@@ -683,44 +750,46 @@ function RecipeDetail() {
             </div>
           )}
 
-          <div className="rounded-2xl border border-border bg-surface p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-h2">
-              <NotesSectionIcon className="h-4 w-4 text-accent" />
-              Notes
-            </h2>
-            <form onSubmit={handleAddNote} className="mb-3 flex gap-2">
-              <input
-                value={newNote}
-                onChange={(e) => setNewNote(e.target.value)}
-                placeholder="Ajouter une note..."
-                className="flex-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent"
-              />
-              <Button type="submit" variant="primary">
-                Ajouter
-              </Button>
-            </form>
-            {notes.length === 0 ? (
-              <p className="text-sm text-ink-muted">Aucune note.</p>
-            ) : (
-              <ul className="flex flex-col gap-2">
-                {notes.map((note) => (
-                  <li
-                    key={note.id}
-                    className="flex items-start justify-between gap-2 rounded-lg bg-background px-3 py-2 text-sm text-ink"
-                  >
-                    <span>{note.body}</span>
-                    <button
-                      onClick={() => handleDeleteNote(note.id)}
-                      className="text-danger"
-                      aria-label="Supprimer la note"
+          {isOwner && (
+            <div className="rounded-2xl border border-border bg-surface p-5">
+              <h2 className="mb-3 flex items-center gap-2 text-h2">
+                <NotesSectionIcon className="h-4 w-4 text-accent" />
+                Notes
+              </h2>
+              <form onSubmit={handleAddNote} className="mb-3 flex gap-2">
+                <input
+                  value={newNote}
+                  onChange={(e) => setNewNote(e.target.value)}
+                  placeholder="Ajouter une note..."
+                  className="flex-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent"
+                />
+                <Button type="submit" variant="primary">
+                  Ajouter
+                </Button>
+              </form>
+              {notes.length === 0 ? (
+                <p className="text-sm text-ink-muted">Aucune note.</p>
+              ) : (
+                <ul className="flex flex-col gap-2">
+                  {notes.map((note) => (
+                    <li
+                      key={note.id}
+                      className="flex items-start justify-between gap-2 rounded-lg bg-background px-3 py-2 text-sm text-ink"
                     >
-                      ×
-                    </button>
-                  </li>
-                ))}
-              </ul>
-            )}
-          </div>
+                      <span>{note.body}</span>
+                      <button
+                        onClick={() => handleDeleteNote(note.id)}
+                        className="text-danger"
+                        aria-label="Supprimer la note"
+                      >
+                        ×
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          )}
         </div>
       </div>
 
