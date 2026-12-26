@@ -47,6 +47,7 @@ export interface Ingredient {
   grams_per_unit: number | null;
   grams_per_teaspoon: number | null;
   grams_per_tablespoon: number | null;
+  nutrition_source_id: string | null;
 }
 
 export interface RecipeIngredient {

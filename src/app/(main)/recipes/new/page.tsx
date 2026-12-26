@@ -450,6 +450,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
             editing={null}
             ownerId={session?.user.id ?? ""}
             groups={ingredientGroups}
+            ingredients={ingredients}
             defaultGroupId={defaultIngredientGroupId}
             onClose={() => setShowIngredientDialog(false)}
             onSaved={(_message, ingredient) => handleIngredientCreated(ingredient)}

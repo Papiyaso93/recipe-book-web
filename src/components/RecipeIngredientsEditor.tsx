@@ -7,6 +7,7 @@ import { IngredientDialog } from "@/components/IngredientDialog";
 import {
   gramsFor,
   macrosForGrams,
+  resolveIngredientsNutrition,
   sumMacros,
   divideMacros,
   roundMacros,
@@ -116,7 +117,7 @@ function IngredientCombobox({
 }
 
 export function useIngredientOptions() {
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [rawIngredients, setRawIngredients] = useState<Ingredient[]>([]);
   const [units, setUnits] = useState<Unit[]>([]);
   const [groups, setGroups] = useState<IngredientGroup[]>([]);
 
@@ -125,7 +126,7 @@ export function useIngredientOptions() {
       .from("ingredients")
       .select("*")
       .order("name", { ascending: true })
-      .then(({ data }) => setIngredients(data ?? []));
+      .then(({ data }) => setRawIngredients(data ?? []));
     supabase
       .from("units")
       .select("*")
@@ -139,8 +140,10 @@ export function useIngredientOptions() {
   }, []);
 
   function addIngredient(ingredient: Ingredient) {
-    setIngredients((prev) => [...prev, ingredient].sort((a, b) => a.name.localeCompare(b.name)));
+    setRawIngredients((prev) => [...prev, ingredient].sort((a, b) => a.name.localeCompare(b.name)));
   }
+
+  const ingredients = resolveIngredientsNutrition(rawIngredients);
 
   return { ingredients, units, groups, addIngredient };
 }
@@ -435,6 +438,7 @@ export function RecipeIngredientsEditor({
           editing={null}
           ownerId={ownerId}
           groups={groups}
+          ingredients={ingredients}
           defaultGroupId={defaultGroupId}
           prefillName={creatingForRow.name}
           onClose={() => setCreatingForRow(null)}

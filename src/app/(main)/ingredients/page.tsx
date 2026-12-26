@@ -5,6 +5,7 @@ import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import type { Ingredient, IngredientGroup } from "@/lib/supabase/types";
+import { resolveIngredientsNutrition } from "@/lib/nutrition";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { IngredientDialog } from "@/components/IngredientDialog";
 import { Toast } from "@/components/Toast";
@@ -121,7 +122,7 @@ function RowActionsMenu({
 function IngredientsLibrary() {
   const { session } = useSession();
   const { profile } = useProfile(session);
-  const [ingredients, setIngredients] = useState<Ingredient[]>([]);
+  const [rawIngredients, setRawIngredients] = useState<Ingredient[]>([]);
   const [groups, setGroups] = useState<IngredientGroup[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
@@ -141,7 +142,7 @@ function IngredientsLibrary() {
       supabase.from("ingredients").select("*").order("name", { ascending: true }),
       supabase.from("ingredient_groups").select("*").order("name", { ascending: true }),
     ]);
-    setIngredients(ingredientsData ?? []);
+    setRawIngredients(ingredientsData ?? []);
     setGroups(groupsData ?? []);
     setLoading(false);
   }
@@ -150,6 +151,7 @@ function IngredientsLibrary() {
     loadData();
   }, []);
 
+  const ingredients = useMemo(() => resolveIngredientsNutrition(rawIngredients), [rawIngredients]);
   const groupById = useMemo(() => new Map(groups.map((g) => [g.id, g])), [groups]);
   const defaultGroupId = groups.find((g) => g.name === DEFAULT_GROUP_NAME)?.id ?? "";
   const hasOwnIngredients = !!profile && ingredients.some((i) => i.owner_id === profile.id);
@@ -200,7 +202,7 @@ function IngredientsLibrary() {
   }
 
   async function handleDelete(id: string) {
-    const ingredient = ingredients.find((i) => i.id === id);
+    const ingredient = rawIngredients.find((i) => i.id === id);
     if (!ingredient) return;
     const [{ data: linkedRecipeIngredients }, { data: linkedShoppingListItems }] = await Promise.all([
       supabase.from("recipe_ingredients").select("id").eq("ingredient_id", id),
@@ -451,6 +453,7 @@ function IngredientsLibrary() {
           editing={editingIngredient}
           ownerId={profile.id}
           groups={groups}
+          ingredients={ingredients}
           defaultGroupId={defaultGroupId}
           onClose={() => setShowDialog(false)}
           onSaved={(message) => {

@@ -4,6 +4,7 @@ import { createClient } from "@supabase/supabase-js";
 import {
   gramsFor,
   macrosForGrams,
+  resolveIngredientsNutrition,
   sumMacros,
   divideMacros,
   roundMacros,
@@ -362,7 +363,7 @@ export async function GET(req: NextRequest, { params }: { params: Promise<{ id: 
     return NextResponse.json({ error: "not_found" }, { status: 404 });
   }
 
-  const ingredientById = new Map((ingredients ?? []).map((i) => [i.id, i]));
+  const ingredientById = new Map(resolveIngredientsNutrition(ingredients ?? []).map((i) => [i.id, i]));
   const unitById = new Map((units ?? []).map((u) => [u.id, u]));
 
   const macrosByRow = (recipeIngredients ?? []).map((row) => {
