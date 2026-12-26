@@ -25,6 +25,7 @@ import type {
 import {
   gramsFor,
   macrosForGrams,
+  resolveIngredientsNutrition,
   sumMacros,
   divideMacros,
   roundMacros,
@@ -150,7 +151,7 @@ function RecipeDetail() {
 
       setRecipe(recipeData);
       setRecipeIngredients(riData ?? []);
-      setIngredients(ingredientsData ?? []);
+      setIngredients(resolveIngredientsNutrition(ingredientsData ?? []));
       setIngredientGroups(ingredientGroupsData ?? []);
       setUnits(unitsData ?? []);
       setRecipeTags(

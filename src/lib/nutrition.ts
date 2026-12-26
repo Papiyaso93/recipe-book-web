@@ -9,6 +9,34 @@ export interface Macros {
 
 const ZERO: Macros = { calories: 0, proteins: 0, carbs: 0, fat: 0 };
 
+// Un ingrédient précis (ex: "Bœuf Wellington") peut reprendre les valeurs
+// nutritionnelles et conversions d'un ingrédient de référence plutôt que les
+// siennes propres, pour rester cohérent sans perdre la précision du nom.
+export function resolveIngredientNutrition(
+  ingredient: Ingredient,
+  ingredientById: Map<string, Ingredient>
+): Ingredient {
+  if (!ingredient.nutrition_source_id) return ingredient;
+  const source = ingredientById.get(ingredient.nutrition_source_id);
+  if (!source) return ingredient;
+  return {
+    ...ingredient,
+    calories_per_100g: source.calories_per_100g,
+    proteins_per_100g: source.proteins_per_100g,
+    carbs_per_100g: source.carbs_per_100g,
+    fat_per_100g: source.fat_per_100g,
+    fiber_per_100g: source.fiber_per_100g,
+    grams_per_unit: source.grams_per_unit,
+    grams_per_teaspoon: source.grams_per_teaspoon,
+    grams_per_tablespoon: source.grams_per_tablespoon,
+  };
+}
+
+export function resolveIngredientsNutrition(ingredients: Ingredient[]): Ingredient[] {
+  const byId = new Map(ingredients.map((i) => [i.id, i]));
+  return ingredients.map((i) => resolveIngredientNutrition(i, byId));
+}
+
 export function gramsFor(
   quantity: number,
   unit: Unit | null,

@@ -29,7 +29,13 @@ import {
   PlaceholderIcon,
   SearchIcon,
 } from "@/components/icons";
-import { gramsFor, macrosForGrams, sumMacros, divideMacros } from "@/lib/nutrition";
+import {
+  gramsFor,
+  macrosForGrams,
+  resolveIngredientsNutrition,
+  sumMacros,
+  divideMacros,
+} from "@/lib/nutrition";
 import type {
   DeletedRecipeSnapshot,
   Ingredient,
@@ -156,7 +162,7 @@ function RecipesList() {
     ]);
 
     setRecipes(recipesData ?? []);
-    setIngredients(ingredientsData ?? []);
+    setIngredients(resolveIngredientsNutrition(ingredientsData ?? []));
     setUnits(unitsData ?? []);
 
     const tagMap: Record<string, string[]> = {};
