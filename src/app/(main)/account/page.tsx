@@ -6,9 +6,10 @@ import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import Cropper, { type Area } from "react-easy-crop";
-import { PhotoCreationIcon } from "@/components/icons";
+import { PhotoCreationIcon, WarningIcon } from "@/components/icons";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { Toast } from "@/components/Toast";
+import { Button } from "@/components/Button";
 import { getCroppedImageBlob } from "@/lib/cropImage";
 
 type PseudoStatus = "idle" | "checking" | "available" | "taken";
@@ -81,35 +82,32 @@ function EditPseudoDialog({
 
   return (
     <ModalBackdrop onClose={onClose}>
-      <p className="text-[16px] font-semibold text-ink">Modifier le pseudo</p>
+      <p className="text-h2">Modifier le pseudo</p>
       <p className="mt-1.5 text-[13px] text-ink">Visible par les autres utilisateurs, doit être unique.</p>
 
       <input
         value={draft}
         onChange={(e) => setDraft(e.target.value)}
-        className="mt-3 w-full rounded-lg border border-border px-3 py-2 text-sm text-ink outline-none"
+        className="mt-3 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent"
         autoFocus
       />
       {status === "checking" && <p className="mt-1 text-xs text-ink-muted">Vérification...</p>}
-      {status === "taken" && <p className="mt-1 text-xs text-red-600">Ce pseudo est déjà pris.</p>}
+      {status === "taken" && <p className="mt-1 text-xs text-danger">Ce pseudo est déjà pris.</p>}
       {status === "available" && <p className="mt-1 text-xs text-accent">Pseudo disponible</p>}
-      {error && <p className="mt-1 text-xs text-red-600">⚠️ {error}</p>}
+      {error && (
+        <p className="mt-1 flex items-center gap-1.5 text-xs text-danger">
+          <WarningIcon className="h-3 w-3 shrink-0" />
+          {error}
+        </p>
+      )}
 
       <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
-        >
+        <Button variant="secondary" onClick={onClose}>
           Annuler
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white"
-        >
+        </Button>
+        <Button variant="primary" onClick={handleSave}>
           Enregistrer
-        </button>
+        </Button>
       </div>
     </ModalBackdrop>
   );
@@ -150,7 +148,7 @@ function EditEmailDialog({
 
   return (
     <ModalBackdrop onClose={onClose}>
-      <p className="text-[16px] font-semibold text-ink">Modifier l&apos;email</p>
+      <p className="text-h2">Modifier l&apos;email</p>
       {sent ? (
         <p className="mt-1.5 text-[13px] text-ink">
           Lien de confirmation envoyé à {draft}. Clique-le pour finaliser le changement.
@@ -162,29 +160,26 @@ function EditEmailDialog({
             value={draft}
             onChange={(e) => setDraft(e.target.value)}
             placeholder="john.doe@gmail.com"
-            className="mt-3 w-full rounded-lg border border-border px-3 py-2 text-sm text-ink outline-none"
+            className="mt-3 w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent"
             autoFocus
           />
-          {error && <p className="mt-1 text-xs text-red-600">⚠️ {error}</p>}
+          {error && (
+            <p className="mt-1 flex items-center gap-1.5 text-xs text-danger">
+              <WarningIcon className="h-3 w-3 shrink-0" />
+              {error}
+            </p>
+          )}
         </>
       )}
 
       <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
-        >
+        <Button variant="secondary" onClick={onClose}>
           {sent ? "Fermer" : "Annuler"}
-        </button>
+        </Button>
         {!sent && (
-          <button
-            type="button"
-            onClick={handleSend}
-            className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white"
-          >
+          <Button variant="primary" onClick={handleSend}>
             Envoyer
-          </button>
+          </Button>
         )}
       </div>
     </ModalBackdrop>
@@ -226,7 +221,7 @@ function AvatarCropDialog({
 
   return (
     <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
-      <p className="text-[16px] font-semibold text-ink">Recadrer la photo</p>
+      <p className="text-h2">Recadrer la photo</p>
       <div className="relative mt-3 h-72 w-full overflow-hidden rounded-xl bg-background">
         {imageUrl && (
           <Cropper
@@ -253,21 +248,12 @@ function AvatarCropDialog({
       />
 
       <div className="mt-4 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
-        >
+        <Button variant="secondary" onClick={onClose}>
           Annuler
-        </button>
-        <button
-          type="button"
-          onClick={handleConfirm}
-          disabled={isProcessing}
-          className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:bg-border/50 disabled:text-ink-muted"
-        >
+        </Button>
+        <Button variant="primary" onClick={handleConfirm} disabled={isProcessing}>
           {isProcessing ? "..." : "Valider"}
-        </button>
+        </Button>
       </div>
     </ModalBackdrop>
   );
@@ -389,9 +375,9 @@ function AccountSection() {
         <p className="mb-1 text-sm font-semibold text-ink">Pseudo</p>
         <div className="flex items-center justify-between">
           <p className="text-sm text-ink">{profile?.pseudo}</p>
-          <button onClick={() => setShowPseudoDialog(true)} className="text-sm font-semibold text-accent">
+          <Button variant="ghost" onClick={() => setShowPseudoDialog(true)}>
             Modifier
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -411,9 +397,9 @@ function AccountSection() {
         <p className="mb-1 text-sm font-semibold text-ink">Email</p>
         <div className="flex items-center justify-between">
           <p className="text-sm text-ink">{session?.user.email}</p>
-          <button onClick={() => setShowEmailDialog(true)} className="text-sm font-semibold text-accent">
+          <Button variant="ghost" onClick={() => setShowEmailDialog(true)}>
             Modifier
-          </button>
+          </Button>
         </div>
       </div>
 
@@ -425,9 +411,14 @@ function AccountSection() {
         />
       )}
 
-      {error && <p className="mb-3 text-sm text-red-600">⚠️ {error}</p>}
+      {error && (
+        <p className="mb-3 flex items-center gap-1.5 text-sm text-danger">
+          <WarningIcon className="h-3.5 w-3.5 shrink-0" />
+          {error}
+        </p>
+      )}
 
-      <button onClick={handleSignOut} className="text-sm text-red-600">
+      <button onClick={handleSignOut} className="text-sm text-danger">
         Se déconnecter
       </button>
 
@@ -439,7 +430,7 @@ function AccountSection() {
 export default function AccountPage() {
   return (
     <main className="mx-auto max-w-4xl px-8 py-10">
-      <h1 className="mb-6 text-2xl font-bold">Compte</h1>
+      <h1 className="mb-6 text-display">Compte</h1>
       <AccountSection />
     </main>
   );

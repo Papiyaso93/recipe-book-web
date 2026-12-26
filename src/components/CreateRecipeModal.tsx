@@ -39,7 +39,7 @@ function Option({
           disabled ? "bg-ink-muted/10" : "bg-accent/10"
         }`}
       >
-        <Icon className={`h-[19px] w-[19px] ${disabled ? "text-ink-muted" : "text-accent"}`} />
+        <Icon className={`h-5 w-5 ${disabled ? "text-ink-muted" : "text-accent"}`} />
       </span>
       <span className="flex-1">
         <span className="flex items-center gap-1.5">
@@ -58,7 +58,7 @@ function Option({
         </span>
         <span className="mt-0.5 block text-xs text-ink-muted">{description}</span>
       </span>
-      {!disabled && <ChevronRightIcon className="h-[18px] w-[18px] flex-shrink-0 text-ink-muted" />}
+      {!disabled && <ChevronRightIcon className="h-5 w-5 flex-shrink-0 text-ink-muted" />}
     </button>
   );
 }
@@ -70,7 +70,7 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
     <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
       <div className="mb-4 flex items-start justify-between">
         <div>
-          <p className="text-[16px] font-semibold text-ink">Nouvelle recette</p>
+          <p className="text-h2">Nouvelle recette</p>
           <p className="mt-0.5 text-[13px] text-ink-muted">Comment veux-tu l&apos;ajouter ?</p>
         </div>
         <button

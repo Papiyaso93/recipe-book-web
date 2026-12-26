@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { ShareIcon } from "@/components/icons";
+import { Button } from "@/components/Button";
 
 export function ShareRecipeButton({
   recipeId,
@@ -75,15 +76,16 @@ export function ShareRecipeButton({
           {generating ? "Génération..." : "Partager"}
         </button>
       ) : (
-        <button
+        <Button
+          variant="secondary"
           onClick={handleClick}
           disabled={generating}
-          className="w-full rounded-xl border border-border bg-surface py-3 text-sm font-semibold text-ink disabled:text-ink-muted"
+          className="w-full py-3 text-sm"
         >
           {generating ? "Génération..." : "Partager la recette"}
-        </button>
+        </Button>
       )}
-      {error && <p className="mt-1 text-sm text-red-600">{error}</p>}
+      {error && <p className="mt-1 text-sm text-danger">{error}</p>}
     </>
   );
 }

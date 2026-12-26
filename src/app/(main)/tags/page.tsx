@@ -10,7 +10,10 @@ import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { Toast } from "@/components/Toast";
 import { TagDialog } from "@/components/TagDialog";
 import { useClickOutside } from "@/lib/useClickOutside";
-import { AddIcon, DeleteIcon, EditIcon, MoreIcon } from "@/components/icons";
+import { AddIcon, DeleteIcon, EditIcon, MoreIcon, TagsIcon } from "@/components/icons";
+import { Button } from "@/components/Button";
+import { TextField } from "@/components/TextField";
+import { EmptyState } from "@/components/EmptyState";
 
 const DEFAULT_CATEGORY_NAME = "Autre";
 
@@ -56,7 +59,7 @@ function TagActionsMenu({
               setOpen(false);
               onDelete();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-background"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
           >
             <DeleteIcon className="h-4 w-4" />
             Supprimer
@@ -109,7 +112,7 @@ function CategoryActionsMenu({
               setOpen(false);
               onDelete();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-background"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
           >
             <DeleteIcon className="h-4 w-4" />
             Supprimer
@@ -161,42 +164,28 @@ function RenameCategoryDialog({
 
   return (
     <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
-      <p className="text-[16px] font-semibold text-ink">Renommer la catégorie</p>
+      <p className="text-h2">Renommer la catégorie</p>
 
       <div className="mt-4 flex flex-col gap-1">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-ink">
-            Nom <span className="text-red-500">*</span>
-          </span>
-          <input
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError(null);
-            }}
-            className="rounded-lg border border-border px-3 py-2 text-sm text-ink outline-none"
-            autoFocus
-          />
-          {error && <p className="text-xs text-red-600">{error}</p>}
-        </label>
+        <TextField
+          label="Nom"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+          error={error ?? undefined}
+          autoFocus
+        />
       </div>
 
       <div className="mt-5 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
-        >
+        <Button variant="secondary" onClick={onClose}>
           Annuler
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:bg-border/50 disabled:text-ink-muted"
-        >
+        </Button>
+        <Button variant="primary" onClick={handleSave} disabled={saving}>
           {saving ? "..." : "Enregistrer"}
-        </button>
+        </Button>
       </div>
     </ModalBackdrop>
   );
@@ -282,23 +271,25 @@ function TagsLibrary() {
   return (
     <main className="mx-auto max-w-4xl px-8 py-10">
       <div className="mb-5">
-        <h1 className="text-[26px] font-bold text-ink">Tags</h1>
+        <h1 className="text-display">Tags</h1>
       </div>
 
       <div className="mb-5">
-        <button
-          onClick={() => setShowDialog(true)}
-          className="flex items-center gap-1.5 rounded-[9px] bg-accent px-3.5 py-2 text-[13px] font-semibold text-white"
-        >
-          <AddIcon className="h-[15px] w-[15px]" />
+        <Button variant="primary" onClick={() => setShowDialog(true)}>
+          <AddIcon className="h-4 w-4" />
           Ajouter un tag
-        </button>
+        </Button>
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-muted">Chargement...</p>
+        <p className="text-caption">Chargement...</p>
       ) : tags.length === 0 ? (
-        <p className="text-sm text-ink-muted">Aucun tag pour l&apos;instant.</p>
+        <EmptyState
+          icon={TagsIcon}
+          title="Aucun tag pour l'instant"
+          description="Crée ton premier tag pour organiser tes recettes."
+          action={{ label: "Ajouter un tag", onClick: () => setShowDialog(true) }}
+        />
       ) : (
         <div className="flex flex-col gap-3">
           {categories.map((cat) => {
@@ -340,7 +331,7 @@ function TagsLibrary() {
                         return (
                           <li
                             key={tag.id}
-                            className={`flex items-center gap-1 rounded-full border border-border bg-background py-1.5 pl-3 text-[13px] font-medium text-ink ${
+                            className={`flex items-center gap-1 rounded-full border border-secondary/25 bg-secondary/10 py-1.5 pl-3 text-[13px] font-medium text-secondary-tint ${
                               isMine ? "pr-1.5" : "pr-3"
                             }`}
                           >

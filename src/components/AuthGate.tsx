@@ -7,6 +7,7 @@ import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import { supabase } from "@/lib/supabase/client";
 import { AppShell } from "@/components/AppShell";
+import { Button } from "@/components/Button";
 
 type PseudoStatus = "idle" | "checking" | "available" | "taken";
 
@@ -81,7 +82,7 @@ function OnboardingForm({ onDone }: { onDone: () => void }) {
       <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-7 shadow-[0_4px_16px_rgba(44,44,42,0.06)]">
         <div className="mb-6 flex flex-col items-center text-center">
           <Image src="/logo.svg" alt="" width={44} height={44} className="mb-3 rounded-[10px]" />
-          <h1 className="text-xl font-bold text-ink">Bienvenue sur Gohan</h1>
+          <h1 className="text-h1">Bienvenue sur Gohan</h1>
           <p className="mt-1 text-[13px] text-ink-muted">
             Choisis un pseudo : il permettra à tes amis de te retrouver sur l&apos;app pour
             partager des recettes.
@@ -90,10 +91,7 @@ function OnboardingForm({ onDone }: { onDone: () => void }) {
 
         <form onSubmit={handleSubmit} className="flex flex-col gap-3">
           <div className="flex flex-col gap-1">
-            <label
-              htmlFor="pseudo"
-              className="text-[11px] font-medium uppercase tracking-wide text-ink-muted"
-            >
+            <label htmlFor="pseudo" className="text-label">
               Pseudo
             </label>
             <input
@@ -109,16 +107,17 @@ function OnboardingForm({ onDone }: { onDone: () => void }) {
             />
             {status === "checking" && <p className="text-xs text-ink-muted">Vérification...</p>}
             {status === "available" && <p className="text-xs text-accent">Pseudo disponible</p>}
-            {status === "taken" && <p className="text-xs text-red-600">Ce pseudo est déjà pris.</p>}
-            {error && <p className="text-xs text-red-600">{error}</p>}
+            {status === "taken" && <p className="text-xs text-danger">Ce pseudo est déjà pris.</p>}
+            {error && <p className="text-xs text-danger">{error}</p>}
           </div>
-          <button
+          <Button
             type="submit"
+            variant="primary"
             disabled={!pseudo.trim() || saving || status === "checking" || status === "taken"}
-            className="rounded-xl bg-accent px-3.5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
+            className="w-full"
           >
             {saving ? "Enregistrement..." : "Continuer"}
-          </button>
+          </Button>
         </form>
       </div>
     </main>
@@ -145,7 +144,7 @@ export function AuthGate({
   if (sessionLoading || !session || profileLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center">
-        <p className="text-sm text-neutral-500">Chargement...</p>
+        <p className="text-caption">Chargement...</p>
       </main>
     );
   }

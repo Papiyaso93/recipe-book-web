@@ -8,6 +8,7 @@ import {
   type ExtractedRecipeDraft,
 } from "@/lib/recipeImport";
 import { AiImportIcon, PasteTextIcon, UrlCreationIcon } from "@/components/icons";
+import { Button } from "@/components/Button";
 
 export function ImportFromUrl({
   knownIngredientNames,
@@ -81,7 +82,7 @@ export function ImportFromUrl({
             <PasteTextIcon className="h-5 w-5 text-accent" />
           </span>
           <div>
-            <p className="text-[15px] font-semibold text-ink">Coller le texte de la recette</p>
+            <p className="text-h2">Coller le texte de la recette</p>
             <p className="mt-1 text-[13px] text-ink-muted">
               Copie le texte d&apos;une recette : légende d&apos;un post, article de blog.
             </p>
@@ -96,19 +97,15 @@ export function ImportFromUrl({
             rows={3}
             placeholder="Colle le texte ici"
             disabled={pasteLoading}
-            className="w-full overflow-y-auto rounded-xl border border-border px-3 py-2.5 text-sm text-ink outline-none"
+            className="w-full overflow-y-auto rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-accent"
           />
 
-          <button
-            type="submit"
-            disabled={pasteLoading}
-            className="flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60"
-          >
+          <Button type="submit" variant="primary" disabled={pasteLoading}>
             <PasteTextIcon className="h-4 w-4" />
             {pasteLoading ? "Lecture du texte..." : "Importer ce texte"}
-          </button>
+          </Button>
 
-          {pasteError && <p className="text-sm text-red-600">{pasteError}</p>}
+          {pasteError && <p className="text-sm text-danger">{pasteError}</p>}
         </form>
       ) : (
         <form
@@ -119,7 +116,7 @@ export function ImportFromUrl({
             <AiImportIcon className="h-5 w-5 text-accent" />
           </span>
           <div>
-            <p className="text-[15px] font-semibold text-ink">Importer depuis un lien</p>
+            <p className="text-h2">Importer depuis un lien</p>
             <p className="mt-1 text-[13px] text-ink-muted">
               Colle le lien d&apos;une recette trouvée sur un blog ou un réseau social.
             </p>
@@ -136,20 +133,16 @@ export function ImportFromUrl({
                 setError(null);
               }}
               disabled={loading}
-              className="flex-1 rounded-xl border border-border px-3 py-2.5 text-sm text-ink outline-none"
+              className="flex-1 rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-accent"
             />
           </div>
 
-          <button
-            type="submit"
-            disabled={loading}
-            className="flex items-center gap-2 rounded-xl bg-accent px-5 py-2.5 text-[13px] font-semibold text-white transition-opacity hover:opacity-90 disabled:cursor-default disabled:opacity-60"
-          >
+          <Button type="submit" variant="primary" disabled={loading}>
             <UrlCreationIcon className="h-4 w-4" />
             {loading ? "Lecture de la page..." : "Importer depuis ce lien"}
-          </button>
+          </Button>
 
-          {error && <p className="text-sm text-red-600">{error}</p>}
+          {error && <p className="text-sm text-danger">{error}</p>}
         </form>
       )}
 

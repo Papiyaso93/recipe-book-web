@@ -44,7 +44,7 @@ export function ImportFromPhoto({
         <AiImportIcon className="h-5 w-5 text-accent" />
       </span>
       <div>
-        <p className="text-[15px] font-semibold text-ink">Importer depuis une photo</p>
+        <p className="text-h2">Importer depuis une photo</p>
         <p className="mt-1 text-[13px] text-ink-muted">
           Page de livre, note manuscrite ou capture d&apos;écran. L&apos;IA pré-remplit le
           formulaire pour toi.
@@ -70,7 +70,7 @@ export function ImportFromPhoto({
         className="hidden"
       />
 
-      {error && <p className="text-sm text-red-600">{error}</p>}
+      {error && <p className="text-sm text-danger">{error}</p>}
     </div>
   );
 }

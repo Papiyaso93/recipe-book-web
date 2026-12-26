@@ -166,7 +166,7 @@ export function PhotoPicker({
             <button
               type="button"
               onClick={handleRemove}
-              className="rounded-lg border border-transparent px-3 py-1.5 text-xs font-medium text-red-600 transition-colors hover:bg-red-50"
+              className="rounded-lg border border-transparent px-3 py-1.5 text-xs font-medium text-danger transition-colors hover:bg-danger/10"
             >
               Supprimer
             </button>

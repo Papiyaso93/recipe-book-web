@@ -139,8 +139,8 @@ function CookingMode() {
 
   if (loading || !recipe) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-[#F7F8F3]">
-        <p className="text-sm text-neutral-500">Chargement...</p>
+      <main className="flex min-h-screen items-center justify-center bg-background">
+        <p className="text-sm text-ink-muted">Chargement...</p>
       </main>
     );
   }
@@ -149,19 +149,19 @@ function CookingMode() {
     <button
       onClick={() => router.push(`/recipes/${id}`)}
       aria-label="Fermer le mode cuisine"
-      className="flex h-8 w-8 items-center justify-center rounded-full border border-neutral-200 bg-white text-neutral-700 shadow-sm"
+      className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-ink-muted shadow-sm"
     >
       ✕
     </button>
   );
 
   return (
-    <main className="flex min-h-screen flex-col bg-[#F7F8F3]">
+    <main className="flex min-h-screen flex-col bg-background">
       {phase.kind === "step" && (
         <>
           <div className="flex items-center justify-between px-4 pb-2.5 pt-4">
             {CloseButton}
-            <p className="text-sm font-semibold text-neutral-500">
+            <p className="text-sm font-semibold text-ink-muted">
               Étape {phase.index + 1} sur {totalSegments}
             </p>
             <div className="h-8 w-8" />
@@ -170,7 +170,7 @@ function CookingMode() {
             {Array.from({ length: totalSegments }).map((_, index) => (
               <div
                 key={index}
-                className={`h-1 flex-1 rounded-full ${index <= currentSegmentIndex ? "bg-green-700" : "bg-neutral-200"}`}
+                className={`h-1 flex-1 rounded-full ${index <= currentSegmentIndex ? "bg-accent" : "bg-border"}`}
               />
             ))}
           </div>
@@ -184,14 +184,14 @@ function CookingMode() {
           {!showingChecklist ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-8 text-center">
               <p className="text-5xl">👨‍🍳</p>
-              <h1 className="text-3xl font-bold text-neutral-900">À vos fourneaux !</h1>
-              <p className="text-base text-neutral-500">
+              <h1 className="text-3xl font-bold text-ink">À vos fourneaux !</h1>
+              <p className="text-base text-ink-muted">
                 {totalTimeMinutes > 0 ? `${totalTimeMinutes} minutes top chrono. Prêt ?` : "Prêt ?"}
               </p>
             </div>
           ) : (
             <div className="flex flex-1 flex-col overflow-hidden">
-              <h2 className="px-4 pb-5 text-2xl font-bold text-neutral-900">Tu as tout sous la main ?</h2>
+              <h2 className="px-4 pb-5 text-2xl font-bold text-ink">Tu as tout sous la main ?</h2>
               <div className="flex-1 overflow-y-auto px-4">
                 <div className="flex flex-col gap-5 pb-4">
                   {hasIngredients && (
@@ -236,7 +236,7 @@ function CookingMode() {
                 else if (hasPrep) setShowingChecklist(true);
                 else setPhase({ kind: "step", index: 0 });
               }}
-              className="w-full rounded-xl bg-green-700 py-4 text-base font-semibold text-white"
+              className="w-full rounded-xl bg-accent py-4 text-base font-semibold text-white"
             >
               {showingChecklist ? "Commencer à cuisiner" : "C'est parti"}
             </button>
@@ -247,18 +247,18 @@ function CookingMode() {
       {phase.kind === "step" && (
         <div className="flex flex-1 flex-col">
           <div className="flex flex-1 flex-col items-center justify-center gap-6 px-7 text-center">
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-green-700/10">
-              <span className="text-xl font-bold text-green-700">{phase.index + 1}</span>
+            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10">
+              <span className="text-xl font-bold text-accent">{phase.index + 1}</span>
             </div>
             {steps[phase.index] && (
-              <p className="text-2xl font-semibold leading-snug text-neutral-900">{steps[phase.index]}</p>
+              <p className="text-2xl font-semibold leading-snug text-ink">{steps[phase.index]}</p>
             )}
           </div>
 
           <div className="flex gap-2.5 p-4">
             <button
               onClick={() => goToPreviousStep(phase.index)}
-              className="flex-1 rounded-xl border border-neutral-200 bg-white py-4 text-base font-semibold text-neutral-900"
+              className="flex-1 rounded-xl border border-border bg-surface py-4 text-base font-semibold text-ink"
             >
               ← Précédent
             </button>
@@ -267,7 +267,7 @@ function CookingMode() {
                 if (phase.index + 1 < steps.length) setPhase({ kind: "step", index: phase.index + 1 });
                 else setPhase({ kind: "finished" });
               }}
-              className="flex-1 rounded-xl bg-green-700 py-4 text-base font-semibold text-white"
+              className="flex-1 rounded-xl bg-accent py-4 text-base font-semibold text-white"
             >
               {phase.index + 1 < steps.length ? "Suivant →" : "Terminer"}
             </button>
@@ -279,12 +279,12 @@ function CookingMode() {
         <div className="flex flex-1 flex-col">
           <div className="flex flex-1 flex-col items-center justify-center gap-3.5">
             <p className="text-5xl">🍽️</p>
-            <h1 className="text-3xl font-bold text-neutral-900">Bon appétit !</h1>
+            <h1 className="text-3xl font-bold text-ink">Bon appétit !</h1>
           </div>
           <div className="p-4">
             <button
               onClick={() => router.push(`/recipes/${id}`)}
-              className="w-full rounded-xl bg-green-700 py-4 text-base font-semibold text-white"
+              className="w-full rounded-xl bg-accent py-4 text-base font-semibold text-white"
             >
               Fermer
             </button>
@@ -316,15 +316,15 @@ function ChecklistSection({
     <div className="flex flex-col gap-1">
       <div className="flex items-center gap-2">
         <button onClick={onToggleCollapsed} className="flex items-center gap-1.5">
-          <span className={`text-[10px] text-neutral-500 transition-transform ${isCollapsed ? "-rotate-90" : ""}`}>▼</span>
-          <span className="text-xs font-semibold uppercase tracking-wide text-neutral-500">{title}</span>
-          <span className="text-xs font-semibold text-green-700">
+          <span className={`text-[10px] text-ink-muted transition-transform ${isCollapsed ? "-rotate-90" : ""}`}>▼</span>
+          <span className="text-xs font-semibold uppercase tracking-wide text-ink-muted">{title}</span>
+          <span className="text-xs font-semibold text-accent">
             · {checked.size} sur {rows.length}
           </span>
         </button>
         <div className="flex-1" />
         {!isCollapsed && (
-          <button onClick={onCheckAll} className="text-sm font-semibold text-green-700">
+          <button onClick={onCheckAll} className="text-sm font-semibold text-accent">
             Tout cocher
           </button>
         )}
@@ -337,16 +337,16 @@ function ChecklistSection({
               <button
                 key={row.id}
                 onClick={() => onToggleRow(row.id)}
-                className="flex items-center gap-3 border-b border-neutral-200 py-3 text-left last:border-b-0"
+                className="flex items-center gap-3 border-b border-border py-3 text-left last:border-b-0"
               >
                 <span
                   className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border ${
-                    isChecked ? "border-green-700 bg-green-700" : "border-neutral-300"
+                    isChecked ? "border-accent bg-accent" : "border-border"
                   }`}
                 >
                   {isChecked && <span className="text-xs font-bold text-white">✓</span>}
                 </span>
-                <span className="text-base text-neutral-900">{row.label}</span>
+                <span className="text-base text-ink">{row.label}</span>
               </button>
             );
           })}

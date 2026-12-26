@@ -2,7 +2,8 @@
 
 import { useEffect, useState } from "react";
 import { getSetting, setSetting, deleteSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
-import { AiImportIcon, CheckIcon, HideIcon, RevealIcon } from "@/components/icons";
+import { AiImportIcon, CheckIcon, HideIcon, RevealIcon, WarningIcon } from "@/components/icons";
+import { Button } from "@/components/Button";
 
 function maskedKeyPreview(key: string): string {
   if (key.length <= 10) return "••••••••";
@@ -69,12 +70,12 @@ function SettingsForm() {
   }
 
   if (loading) {
-    return <p className="text-sm text-ink-muted">Chargement...</p>;
+    return <p className="text-caption">Chargement...</p>;
   }
 
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
-      <h2 className="mb-1 flex items-center gap-2 text-[15px] font-bold text-ink">
+      <h2 className="mb-1 flex items-center gap-2 text-h2">
         <AiImportIcon className="h-4 w-4 text-accent" />
         Import par IA
       </h2>
@@ -90,24 +91,24 @@ function SettingsForm() {
               <p className="text-sm font-semibold text-ink">Clé API Anthropic connectée</p>
               <p className="text-xs text-ink-muted">{maskedKeyPreview(savedKey)}</p>
             </div>
-            <button
+            <Button
+              variant="ghost"
               onClick={() => {
                 setIsEditing(true);
                 setInput("");
                 setError(null);
               }}
-              className="text-sm font-semibold text-accent"
             >
               Modifier
-            </button>
+            </Button>
           </div>
-          <button onClick={handleClear} className="self-center text-sm text-red-600">
+          <button onClick={handleClear} className="self-center text-sm text-danger">
             Déconnecter
           </button>
         </div>
       ) : (
         <div className="flex flex-col gap-3">
-          <div className="flex items-center gap-2 rounded-lg border border-border px-3.5 py-2.5">
+          <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2.5 focus-within:border-accent">
             <input
               type={isRevealed ? "text" : "password"}
               value={input}
@@ -125,28 +126,29 @@ function SettingsForm() {
             </button>
           </div>
 
-          {error && <p className="text-sm text-red-600">⚠️ {error}</p>}
+          {error && (
+            <p className="flex items-center gap-1.5 text-sm text-danger">
+              <WarningIcon className="h-3.5 w-3.5 shrink-0" />
+              {error}
+            </p>
+          )}
 
           <div className="flex justify-end gap-2">
             {savedKey && (
-              <button
+              <Button
+                variant="secondary"
                 onClick={() => {
                   setIsEditing(false);
                   setError(null);
                 }}
                 disabled={isValidating}
-                className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
               >
                 Annuler
-              </button>
+              </Button>
             )}
-            <button
-              onClick={handleSave}
-              disabled={isValidating}
-              className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:bg-border/50 disabled:text-ink-muted"
-            >
+            <Button variant="primary" onClick={handleSave} disabled={isValidating}>
               {isValidating ? "Vérification..." : "Enregistrer"}
-            </button>
+            </Button>
           </div>
         </div>
       )}
@@ -157,7 +159,7 @@ function SettingsForm() {
 export default function SettingsPage() {
   return (
     <main className="mx-auto max-w-4xl px-8 py-10">
-      <h1 className="mb-6 text-2xl font-bold">Réglages</h1>
+      <h1 className="mb-6 text-display">Réglages</h1>
       <SettingsForm />
     </main>
   );

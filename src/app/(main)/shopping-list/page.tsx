@@ -252,7 +252,7 @@ function ShoppingList() {
 
   return (
     <main className="mx-auto max-w-4xl px-8 py-10">
-      <h1 className="mb-1 text-2xl font-bold text-ink">Liste de courses</h1>
+      <h1 className="mb-1 text-display">Liste de courses</h1>
 
       {!loading && items.length > 0 && (
         <>
@@ -275,13 +275,13 @@ function ShoppingList() {
           <div className="relative" ref={displayOptionsRef}>
             <button
               onClick={() => setShowDisplayOptions((v) => !v)}
-              className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
+              className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
                 showDisplayOptions
                   ? "border-accent bg-accent/10 text-accent"
                   : "border-border bg-surface text-ink hover:bg-background"
               }`}
             >
-              <DisplayOptionsIcon className="h-[15px] w-[15px]" />
+              <DisplayOptionsIcon className="h-4 w-4" />
               Affichage
             </button>
 
@@ -293,7 +293,7 @@ function ShoppingList() {
                     <button
                       key={key}
                       onClick={() => updateGrouping(key)}
-                      className={`flex items-center justify-between rounded-[7px] px-2 py-1.5 text-left text-[13px] ${
+                      className={`flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
                         grouping === key
                           ? "bg-accent/10 font-semibold text-accent"
                           : "text-ink hover:bg-background"
@@ -309,7 +309,7 @@ function ShoppingList() {
           </div>
           <button
             onClick={handleClearAll}
-            className="flex items-center gap-1.5 text-sm text-red-600"
+            className="flex items-center gap-1.5 text-sm text-danger"
           >
             <DeleteIcon className="h-3.5 w-3.5" />
             Vider la liste
@@ -318,7 +318,7 @@ function ShoppingList() {
       )}
 
       {loading ? (
-        <p className="text-sm text-ink-muted">Chargement...</p>
+        <p className="text-caption">Chargement...</p>
       ) : items.length === 0 ? (
         <EmptyState
           icon={ShoppingListIcon}
@@ -380,9 +380,9 @@ function ShoppingList() {
                       <button
                         onClick={() => removeAggregate(agg)}
                         aria-label="Supprimer l'article"
-                        className="shrink-0 text-ink-muted/60 hover:text-red-600"
+                        className="shrink-0 text-ink-muted/60 hover:text-danger"
                       >
-                        <DeleteIcon className="h-[15px] w-[15px]" />
+                        <DeleteIcon className="h-4 w-4" />
                       </button>
                     </div>
                     {agg.items.length > 1 && expandedKeys.has(agg.key) && (
@@ -399,7 +399,7 @@ function ShoppingList() {
                             <button
                               onClick={() => removeItem(line)}
                               aria-label="Retirer cette ligne"
-                              className="shrink-0 text-ink-muted/60 hover:text-red-600"
+                              className="shrink-0 text-ink-muted/60 hover:text-danger"
                             >
                               <DeleteIcon className="h-3.5 w-3.5" />
                             </button>
@@ -442,9 +442,9 @@ function ShoppingList() {
                     <button
                       onClick={() => removeItem(item)}
                       aria-label="Supprimer l'article"
-                      className="shrink-0 text-ink-muted/60 hover:text-red-600"
+                      className="shrink-0 text-ink-muted/60 hover:text-danger"
                     >
-                      <DeleteIcon className="h-[15px] w-[15px]" />
+                      <DeleteIcon className="h-4 w-4" />
                     </button>
                   </div>
                 ))}

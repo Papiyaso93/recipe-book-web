@@ -3,6 +3,8 @@
 import { useState } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
+import { Button } from "@/components/Button";
+import { TextField } from "@/components/TextField";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -53,7 +55,7 @@ export default function LoginPage() {
       <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-7 shadow-[0_4px_16px_rgba(44,44,42,0.06)]">
         <div className="mb-6 flex flex-col items-center text-center">
           <Image src="/logo.svg" alt="" width={44} height={44} className="mb-3 rounded-[10px]" />
-          <h1 className="text-xl font-bold text-ink">Connexion à Gohan</h1>
+          <h1 className="text-h1">Connexion à Gohan</h1>
         </div>
 
         {status === "sent" ? (
@@ -72,34 +74,22 @@ export default function LoginPage() {
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="flex flex-col gap-3">
-            <div className="flex flex-col gap-1">
-              <label
-                htmlFor="email"
-                className="text-[11px] font-medium uppercase tracking-wide text-ink-muted"
-              >
-                Email
-              </label>
-              <input
-                id="email"
-                type="email"
-                required
-                placeholder="john.doe@gmail.com"
-                value={email}
-                onChange={(e) => {
-                  setEmail(e.target.value);
-                  setErrorMessage(null);
-                }}
-                className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent"
-              />
-              {errorMessage && <p className="text-xs text-red-600">{errorMessage}</p>}
-            </div>
-            <button
-              type="submit"
-              disabled={status === "sending"}
-              className="rounded-xl bg-accent px-3.5 py-2.5 text-sm font-semibold text-white disabled:opacity-50"
-            >
+            <TextField
+              id="email"
+              type="email"
+              label="Email"
+              required
+              placeholder="john.doe@gmail.com"
+              value={email}
+              onChange={(e) => {
+                setEmail(e.target.value);
+                setErrorMessage(null);
+              }}
+              error={errorMessage ?? undefined}
+            />
+            <Button type="submit" variant="primary" disabled={status === "sending"} className="w-full">
               {status === "sending" ? "Envoi..." : "Recevoir un lien"}
-            </button>
+            </Button>
           </form>
         )}
       </div>
