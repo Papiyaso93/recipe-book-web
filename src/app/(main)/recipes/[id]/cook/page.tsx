@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
+import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
 import type { Ingredient, Material, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
 
@@ -98,7 +99,23 @@ function CookingMode() {
   const hasMaterials = materialRows.length > 0;
   const hasPrep = hasIngredients || hasMaterials;
   const steps = recipe?.steps ?? [];
-  const totalTimeMinutes = recipe ? recipe.prep_time_minutes + recipe.cook_time_minutes : 0;
+  function formatDuration(minutes: number) {
+    if (minutes < 60) return `${minutes} min`;
+    const hours = Math.floor(minutes / 60);
+    const rest = minutes % 60;
+    return `${hours}h${rest > 0 ? String(rest).padStart(2, "0") : ""}`;
+  }
+
+  const prepTimeMinutes = recipe?.prep_time_minutes ?? 0;
+  const cookTimeMinutes = recipe?.cook_time_minutes ?? 0;
+  const readyMessage =
+    prepTimeMinutes > 0 && cookTimeMinutes > 0
+      ? `${formatDuration(prepTimeMinutes)} de préparation, puis ${formatDuration(cookTimeMinutes)} de cuisson. Prêt ?`
+      : prepTimeMinutes > 0
+        ? `${formatDuration(prepTimeMinutes)} top chrono. Prêt ?`
+        : cookTimeMinutes > 0
+          ? `${formatDuration(cookTimeMinutes)} de cuisson. Prêt ?`
+          : "Prêt ?";
   const totalSegments = Math.max(steps.length, 1);
 
   const currentSegmentIndex =
@@ -183,10 +200,10 @@ function CookingMode() {
 
           {!showingChecklist ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-8 text-center">
-              <p className="text-5xl">👨‍🍳</p>
+              <Image src="/illustrations/cooking.svg" alt="" width={220} height={190} className="h-auto w-56" />
               <h1 className="text-3xl font-bold text-ink">À vos fourneaux !</h1>
               <p className="text-base text-ink-muted">
-                {totalTimeMinutes > 0 ? `${totalTimeMinutes} minutes top chrono. Prêt ?` : "Prêt ?"}
+                {readyMessage}
               </p>
             </div>
           ) : (
