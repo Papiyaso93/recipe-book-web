@@ -2,7 +2,7 @@
 
 import Image from "next/image";
 import Link from "next/link";
-import { usePathname } from "next/navigation";
+import { usePathname, useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
@@ -43,6 +43,7 @@ function NavLabel({ collapsed, children }: { collapsed: boolean; children: React
 
 export function AppShell({ children }: { children: React.ReactNode }) {
   const pathname = usePathname();
+  const router = useRouter();
   const [collapsed, setCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { session } = useSession();
@@ -103,9 +104,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
       >
         <div className="mb-5 flex items-center justify-between gap-2 overflow-hidden px-1">
           <button
-            onClick={collapsed ? toggle : undefined}
-            aria-label={collapsed ? "Ouvrir le menu" : undefined}
-            className={`group flex min-w-0 flex-shrink-0 items-center gap-2 ${collapsed ? "" : "cursor-default"}`}
+            onClick={collapsed ? toggle : () => router.push("/")}
+            aria-label={collapsed ? "Ouvrir le menu" : "Aller aux recettes"}
+            className="group flex min-w-0 flex-shrink-0 items-center gap-2"
           >
             <span className="relative h-8 w-8 flex-shrink-0">
               <Image

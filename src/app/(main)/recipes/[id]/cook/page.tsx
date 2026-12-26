@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
+import { BackIcon, ChevronRightIcon } from "@/components/icons";
 import type { Ingredient, Material, Recipe, RecipeIngredient, Unit } from "@/lib/supabase/types";
 
 interface ChecklistRow {
@@ -121,28 +122,14 @@ function CookingMode() {
   const currentSegmentIndex =
     phase.kind === "beginning" ? 0 : phase.kind === "step" ? phase.index : totalSegments - 1;
 
-  const totalRowCount = ingredientRows.length + materialRows.length;
-
-  function checkCompletion(nextIngredients: Set<string>, nextMaterials: Set<string>) {
-    if (nextIngredients.size + nextMaterials.size !== totalRowCount) return;
-    setTimeout(() => setPhase({ kind: "step", index: 0 }), 250);
-  }
-
-  function toggleRow(
-    rowId: string,
-    checked: Set<string>,
-    setChecked: (s: Set<string>) => void,
-    otherChecked: Set<string>
-  ) {
+  function toggleRow(rowId: string, checked: Set<string>, setChecked: (s: Set<string>) => void) {
     const next = new Set(checked);
     if (next.has(rowId)) {
       next.delete(rowId);
-      setChecked(next);
     } else {
       next.add(rowId);
-      setChecked(next);
-      checkCompletion(checked === checkedIngredients ? next : otherChecked, checked === checkedIngredients ? otherChecked : next);
     }
+    setChecked(next);
   }
 
   function goToPreviousStep(index: number) {
@@ -173,7 +160,7 @@ function CookingMode() {
   );
 
   return (
-    <main className="flex min-h-screen flex-col bg-background">
+    <main className="flex h-screen flex-col overflow-hidden bg-background">
       {phase.kind === "step" && (
         <>
           <div className="flex items-center justify-between px-4 pb-2.5 pt-4">
@@ -195,21 +182,21 @@ function CookingMode() {
       )}
 
       {phase.kind === "beginning" && (
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <div className="flex justify-start px-4 pb-5 pt-4">{CloseButton}</div>
 
           {!showingChecklist ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-8 text-center">
               <Image src="/illustrations/cooking.svg" alt="" width={220} height={190} className="h-auto w-56" />
               <h1 className="text-3xl font-bold text-ink">À vos fourneaux !</h1>
-              <p className="text-base text-ink-muted">
+              <p className="text-base text-ink">
                 {readyMessage}
               </p>
             </div>
           ) : (
-            <div className="flex flex-1 flex-col overflow-hidden">
+            <div className="flex min-h-0 flex-1 flex-col overflow-hidden">
               <h2 className="px-4 pb-5 text-2xl font-bold text-ink">Tu as tout sous la main ?</h2>
-              <div className="flex-1 overflow-y-auto px-4">
+              <div className="min-h-0 flex-1 overflow-y-auto px-4">
                 <div className="flex flex-col gap-5 pb-4">
                   {hasIngredients && (
                     <ChecklistSection
@@ -218,11 +205,10 @@ function CookingMode() {
                       checked={checkedIngredients}
                       isCollapsed={isIngredientsCollapsed}
                       onToggleCollapsed={() => setIsIngredientsCollapsed((v) => !v)}
-                      onToggleRow={(rowId) => toggleRow(rowId, checkedIngredients, setCheckedIngredients, checkedMaterials)}
+                      onToggleRow={(rowId) => toggleRow(rowId, checkedIngredients, setCheckedIngredients)}
                       onCheckAll={() => {
-                        const all = new Set(ingredientRows.map((r) => r.id));
-                        setCheckedIngredients(all);
-                        checkCompletion(all, checkedMaterials);
+                        setCheckedIngredients(new Set(ingredientRows.map((r) => r.id)));
+                        setIsIngredientsCollapsed(true);
                       }}
                     />
                   )}
@@ -233,11 +219,10 @@ function CookingMode() {
                       checked={checkedMaterials}
                       isCollapsed={isMaterialsCollapsed}
                       onToggleCollapsed={() => setIsMaterialsCollapsed((v) => !v)}
-                      onToggleRow={(rowId) => toggleRow(rowId, checkedMaterials, setCheckedMaterials, checkedIngredients)}
+                      onToggleRow={(rowId) => toggleRow(rowId, checkedMaterials, setCheckedMaterials)}
                       onCheckAll={() => {
-                        const all = new Set(materialRows.map((r) => r.id));
-                        setCheckedMaterials(all);
-                        checkCompletion(checkedIngredients, all);
+                        setCheckedMaterials(new Set(materialRows.map((r) => r.id)));
+                        setIsMaterialsCollapsed(true);
                       }}
                     />
                   )}
@@ -275,18 +260,26 @@ function CookingMode() {
           <div className="flex gap-2.5 p-4">
             <button
               onClick={() => goToPreviousStep(phase.index)}
-              className="flex-1 rounded-xl border border-border bg-surface py-4 text-base font-semibold text-ink"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface py-4 text-base font-semibold text-ink"
             >
-              ← Précédent
+              <BackIcon className="h-5 w-5" />
+              Précédent
             </button>
             <button
               onClick={() => {
                 if (phase.index + 1 < steps.length) setPhase({ kind: "step", index: phase.index + 1 });
                 else setPhase({ kind: "finished" });
               }}
-              className="flex-1 rounded-xl bg-accent py-4 text-base font-semibold text-white"
+              className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent py-4 text-base font-semibold text-white"
             >
-              {phase.index + 1 < steps.length ? "Suivant →" : "Terminer"}
+              {phase.index + 1 < steps.length ? (
+                <>
+                  Suivant
+                  <ChevronRightIcon className="h-5 w-5" />
+                </>
+              ) : (
+                "Terminer"
+              )}
             </button>
           </div>
         </div>
@@ -294,8 +287,8 @@ function CookingMode() {
 
       {phase.kind === "finished" && (
         <div className="flex flex-1 flex-col">
-          <div className="flex flex-1 flex-col items-center justify-center gap-3.5">
-            <p className="text-5xl">🍽️</p>
+          <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-8 text-center">
+            <Image src="/illustrations/eating-pasta.svg" alt="" width={220} height={190} className="h-auto w-56" />
             <h1 className="text-3xl font-bold text-ink">Bon appétit !</h1>
           </div>
           <div className="p-4">

@@ -10,11 +10,13 @@ export function ShareRecipeButton({
   recipeName,
   variant = "button",
   onTriggered,
+  onStatusChange,
 }: {
   recipeId: string;
   recipeName: string;
   variant?: "button" | "menuItem";
   onTriggered?: () => void;
+  onStatusChange?: (status: "generating" | "error" | "idle") => void;
 }) {
   const [generating, setGenerating] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -22,6 +24,7 @@ export function ShareRecipeButton({
   async function handleShare() {
     setGenerating(true);
     setError(null);
+    onStatusChange?.("generating");
     try {
       const {
         data: { session },
@@ -48,11 +51,14 @@ export function ShareRecipeButton({
         a.click();
         URL.revokeObjectURL(url);
       }
+      onStatusChange?.("idle");
     } catch (err) {
       if (err instanceof Error && err.name === "AbortError") {
         // L'utilisateur a annulé le partage natif, pas une erreur.
+        onStatusChange?.("idle");
       } else {
         setError("Échec de la génération de l'image");
+        onStatusChange?.("error");
       }
     } finally {
       setGenerating(false);
