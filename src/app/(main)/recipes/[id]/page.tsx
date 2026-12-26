@@ -78,6 +78,7 @@ function RecipeDetail() {
   const { session } = useSession();
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
+  const [shareStatus, setShareStatus] = useState<"generating" | "error" | null>(null);
   const [recipe, setRecipe] = useState<Recipe | null>(null);
   const [ownerProfile, setOwnerProfile] = useState<Profile | null>(null);
   const [recipeIngredients, setRecipeIngredients] = useState<RecipeIngredient[]>([]);
@@ -120,6 +121,12 @@ function RecipeDetail() {
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [searchParams]);
+
+  useEffect(() => {
+    if (shareStatus !== "error") return;
+    const timer = setTimeout(() => setShareStatus(null), 4000);
+    return () => clearTimeout(timer);
+  }, [shareStatus]);
 
   useEffect(() => {
     let cancelled = false;
@@ -459,6 +466,7 @@ function RecipeDetail() {
                         recipeName={recipe.name}
                         variant="menuItem"
                         onTriggered={() => setShowActionsMenu(false)}
+                        onStatusChange={(status) => setShareStatus(status === "idle" ? null : status)}
                       />
                       <button
                         onClick={() => {
@@ -792,6 +800,21 @@ function RecipeDetail() {
           )}
         </div>
       </div>
+
+      {shareStatus && (
+        <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center">
+          <div
+            className={`pointer-events-auto flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium shadow-lg ${
+              shareStatus === "error" ? "bg-danger text-white" : "bg-accent-tint text-white"
+            }`}
+          >
+            {shareStatus === "generating" && (
+              <span className="h-3.5 w-3.5 animate-spin rounded-full border-2 border-white/40 border-t-white" />
+            )}
+            {shareStatus === "generating" ? "Génération de l'image en cours…" : "Échec de la génération de l'image"}
+          </div>
+        </div>
+      )}
 
       <Toast
         message={toastMessage}
