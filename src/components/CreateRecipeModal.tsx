@@ -1,5 +1,6 @@
 "use client";
 
+import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import {
   ChevronRightIcon,
@@ -9,6 +10,7 @@ import {
   UrlCreationIcon,
 } from "@/components/icons";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
+import { getSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
 
 function Option({
   icon: Icon,
@@ -65,6 +67,13 @@ function Option({
 
 export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
   const router = useRouter();
+  const [hasApiKey, setHasApiKey] = useState<boolean | null>(null);
+
+  useEffect(() => {
+    getSetting(ANTHROPIC_API_KEY_SETTING).then((value) => setHasApiKey(!!value?.trim()));
+  }, []);
+
+  const aiDisabled = !hasApiKey;
 
   return (
     <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
@@ -95,22 +104,40 @@ export function CreateRecipeModal({ onClose }: { onClose: () => void }) {
         <Option
           icon={PhotoCreationIcon}
           title="Depuis une photo"
-          description="Page de livre, note ou capture d'écran"
+          description={
+            aiDisabled
+              ? "Ajoute ta clé API dans Réglages pour activer l'import IA"
+              : "Page de livre, note ou capture d'écran"
+          }
           badge="IA"
-          onClick={() => {
-            onClose();
-            router.push("/recipes/new?mode=photo");
-          }}
+          disabled={aiDisabled}
+          onClick={
+            aiDisabled
+              ? undefined
+              : () => {
+                  onClose();
+                  router.push("/recipes/new?mode=photo");
+                }
+          }
         />
         <Option
           icon={UrlCreationIcon}
           title="Depuis un lien"
-          description="Blog de recette ou réseau social"
+          description={
+            aiDisabled
+              ? "Ajoute ta clé API dans Réglages pour activer l'import IA"
+              : "Blog de recette ou réseau social"
+          }
           badge="IA"
-          onClick={() => {
-            onClose();
-            router.push("/recipes/new?mode=url");
-          }}
+          disabled={aiDisabled}
+          onClick={
+            aiDisabled
+              ? undefined
+              : () => {
+                  onClose();
+                  router.push("/recipes/new?mode=url");
+                }
+          }
         />
       </div>
     </ModalBackdrop>
