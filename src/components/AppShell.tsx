@@ -4,9 +4,11 @@ import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
+import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import {
+  FriendsIcon,
   IngredientsIcon,
   MaterialsIcon,
   PanelCloseIcon,
@@ -17,9 +19,13 @@ import {
   TagsIcon,
 } from "@/components/icons";
 
-const NAV_ITEMS = [
+const PRIMARY_NAV_ITEMS = [
   { href: "/", label: "Recettes", Icon: RecipesIcon },
   { href: "/shopping-list", label: "Liste de courses", Icon: ShoppingListIcon },
+  { href: "/friends", label: "Amis", Icon: FriendsIcon },
+];
+
+const LIBRARY_NAV_ITEMS = [
   { href: "/ingredients", label: "Ingrédients", Icon: IngredientsIcon },
   { href: "/tags", label: "Tags", Icon: TagsIcon },
   { href: "/materials", label: "Matériels", Icon: MaterialsIcon },
@@ -43,11 +49,29 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const { profile } = useProfile(session);
   const displayName = profile?.pseudo ?? session?.user.email ?? "";
   const initial = displayName.charAt(0).toUpperCase();
+  const [pendingFriendRequests, setPendingFriendRequests] = useState(0);
 
   useEffect(() => {
     setCollapsed(localStorage.getItem(COLLAPSE_STORAGE_KEY) === "1");
     setMounted(true);
   }, []);
+
+  useEffect(() => {
+    if (!session) return;
+
+    function refreshPendingFriendRequests() {
+      supabase
+        .from("friendships")
+        .select("*", { count: "exact", head: true })
+        .eq("addressee_id", session!.user.id)
+        .eq("status", "pending")
+        .then(({ count }) => setPendingFriendRequests(count ?? 0));
+    }
+
+    refreshPendingFriendRequests();
+    window.addEventListener("friendships:changed", refreshPendingFriendRequests);
+    return () => window.removeEventListener("friendships:changed", refreshPendingFriendRequests);
+  }, [session, pathname]);
 
   function toggle() {
     setCollapsed((prev) => {
@@ -58,7 +82,9 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   function isActive(href: string) {
-    return href === "/" ? pathname === "/" : pathname.startsWith(href);
+    return href === "/"
+      ? pathname === "/" || pathname.startsWith("/recipes")
+      : pathname.startsWith(href);
   }
 
   function linkClasses(href: string) {
@@ -114,7 +140,33 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
 
         <nav className="flex flex-1 flex-col gap-1">
-          {NAV_ITEMS.map(({ href, label, Icon }) => (
+          {PRIMARY_NAV_ITEMS.map(({ href, label, Icon }) => {
+            const badge = href === "/friends" ? pendingFriendRequests : 0;
+            return (
+              <Link key={href} href={href} title={collapsed ? label : undefined} className={linkClasses(href)}>
+                <span className="relative flex-shrink-0">
+                  <Icon className="h-5 w-5" />
+                  {badge > 0 && collapsed && (
+                    <span className="absolute -right-1 -top-1 h-2 w-2 rounded-full bg-secondary" />
+                  )}
+                </span>
+                <NavLabel collapsed={collapsed}>{label}</NavLabel>
+                {badge > 0 && !collapsed && (
+                  <span className="ml-auto flex h-5 min-w-5 items-center justify-center rounded-full bg-secondary px-1 text-[11px] font-semibold text-white">
+                    {badge}
+                  </span>
+                )}
+              </Link>
+            );
+          })}
+
+          <p
+            className={`mb-1 mt-6 overflow-hidden px-2.5 text-label transition-opacity duration-150 ${collapsed ? "opacity-0" : "opacity-100"}`}
+          >
+            Bibliothèque
+          </p>
+
+          {LIBRARY_NAV_ITEMS.map(({ href, label, Icon }) => (
             <Link key={href} href={href} title={collapsed ? label : undefined} className={linkClasses(href)}>
               <Icon className="h-5 w-5 flex-shrink-0" />
               <NavLabel collapsed={collapsed}>{label}</NavLabel>

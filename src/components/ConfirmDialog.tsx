@@ -21,7 +21,7 @@ export function ConfirmDialog({
   return (
     <ModalBackdrop onClose={onCancel}>
       <p className="text-h2">{title}</p>
-      <p className="mt-1.5 text-caption">{description}</p>
+      <p className="mt-1.5 text-body">{description}</p>
 
       <div className="mt-5 flex justify-end gap-2">
         <Button variant="secondary" onClick={onCancel}>

@@ -15,7 +15,7 @@ export {
   PanelLeftOpen as PanelOpenIcon,
   ChevronDown as ChevronDownIcon,
   Search as SearchIcon,
-  SearchX as NoResultsIcon,
+  ChevronLeft as BackIcon,
   SlidersHorizontal as FilterIcon,
   UtensilsCrossed as EmptyLibraryIcon,
   Grid3x3 as CompactViewIcon,
@@ -50,4 +50,6 @@ export {
   ChevronUp as ChevronUpIcon,
   TriangleAlert as WarningIcon,
   ClipboardList as PasteTextIcon,
+  UserPlus as FriendsIcon,
+  Copy as DuplicateIcon,
 } from "lucide-react";
