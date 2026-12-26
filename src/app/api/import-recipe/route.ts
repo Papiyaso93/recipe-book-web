@@ -1,4 +1,5 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAuthedUserId } from "@/lib/supabase/requireUser";
 
 const MODEL = "claude-sonnet-5-5";
 
@@ -33,13 +34,18 @@ interface ImageInput {
 }
 
 export async function POST(req: NextRequest) {
+  const userId = await getAuthedUserId(req);
+  if (!userId) {
+    return NextResponse.json({ error: "unauthorized" }, { status: 401 });
+  }
+
   const { images, knownIngredientNames, apiKey: clientApiKey } = (await req.json()) as {
     images: ImageInput[];
     knownIngredientNames: string[];
     apiKey?: string;
   };
 
-  const apiKey = clientApiKey?.trim() || process.env.ANTHROPIC_API_KEY;
+  const apiKey = clientApiKey?.trim();
   if (!apiKey) {
     return NextResponse.json({ error: "no_api_key" }, { status: 500 });
   }

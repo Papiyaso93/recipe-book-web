@@ -1,4 +1,12 @@
 import { getSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
+import { supabase } from "@/lib/supabase/client";
+
+async function authHeaders(): Promise<Record<string, string>> {
+  const {
+    data: { session },
+  } = await supabase.auth.getSession();
+  return session ? { authorization: `Bearer ${session.access_token}` } : {};
+}
 
 export interface ExtractedIngredient {
   name: string;
@@ -27,7 +35,8 @@ export type ImportErrorCode =
   | "invalid_key"
   | "insufficient_credits"
   | "extraction_failed"
-  | "network_error";
+  | "network_error"
+  | "unauthorized";
 
 export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
   no_api_key: "Aucune clé API Anthropic configurée — ajoute-la dans Réglages.",
@@ -40,6 +49,7 @@ export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
   insufficient_credits: "Le compte Anthropic associé n'a plus de crédit.",
   extraction_failed: "Impossible d'extraire la recette, réessaie.",
   network_error: "Impossible de contacter le service d'import — vérifie ta connexion.",
+  unauthorized: "Tu dois être connecté pour importer une recette.",
 };
 
 function fileToBase64(file: File): Promise<string> {
@@ -70,7 +80,7 @@ export async function importRecipeFromPhotos(
 
     const res = await fetch("/api/import-recipe", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ images, knownIngredientNames, apiKey }),
     });
 
@@ -93,7 +103,7 @@ export async function importRecipeFromUrl(
 
     const res = await fetch("/api/import-recipe-url", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ url, knownIngredientNames, apiKey }),
     });
 
@@ -116,7 +126,7 @@ export async function importRecipeFromText(
 
     const res = await fetch("/api/import-recipe-url", {
       method: "POST",
-      headers: { "content-type": "application/json" },
+      headers: { "content-type": "application/json", ...(await authHeaders()) },
       body: JSON.stringify({ rawText, knownIngredientNames, apiKey }),
     });
 
