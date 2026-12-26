@@ -10,6 +10,7 @@ import { PhotoCreationIcon, WarningIcon } from "@/components/icons";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/Button";
+import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { getCroppedImageBlob } from "@/lib/cropImage";
 
 type PseudoStatus = "idle" | "checking" | "available" | "taken";
@@ -269,6 +270,8 @@ function AccountSection() {
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [isDeletingAccount, setIsDeletingAccount] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleAvatarCropped(blob: Blob) {
@@ -319,9 +322,25 @@ function AccountSection() {
     router.replace("/login");
   }
 
+  async function handleDeleteAccount() {
+    if (isDeletingAccount) return;
+    setIsDeletingAccount(true);
+    const { error: deleteError } = await supabase.rpc("delete_own_account");
+    if (deleteError) {
+      setIsDeletingAccount(false);
+      setShowDeleteConfirm(false);
+      setError("Impossible de supprimer le compte.");
+      return;
+    }
+    sessionStorage.setItem("accountDeleted", "1");
+    await supabase.auth.signOut();
+    router.replace("/login");
+  }
+
   const initial = (profile?.pseudo ?? session?.user.email ?? "?").charAt(0).toUpperCase();
 
   return (
+    <div className="flex flex-col gap-4">
     <div className="rounded-2xl border border-border bg-surface p-5">
       <div className="mb-5 flex items-center gap-4">
         <button
@@ -418,11 +437,32 @@ function AccountSection() {
         </p>
       )}
 
-      <button onClick={handleSignOut} className="text-sm text-danger">
-        Se déconnecter
-      </button>
-
       <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
+    </div>
+
+    <div className="flex flex-col gap-2">
+      <Button variant="secondary" className="w-full" onClick={handleSignOut}>
+        Se déconnecter
+      </Button>
+      <Button
+        variant="destructive"
+        className="w-full"
+        onClick={() => setShowDeleteConfirm(true)}
+        disabled={isDeletingAccount}
+      >
+        Supprimer mon compte
+      </Button>
+    </div>
+
+    {showDeleteConfirm && (
+      <ConfirmDialog
+        title="Supprimer ton compte ?"
+        description="Ton compte et toutes tes données (recettes, listes de courses, amitiés) seront supprimés définitivement."
+        confirmLabel={isDeletingAccount ? "Suppression..." : "Supprimer"}
+        onCancel={() => setShowDeleteConfirm(false)}
+        onConfirm={handleDeleteAccount}
+      />
+    )}
     </div>
   );
 }
