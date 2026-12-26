@@ -26,7 +26,7 @@ export function InlineSelect<T extends string>({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm text-ink outline-none"
+        className="flex w-full items-center justify-between gap-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-sm text-ink outline-none focus:border-accent"
       >
         <span className="truncate">{selected?.label}</span>
         <ChevronDownIcon className="h-4 w-4 flex-shrink-0 text-ink-muted" />

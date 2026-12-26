@@ -130,7 +130,7 @@ export function RecipeFilterPanel({
         <button
           type="button"
           onClick={onReset}
-          className="absolute right-4 top-4 text-[13px] font-medium text-red-600 hover:underline"
+          className="absolute right-4 top-4 text-[13px] font-medium text-danger hover:underline"
         >
           Réinitialiser
         </button>

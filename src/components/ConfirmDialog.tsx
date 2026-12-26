@@ -1,6 +1,7 @@
 "use client";
 
 import { ModalBackdrop } from "@/components/ModalBackdrop";
+import { Button } from "@/components/Button";
 
 export function ConfirmDialog({
   title,
@@ -19,24 +20,16 @@ export function ConfirmDialog({
 }) {
   return (
     <ModalBackdrop onClose={onCancel}>
-      <p className="text-[16px] font-semibold text-ink">{title}</p>
-      <p className="mt-1.5 text-[13px] text-ink-muted">{description}</p>
+      <p className="text-h2">{title}</p>
+      <p className="mt-1.5 text-caption">{description}</p>
 
       <div className="mt-5 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onCancel}
-          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink transition-colors hover:bg-background"
-        >
+        <Button variant="secondary" onClick={onCancel}>
           {cancelLabel}
-        </button>
-        <button
-          type="button"
-          onClick={onConfirm}
-          className="rounded-xl bg-red-600 px-4 py-2 text-[13px] font-semibold text-white hover:bg-red-700"
-        >
+        </Button>
+        <Button variant="destructive" onClick={onConfirm}>
           {confirmLabel}
-        </button>
+        </Button>
       </div>
     </ModalBackdrop>
   );

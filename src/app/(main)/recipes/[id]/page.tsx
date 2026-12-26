@@ -5,6 +5,7 @@ import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FocusedImage } from "@/components/FocusedImage";
 import { ShareRecipeButton } from "@/components/ShareRecipeButton";
+import { Button } from "@/components/Button";
 import { Toast } from "@/components/Toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CHARACTERISTICS } from "@/components/RecipeFilterPanel";
@@ -286,7 +287,7 @@ function RecipeDetail() {
   if (loading) {
     return (
       <main className="mx-auto max-w-4xl px-8 py-10">
-        <p className="text-sm text-neutral-500">Chargement...</p>
+        <p className="text-caption">Chargement...</p>
       </main>
     );
   }
@@ -294,7 +295,7 @@ function RecipeDetail() {
   if (!recipe) {
     return (
       <main className="mx-auto max-w-4xl px-8 py-10">
-        <p className="text-sm text-neutral-500">Recette introuvable.</p>
+        <p className="text-caption">Recette introuvable.</p>
       </main>
     );
   }
@@ -369,14 +370,14 @@ function RecipeDetail() {
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
             <div className="flex min-w-0 items-center gap-3">
-              <h1 className="min-w-0 flex-1 truncate text-2xl font-bold text-ink">{recipe.name}</h1>
+              <h1 className="min-w-0 flex-1 truncate text-display">{recipe.name}</h1>
               <button
                 onClick={toggleFavorite}
                 aria-label="Basculer favori"
                 className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
               >
                 <HeartIcon
-                  className={`h-[18px] w-[18px] ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
+                  className={`h-5 w-5 ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
                 />
               </button>
               <div ref={actionsMenuRef} className="relative shrink-0">
@@ -385,7 +386,7 @@ function RecipeDetail() {
                   aria-label="Actions"
                   className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
                 >
-                  <MoreIcon className="h-[18px] w-[18px] text-ink" />
+                  <MoreIcon className="h-5 w-5 text-ink" />
                 </button>
                 {showActionsMenu && (
                   <div className="absolute right-0 top-9 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
@@ -408,7 +409,7 @@ function RecipeDetail() {
                         setShowActionsMenu(false);
                         setShowDeleteConfirm(true);
                       }}
-                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-background"
+                      className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
                     >
                       <DeleteIcon className="h-4 w-4" />
                       Supprimer
@@ -423,7 +424,7 @@ function RecipeDetail() {
                 {recipeTags.map((tag) => (
                   <span
                     key={tag.id}
-                    className="rounded-full border border-border bg-surface px-3 py-1 text-xs font-medium text-ink"
+                    className="rounded-full border border-secondary/25 bg-secondary/10 px-3 py-1 text-xs font-medium text-secondary-tint"
                   >
                     {tag.name}
                   </span>
@@ -492,7 +493,7 @@ function RecipeDetail() {
 
           {knownMacros.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
-              <p className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+              <p className="mb-3 flex items-center gap-2 text-h2">
                 <CaloriesIcon className="h-4 w-4 text-accent" />
                 Valeurs nutritionnelles
               </p>
@@ -541,7 +542,7 @@ function RecipeDetail() {
 
           {recipe.source_url && (
             <div className="rounded-2xl border border-border bg-surface p-5">
-              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+              <h2 className="mb-3 flex items-center gap-2 text-h2">
                 <SourceReferenceIcon className="h-4 w-4 text-accent" />
                 Source
               </h2>
@@ -576,7 +577,7 @@ function RecipeDetail() {
               return (
                 <div className="rounded-2xl border border-border bg-surface p-5">
                   <div className="mb-3 flex items-center justify-between">
-                    <h2 className="flex items-center gap-2 text-[15px] font-bold text-ink">
+                    <h2 className="flex items-center gap-2 text-h2">
                       <IngredientsSectionIcon className="h-4 w-4 text-accent" />
                       Ingrédients{" "}
                       <span className="font-normal text-ink-muted">
@@ -646,7 +647,7 @@ function RecipeDetail() {
 
           {recipeMaterials.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
-              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+              <h2 className="mb-3 flex items-center gap-2 text-h2">
                 <MaterialsIcon className="h-4 w-4 text-accent" />
                 Matériels
               </h2>
@@ -665,7 +666,7 @@ function RecipeDetail() {
 
           {recipe.steps.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
-              <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+              <h2 className="mb-3 flex items-center gap-2 text-h2">
                 <StepsSectionIcon className="h-4 w-4 text-accent" />
                 Étapes
               </h2>
@@ -683,7 +684,7 @@ function RecipeDetail() {
           )}
 
           <div className="rounded-2xl border border-border bg-surface p-5">
-            <h2 className="mb-3 flex items-center gap-2 text-[15px] font-bold text-ink">
+            <h2 className="mb-3 flex items-center gap-2 text-h2">
               <NotesSectionIcon className="h-4 w-4 text-accent" />
               Notes
             </h2>
@@ -692,14 +693,11 @@ function RecipeDetail() {
                 value={newNote}
                 onChange={(e) => setNewNote(e.target.value)}
                 placeholder="Ajouter une note..."
-                className="flex-1 rounded-lg border border-border px-3 py-2 text-sm"
+                className="flex-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent"
               />
-              <button
-                type="submit"
-                className="rounded-lg bg-accent px-3 py-2 text-sm font-medium text-white"
-              >
+              <Button type="submit" variant="primary">
                 Ajouter
-              </button>
+              </Button>
             </form>
             {notes.length === 0 ? (
               <p className="text-sm text-ink-muted">Aucune note.</p>
@@ -713,7 +711,7 @@ function RecipeDetail() {
                     <span>{note.body}</span>
                     <button
                       onClick={() => handleDeleteNote(note.id)}
-                      className="text-red-600"
+                      className="text-danger"
                       aria-label="Supprimer la note"
                     >
                       ×

@@ -6,6 +6,8 @@ import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { useClickOutside } from "@/lib/useClickOutside";
 import { AddIcon, CheckIcon, ChevronDownIcon, CloseIcon } from "@/components/icons";
+import { Button } from "@/components/Button";
+import { TextField } from "@/components/TextField";
 
 function CategorySelect({
   categories,
@@ -30,7 +32,7 @@ function CategorySelect({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-surface px-3 py-2 text-left text-sm text-ink outline-none"
+        className="flex w-full items-center justify-between gap-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-sm text-ink outline-none focus:border-accent"
       >
         <span className="truncate">{selected?.name ?? ""}</span>
         <ChevronDownIcon className="h-4 w-4 flex-shrink-0 text-ink-muted" />
@@ -160,27 +162,22 @@ export function TagDialog({
 
   return (
     <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
-      <p className="text-[16px] font-semibold text-ink">{editing ? "Modifier le tag" : "Ajouter un tag"}</p>
+      <p className="text-h2">{editing ? "Modifier le tag" : "Ajouter un tag"}</p>
 
       <div className="mt-4 flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-ink">
-            Nom <span className="text-red-500">*</span>
-          </span>
-          <input
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError(null);
-            }}
-            className="rounded-lg border border-border px-3 py-2 text-sm text-ink outline-none"
-            autoFocus
-          />
-          {error && <p className="text-xs text-red-600">{error}</p>}
-        </label>
+        <TextField
+          label="Nom"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+          error={error ?? undefined}
+          autoFocus
+        />
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-ink">Catégorie</span>
+          <span className="text-label">Catégorie</span>
           <CategorySelect
             categories={categories}
             value={categoryId}
@@ -206,7 +203,7 @@ export function TagDialog({
                 }}
                 placeholder="Nom de la nouvelle catégorie"
                 autoFocus
-                className="flex-1 rounded-lg border border-border px-2.5 py-1.5 text-[13px] text-ink outline-none"
+                className="flex-1 rounded-xl border border-border px-2.5 py-1.5 text-[13px] text-ink outline-none focus:border-accent"
               />
               <button
                 type="button"
@@ -230,28 +227,19 @@ export function TagDialog({
                 <CloseIcon className="h-4 w-4" />
               </button>
             </div>
-            {categoryError && <p className="text-xs text-red-600">{categoryError}</p>}
+            {categoryError && <p className="text-xs text-danger">{categoryError}</p>}
           </div>
         )}
       </div>
 
       {!creatingCategory && (
         <div className="mt-5 flex justify-end gap-2">
-          <button
-            type="button"
-            onClick={onClose}
-            className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
-          >
+          <Button variant="secondary" onClick={onClose}>
             Annuler
-          </button>
-          <button
-            type="button"
-            onClick={handleSave}
-            disabled={saving}
-            className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:bg-border/50 disabled:text-ink-muted"
-          >
+          </Button>
+          <Button variant="primary" onClick={handleSave} disabled={saving}>
             {saving ? "..." : "Enregistrer"}
-          </button>
+          </Button>
         </div>
       )}
     </ModalBackdrop>

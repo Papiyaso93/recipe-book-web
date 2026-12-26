@@ -8,12 +8,53 @@
   --color-border: #e3e6dc;
   --color-accent: #639922;
   --color-accent-tint: #173404;
+  --color-secondary: #c2703d;
+  --color-secondary-tint: #5c2e13;
+  --color-danger: #c0392b;
+  --color-danger-tint: #5c1912;
+  --color-warning: #b7791f;
+  --color-warning-tint: #4a3009;
   --color-calorie: #ba7517;
   --color-ink: #2c2c2a;
   --color-ink-muted: #6b6d63;
 
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Échelle typographique du design system — voir docs/design-system.md.
+   À utiliser à la place de tailles ad hoc (text-[15px] font-bold, etc.). */
+@utility text-display {
+  font-size: 26px;
+  font-weight: 700;
+  color: var(--color-ink);
+}
+@utility text-h1 {
+  font-size: 20px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+@utility text-h2 {
+  font-size: 16px;
+  font-weight: 600;
+  color: var(--color-ink);
+}
+@utility text-body {
+  font-size: 14px;
+  font-weight: 400;
+  color: var(--color-ink);
+}
+@utility text-caption {
+  font-size: 12px;
+  font-weight: 400;
+  color: var(--color-ink-muted);
+}
+@utility text-label {
+  font-size: 11px;
+  font-weight: 600;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  color: var(--color-ink-muted);
 }
 
 html,

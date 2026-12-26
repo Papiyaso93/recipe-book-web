@@ -6,7 +6,8 @@ import type { Ingredient, IngredientGroup } from "@/lib/supabase/types";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { InlineSelect } from "@/components/InlineSelect";
 import { NumberField } from "@/components/NumberField";
-import { DeleteIcon } from "@/components/icons";
+import { DeleteIcon, WarningIcon } from "@/components/icons";
+import { Button } from "@/components/Button";
 
 function escapeLike(value: string): string {
   return value.replace(/[%_\\]/g, (m) => `\\${m}`);
@@ -212,31 +213,27 @@ export function IngredientDialog({
 
   return (
     <ModalBackdrop onClose={onClose} maxWidth="max-w-lg">
-      <p className="text-[16px] font-semibold text-ink">
-        {editing ? "Modifier l'ingrédient" : "Ajouter un ingrédient"}
-      </p>
+      <p className="text-h2">{editing ? "Modifier l'ingrédient" : "Ajouter un ingrédient"}</p>
 
       <div className="mt-4 flex flex-col gap-3">
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-ink">
-            Nom <span className="text-red-500">*</span>
-          </span>
+          <span className="text-label">Nom</span>
           <input
             value={values.name}
             onChange={(e) => update("name", e.target.value)}
-            className="rounded-lg border border-border px-3 py-2 text-sm text-ink outline-none"
+            className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent"
             autoFocus
           />
-          {nameError && <p className="text-xs text-red-600">{nameError}</p>}
+          {nameError && <p className="text-xs text-danger">{nameError}</p>}
           {!nameError && nameStatus === "checking" && <p className="text-xs text-ink-muted">Vérification...</p>}
           {!nameError && nameStatus === "taken" && (
-            <p className="text-xs text-red-600">Un ingrédient porte déjà ce nom.</p>
+            <p className="text-xs text-danger">Un ingrédient porte déjà ce nom.</p>
           )}
           {!nameError && nameStatus === "available" && <p className="text-xs text-accent">Nom disponible</p>}
         </label>
 
         <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-ink">Catégorie</span>
+          <span className="text-label">Catégorie</span>
           <InlineSelect
             value={values.groupId}
             options={groups.map((g) => ({ value: g.id, label: g.name }))}
@@ -279,7 +276,7 @@ export function IngredientDialog({
           {nutritionMode === "source" ? (
             <div>
               <label className="flex flex-col gap-1">
-                <span className="text-[11px] text-ink-muted">Ingrédient de référence</span>
+                <span className="text-label">Ingrédient de référence</span>
                 <InlineSelect
                   value={sourceId}
                   options={baseIngredients.map((i) => ({ value: i.id, label: i.name }))}
@@ -353,7 +350,7 @@ export function IngredientDialog({
                   ] as const
                 ).map(([key, label]) => (
                   <label key={key} className="flex flex-col gap-1">
-                    <span className="text-[11px] text-ink-muted">{label}</span>
+                    <span className="text-label">{label}</span>
                     <NumberField
                       value={values[key]}
                       onChange={(n) => update(key, n)}
@@ -401,7 +398,7 @@ export function IngredientDialog({
                           type="button"
                           onClick={() => update("conversions", values.conversions.filter((_, i) => i !== index))}
                           aria-label="Retirer cette conversion"
-                          className="ml-auto flex h-7 w-7 flex-shrink-0 items-center justify-center text-ink-muted hover:text-red-600"
+                          className="ml-auto flex h-7 w-7 flex-shrink-0 items-center justify-center text-ink-muted hover:text-danger"
                         >
                           <DeleteIcon className="h-4 w-4" />
                         </button>
@@ -430,25 +427,21 @@ export function IngredientDialog({
           )}
         </div>
 
-        {error && <p className="text-xs text-red-600">⚠️ {error}</p>}
+        {error && (
+          <p className="flex items-center gap-1.5 text-xs text-danger">
+            <WarningIcon className="h-3.5 w-3.5 shrink-0" />
+            {error}
+          </p>
+        )}
       </div>
 
       <div className="mt-5 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
-        >
+        <Button variant="secondary" onClick={onClose}>
           Annuler
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:bg-border/50 disabled:text-ink-muted"
-        >
+        </Button>
+        <Button variant="primary" onClick={handleSave} disabled={saving}>
           {saving ? "..." : "Enregistrer"}
-        </button>
+        </Button>
       </div>
     </ModalBackdrop>
   );

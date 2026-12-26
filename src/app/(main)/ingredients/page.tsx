@@ -18,8 +18,11 @@ import {
   EditIcon,
   FilterIcon,
   MoreIcon,
+  NoResultsIcon,
   SearchIcon,
 } from "@/components/icons";
+import { Button } from "@/components/Button";
+import { EmptyState } from "@/components/EmptyState";
 
 const OWN_LABEL = "Personnel";
 const DEFAULT_GROUP_NAME = "Autres ingrédients";
@@ -108,7 +111,7 @@ function RowActionsMenu({
               setOpen(false);
               onDelete();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-red-600 hover:bg-background"
+            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
           >
             <DeleteIcon className="h-4 w-4" />
             Supprimer
@@ -246,7 +249,7 @@ function IngredientsLibrary() {
   return (
     <main className="mx-auto max-w-4xl px-8 py-10">
       <div className="mb-5">
-        <h1 className="text-[26px] font-bold text-ink">Ingrédients</h1>
+        <h1 className="text-display">Ingrédients</h1>
       </div>
 
       <div className="mb-5 flex flex-col gap-2.5">
@@ -257,19 +260,19 @@ function IngredientsLibrary() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher un ingrédient"
-              className="w-full rounded-[11px] border border-border bg-surface py-2.5 pl-9 pr-3.5 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent"
+              className="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-3.5 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent"
             />
           </div>
 
           <button
             onClick={() => setShowFilters((v) => !v)}
-            className={`flex items-center gap-1.5 rounded-[9px] border px-3 py-2 text-[13px] font-semibold transition-colors ${
+            className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
               hasActiveFilters || showFilters
                 ? "border-accent bg-accent/10 text-accent"
                 : "border-border bg-surface text-ink hover:bg-background"
             }`}
           >
-            <FilterIcon className="h-[15px] w-[15px]" />
+            <FilterIcon className="h-4 w-4" />
             Filtres
             {hasActiveFilters && (
               <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] text-white">
@@ -278,16 +281,16 @@ function IngredientsLibrary() {
             )}
           </button>
 
-          <button
+          <Button
+            variant="primary"
             onClick={() => {
               setEditingIngredient(null);
               setShowDialog(true);
             }}
-            className="flex items-center gap-1.5 rounded-[9px] bg-accent px-3.5 py-2 text-[13px] font-semibold text-white"
           >
-            <AddIcon className="h-[15px] w-[15px]" />
+            <AddIcon className="h-4 w-4" />
             Ajouter un ingrédient
-          </button>
+          </Button>
         </div>
 
         {showFilters && (
@@ -299,7 +302,7 @@ function IngredientsLibrary() {
                   setGroupFilter(new Set());
                   setOwnOnly(false);
                 }}
-                className="absolute right-4 top-4 text-[13px] font-medium text-red-600 hover:underline"
+                className="absolute right-4 top-4 text-[13px] font-medium text-danger hover:underline"
               >
                 Réinitialiser
               </button>
@@ -348,9 +351,25 @@ function IngredientsLibrary() {
       </div>
 
       {loading ? (
-        <p className="text-sm text-ink-muted">Chargement...</p>
+        <p className="text-caption">Chargement...</p>
       ) : filteredIngredients.length === 0 ? (
-        <p className="text-sm text-ink-muted">Aucun ingrédient ne correspond.</p>
+        <EmptyState
+          icon={NoResultsIcon}
+          title="Aucun résultat"
+          description="Aucun ingrédient ne correspond à ta recherche."
+          action={
+            hasActiveFilters || search
+              ? {
+                  label: "Réinitialiser les filtres",
+                  onClick: () => {
+                    setGroupFilter(new Set());
+                    setOwnOnly(false);
+                    setSearch("");
+                  },
+                }
+              : undefined
+          }
+        />
       ) : (
         <div className="rounded-2xl border border-border bg-surface">
           <table className="w-full border-collapse text-sm">
@@ -415,14 +434,20 @@ function IngredientsLibrary() {
                       <div className="flex items-center gap-2">
                         <span className="text-ink">{ingredient.name}</span>
                         {isMine && (
-                          <span className="shrink-0 rounded-full bg-background px-2 py-0.5 text-[11px] font-medium text-ink-muted">
+                          <span className="shrink-0 rounded-full bg-secondary/10 px-2 py-0.5 text-[11px] font-semibold text-secondary-tint">
                             {OWN_LABEL}
                           </span>
                         )}
                       </div>
                     </td>
-                    <td className="px-4 py-2.5 text-ink">
-                      {ingredient.group_id ? (groupById.get(ingredient.group_id)?.name ?? "") : ""}
+                    <td className="px-4 py-2.5">
+                      {ingredient.group_id && groupById.get(ingredient.group_id) ? (
+                        <span className="rounded-full bg-secondary/10 px-2.5 py-1 text-[11px] font-semibold text-secondary-tint">
+                          {groupById.get(ingredient.group_id)?.name}
+                        </span>
+                      ) : (
+                        ""
+                      )}
                     </td>
                     <td className="px-4 py-2.5 text-right text-ink">{ingredient.calories_per_100g}</td>
                     <td className="px-4 py-2.5 text-right text-ink">{ingredient.proteins_per_100g}</td>

@@ -4,6 +4,8 @@ import { useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Material } from "@/lib/supabase/types";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
+import { Button } from "@/components/Button";
+import { TextField } from "@/components/TextField";
 
 export function MaterialDialog({
   editing,
@@ -49,42 +51,28 @@ export function MaterialDialog({
 
   return (
     <ModalBackdrop onClose={onClose} maxWidth="max-w-md">
-      <p className="text-[16px] font-semibold text-ink">{editing ? "Modifier le matériel" : "Ajouter un matériel"}</p>
+      <p className="text-h2">{editing ? "Modifier le matériel" : "Ajouter un matériel"}</p>
 
       <div className="mt-4 flex flex-col gap-3">
-        <label className="flex flex-col gap-1">
-          <span className="text-xs font-semibold text-ink">
-            Nom <span className="text-red-500">*</span>
-          </span>
-          <input
-            value={name}
-            onChange={(e) => {
-              setName(e.target.value);
-              setError(null);
-            }}
-            className="rounded-lg border border-border px-3 py-2 text-sm text-ink outline-none"
-            autoFocus
-          />
-          {error && <p className="text-xs text-red-600">{error}</p>}
-        </label>
+        <TextField
+          label="Nom"
+          value={name}
+          onChange={(e) => {
+            setName(e.target.value);
+            setError(null);
+          }}
+          error={error ?? undefined}
+          autoFocus
+        />
       </div>
 
       <div className="mt-5 flex justify-end gap-2">
-        <button
-          type="button"
-          onClick={onClose}
-          className="rounded-xl border border-border px-4 py-2 text-[13px] font-medium text-ink hover:bg-background"
-        >
+        <Button variant="secondary" onClick={onClose}>
           Annuler
-        </button>
-        <button
-          type="button"
-          onClick={handleSave}
-          disabled={saving}
-          className="rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:bg-border/50 disabled:text-ink-muted"
-        >
+        </Button>
+        <Button variant="primary" onClick={handleSave} disabled={saving}>
           {saving ? "..." : "Enregistrer"}
-        </button>
+        </Button>
       </div>
     </ModalBackdrop>
   );

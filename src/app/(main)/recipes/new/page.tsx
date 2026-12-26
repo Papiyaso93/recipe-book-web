@@ -25,6 +25,7 @@ import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Toast } from "@/components/Toast";
 import { useConfirmLeave } from "@/lib/useConfirmLeave";
+import { Button } from "@/components/Button";
 
 function FormCard({
   title,
@@ -38,7 +39,7 @@ function FormCard({
   return (
     <div className="rounded-2xl border border-border bg-surface p-5">
       <div className="mb-4 flex items-center justify-between">
-        <span className="text-[15px] font-bold text-ink">{title}</span>
+        <span className="text-h2">{title}</span>
         {action}
       </div>
       {children}
@@ -310,7 +311,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   if (step === "import") {
     return (
       <main className="mx-auto max-w-md px-8 py-10">
-        <h1 className="mb-6 text-2xl font-bold text-ink">Nouvelle recette</h1>
+        <h1 className="mb-6 text-display">Nouvelle recette</h1>
         {importMode === "url" ? (
           <ImportFromUrl
             knownIngredientNames={ingredients.map((i) => i.name)}
@@ -335,7 +336,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
 
   return (
     <main className="mx-auto max-w-2xl px-8 py-10">
-      <h1 className="mb-6 text-2xl font-bold text-ink">Nouvelle recette</h1>
+      <h1 className="mb-6 text-display">Nouvelle recette</h1>
 
       <form onSubmit={handleSubmit} noValidate className="flex flex-col gap-4">
         <PhotoPicker draft={photo} onChange={setPhoto} />
@@ -344,7 +345,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
           <div className="flex flex-col gap-3">
             <div>
               <div className="mb-1.5 text-xs font-semibold text-ink">
-                Nom <span className="text-red-500">*</span>
+                Nom <span className="text-danger">*</span>
               </div>
               <input
                 ref={nameRef}
@@ -352,28 +353,28 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
                 onChange={(e) => handleNameChange(e.target.value)}
                 placeholder="Ex. Poulet frit coréen"
                 className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-accent ${
-                  fieldErrors.name ? "border-red-400" : "border-border"
+                  fieldErrors.name ? "border-danger" : "border-border"
                 }`}
               />
               {fieldErrors.name && (
-                <p className="mt-1 text-xs text-red-600">{fieldErrors.name}</p>
+                <p className="mt-1 text-xs text-danger">{fieldErrors.name}</p>
               )}
             </div>
 
             <div className="flex gap-3">
               <div ref={servingsRef} className="flex-1">
                 <div className="mb-1.5 text-xs font-semibold text-ink">
-                  Portions <span className="text-red-500">*</span>
+                  Portions <span className="text-danger">*</span>
                 </div>
                 <NumberField
                   value={servings}
                   onChange={handleServingsChange}
                   className={`w-full rounded-xl border bg-surface px-3.5 py-2.5 text-[15px] text-ink outline-none focus:border-accent ${
-                    fieldErrors.servings ? "border-red-400" : "border-border"
+                    fieldErrors.servings ? "border-danger" : "border-border"
                   }`}
                 />
                 {fieldErrors.servings && (
-                  <p className="mt-1 text-xs text-red-600">{fieldErrors.servings}</p>
+                  <p className="mt-1 text-xs text-danger">{fieldErrors.servings}</p>
                 )}
               </div>
               <div className="flex-1">
@@ -476,7 +477,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
             onChange={setMaterialIds}
           />
           {unmatchedMaterials.length > 0 && (
-            <p className="mt-2 text-xs text-amber-600">
+            <p className="mt-2 text-xs text-warning">
               Matériel détecté non reconnu : {unmatchedMaterials.join(", ")}. Ajoute-le via
               &quot;Ajouter un matériel&quot; si besoin.
             </p>
@@ -507,7 +508,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
                   <button
                     type="button"
                     onClick={() => removeStep(index)}
-                    className="mt-2.5 text-ink-muted hover:text-red-600"
+                    className="mt-2.5 text-ink-muted hover:text-danger"
                   >
                     <DeleteIcon className="h-4 w-4" />
                   </button>
@@ -534,15 +535,11 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
           />
         </FormCard>
 
-        {error && <p className="text-sm text-red-600">{error}</p>}
+        {error && <p className="text-sm text-danger">{error}</p>}
 
-        <button
-          type="submit"
-          disabled={saving}
-          className="w-full rounded-xl bg-accent px-4 py-2 text-[13px] font-semibold text-white disabled:opacity-50"
-        >
+        <Button type="submit" variant="primary" disabled={saving} className="w-full">
           {saving ? "Enregistrement..." : "Créer la recette"}
-        </button>
+        </Button>
       </form>
 
       {pendingHref && (

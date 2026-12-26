@@ -67,7 +67,7 @@ function IngredientCombobox({
             e.target.select();
           }}
           placeholder="Choisir un ingrédient"
-          className="w-full rounded-lg border border-border bg-background px-3 py-1.5 pr-8 text-[14px] text-ink outline-none focus:border-accent"
+          className="w-full rounded-xl border border-border bg-background px-3 py-1.5 pr-8 text-sm text-ink outline-none focus:border-accent"
         />
         <ChevronDownIcon className="pointer-events-none absolute right-2.5 top-1/2 h-3.5 w-3.5 -translate-y-1/2 text-ink-muted" />
       </div>
@@ -293,7 +293,7 @@ export function RecipeIngredientsEditor({
         <div
           key={rowKeys[index]}
           className={`flex flex-col gap-2 rounded-xl border p-3 ${
-            isUnknown ? "border-amber-200 bg-amber-50" : "border-border bg-surface"
+            isUnknown ? "border-warning/40 bg-warning/10" : "border-border bg-surface"
           }`}
         >
           <div className="flex items-center gap-2">
@@ -307,7 +307,7 @@ export function RecipeIngredientsEditor({
               type="button"
               onClick={() => removeRow(index)}
               aria-label="Retirer l'ingrédient"
-              className="flex h-7 w-7 flex-shrink-0 items-center justify-center text-ink-muted hover:text-red-600"
+              className="flex h-7 w-7 flex-shrink-0 items-center justify-center text-ink-muted hover:text-danger"
             >
               <DeleteIcon className="h-4 w-4" />
             </button>
@@ -319,7 +319,7 @@ export function RecipeIngredientsEditor({
               onChange={(quantity) => updateRow(index, { quantity })}
               step="0.1"
               className={`w-20 rounded-lg border bg-background px-3 py-1.5 text-[13px] text-ink outline-none focus:border-accent ${
-                isUnknown ? "border-amber-300" : "border-border"
+                isUnknown ? "border-warning" : "border-border"
               }`}
             />
 
@@ -331,7 +331,7 @@ export function RecipeIngredientsEditor({
           </div>
 
           {isUnknown && (
-            <p className="flex items-center gap-1.5 text-[11px] text-amber-700">
+            <p className="flex items-center gap-1.5 text-[11px] text-warning-tint">
               <WarningIcon className="h-3 w-3 flex-shrink-0" />
               Quantité non convertible en grammes, exclue du calcul des calories.
             </p>
@@ -418,9 +418,9 @@ export function RecipeIngredientsEditor({
       )}
 
       {unknownIngredientNames.length > 0 && (
-        <div className="flex items-start gap-2 rounded-xl border border-amber-200 bg-amber-50 px-3 py-2.5">
-          <WarningIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-amber-600" />
-          <div className="text-xs text-amber-800">
+        <div className="flex items-start gap-2 rounded-xl border border-warning/40 bg-warning/10 px-3 py-2.5">
+          <WarningIcon className="mt-0.5 h-3.5 w-3.5 flex-shrink-0 text-warning" />
+          <div className="text-xs text-warning-tint">
             <p>Quantité non convertible en grammes, donc exclue du total :</p>
             <ul className="mt-1 list-disc pl-4">
               {unknownIngredientNames.map((name) => (

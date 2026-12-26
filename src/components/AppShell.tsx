@@ -62,7 +62,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   }
 
   function linkClasses(href: string) {
-    return `flex items-center gap-2.5 overflow-hidden rounded-[9px] px-2.5 py-2 text-[13px] transition-colors ${
+    return `flex items-center gap-2.5 overflow-hidden rounded-xl px-2.5 py-2 text-[13px] transition-colors ${
       isActive(href) ? "bg-accent/10 font-bold text-accent" : "font-medium text-ink hover:bg-background"
     }`;
   }
@@ -93,7 +93,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
               />
               {collapsed && (
                 <span className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-accent-tint text-[#F3F5EC] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
-                  <PanelOpenIcon className="h-[18px] w-[18px]" />
+                  <PanelOpenIcon className="h-5 w-5" />
                 </span>
               )}
             </span>
@@ -116,7 +116,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         <nav className="flex flex-1 flex-col gap-1">
           {NAV_ITEMS.map(({ href, label, Icon }) => (
             <Link key={href} href={href} title={collapsed ? label : undefined} className={linkClasses(href)}>
-              <Icon className="h-[18px] w-[18px] flex-shrink-0" />
+              <Icon className="h-5 w-5 flex-shrink-0" />
               <NavLabel collapsed={collapsed}>{label}</NavLabel>
             </Link>
           ))}
@@ -124,7 +124,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
 
         <div className="flex flex-col gap-1 border-t border-border pt-3">
           <Link href="/settings" title={collapsed ? "Réglages" : undefined} className={linkClasses("/settings")}>
-            <SettingsIcon className="h-[18px] w-[18px] flex-shrink-0" />
+            <SettingsIcon className="h-5 w-5 flex-shrink-0" />
             <NavLabel collapsed={collapsed}>Réglages</NavLabel>
           </Link>
           <Link href="/account" title={collapsed ? displayName : undefined} className={linkClasses("/account")}>
