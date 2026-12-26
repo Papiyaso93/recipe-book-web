@@ -186,9 +186,7 @@ function UnitDropdown({
         onClick={() => setOpen((v) => !v)}
         className="flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-left text-[13px]"
       >
-        <span className={selected ? "text-ink" : "text-ink-muted"}>
-          {selected ? selected.short_label : "Unité"}
-        </span>
+        <span className={selected ? "text-ink" : "text-ink-muted"}>{selected ? selected.short_label : "—"}</span>
         <ChevronDownIcon className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" />
       </button>
 
@@ -333,7 +331,9 @@ export function RecipeIngredientsEditor({
           {isUnknown && (
             <p className="flex items-center gap-1.5 text-[11px] text-warning-tint">
               <WarningIcon className="h-3 w-3 flex-shrink-0" />
-              Quantité non convertible en grammes, exclue du calcul des calories.
+              {row.unit_id == null
+                ? "Unité non reconnue à l'import : choisis-en une dans la liste pour inclure cette ligne au calcul des calories."
+                : "Pas d'équivalence en grammes pour cette unité avec cet ingrédient, exclue du calcul des calories."}
             </p>
           )}
 
