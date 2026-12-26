@@ -1,10 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
+import { Toast } from "@/components/Toast";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 
@@ -25,6 +26,15 @@ export default function LoginPage() {
   const [email, setEmail] = useState("");
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    if (sessionStorage.getItem("accountDeleted")) {
+      sessionStorage.removeItem("accountDeleted");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setToastMessage("Compte supprimé");
+    }
+  }, []);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -100,6 +110,8 @@ export default function LoginPage() {
           </form>
         )}
       </div>
+
+      <Toast message={toastMessage} onHide={() => setToastMessage(null)} />
     </main>
   );
 }
