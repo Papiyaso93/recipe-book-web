@@ -407,8 +407,8 @@ function RecipeDetail() {
               </span>
             </button>
           ) : (
-            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-accent/10">
-              <PlaceholderIcon className="h-7 w-7 text-accent" />
+            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-border">
+              <PlaceholderIcon className="h-7 w-7 text-ink-muted" />
             </div>
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -535,17 +535,17 @@ function RecipeDetail() {
         <div className={styles.sidebar}>
           <div className="grid grid-cols-3 gap-2">
             <div className="rounded-xl border border-border bg-surface p-2 text-center">
-              <ServingsIcon className="mx-auto h-4 w-4 text-accent" />
+              <ServingsIcon className="mx-auto h-4 w-4 text-ink-muted" />
               <p className="mt-1 text-sm font-bold text-ink">{recipe.servings}</p>
               <p className="text-[11px] text-ink">Portion{recipe.servings > 1 ? "s" : ""}</p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-2 text-center">
-              <ClockIcon className="mx-auto h-4 w-4 text-accent" />
+              <ClockIcon className="mx-auto h-4 w-4 text-ink-muted" />
               <p className="mt-1 text-sm font-bold text-ink">{recipe.prep_time_minutes} min</p>
               <p className="text-[11px] text-ink">Préparation</p>
             </div>
             <div className="rounded-xl border border-border bg-surface p-2 text-center">
-              <CookTimeIcon className="mx-auto h-4 w-4 text-accent" />
+              <CookTimeIcon className="mx-auto h-4 w-4 text-ink-muted" />
               <p className="mt-1 text-sm font-bold text-ink">{recipe.cook_time_minutes} min</p>
               <p className="text-[11px] text-ink">Cuisson</p>
             </div>
@@ -561,29 +561,29 @@ function RecipeDetail() {
           {knownMacros.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
               <p className="mb-3 flex items-center gap-2 text-h2">
-                <CaloriesIcon className="h-4 w-4 text-accent" />
+                <CaloriesIcon className="h-4 w-4 text-secondary" />
                 Valeurs nutritionnelles
               </p>
               <div className="mb-3 flex rounded-lg border border-border p-0.5 text-xs font-medium">
                 <button
                   onClick={() => setShowNutritionTotal(false)}
-                  className={`flex-1 rounded-md py-1.5 text-ink ${!showNutritionTotal ? "bg-accent/10" : ""}`}
+                  className={`flex-1 rounded-md py-1.5 ${!showNutritionTotal ? "bg-secondary font-semibold text-white" : "text-ink"}`}
                 >
                   Par portion
                 </button>
                 <button
                   onClick={() => setShowNutritionTotal(true)}
-                  className={`flex-1 rounded-md py-1.5 text-ink ${showNutritionTotal ? "bg-accent/10" : ""}`}
+                  className={`flex-1 rounded-md py-1.5 ${showNutritionTotal ? "bg-secondary font-semibold text-white" : "text-ink"}`}
                 >
                   Recette entière
                 </button>
               </div>
-              <div className="rounded-lg bg-accent/10 py-3 text-center">
-                <span className="text-2xl font-bold text-ink">
+              <div className="rounded-lg bg-secondary/10 py-3 text-center">
+                <span className="text-2xl font-bold text-secondary-tint">
                   {hasExcludedRows && "~"}
                   {nutritionTotals.calories}
                 </span>
-                <span className="text-xs text-ink-muted"> kcal</span>
+                <span className="text-xs text-secondary"> kcal</span>
               </div>
               {hasExcludedRows && (
                 <p className="mt-2 text-[11px] text-ink-muted">
@@ -591,15 +591,15 @@ function RecipeDetail() {
                 </p>
               )}
               <div className="mt-2 grid grid-cols-3 gap-2">
-                <div className="rounded-lg bg-accent/10 py-2 text-center">
+                <div className="rounded-lg bg-secondary/10 py-2 text-center">
                   <p className="text-xs font-semibold text-ink">{nutritionTotals.proteins}g</p>
                   <p className="text-[10px] text-ink-muted">Protéines</p>
                 </div>
-                <div className="rounded-lg bg-accent/10 py-2 text-center">
+                <div className="rounded-lg bg-secondary/10 py-2 text-center">
                   <p className="text-xs font-semibold text-ink">{nutritionTotals.carbs}g</p>
                   <p className="text-[10px] text-ink-muted">Glucides</p>
                 </div>
-                <div className="rounded-lg bg-accent/10 py-2 text-center">
+                <div className="rounded-lg bg-secondary/10 py-2 text-center">
                   <p className="text-xs font-semibold text-ink">{nutritionTotals.fat}g</p>
                   <p className="text-[10px] text-ink-muted">Lipides</p>
                 </div>
@@ -610,7 +610,7 @@ function RecipeDetail() {
           {recipe.source_url && (
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h2 className="mb-3 flex items-center gap-2 text-h2">
-                <SourceReferenceIcon className="h-4 w-4 text-accent" />
+                <SourceReferenceIcon className="h-4 w-4 text-ink-muted" />
                 Source
               </h2>
               {(() => {
@@ -645,7 +645,7 @@ function RecipeDetail() {
                 <div className="rounded-2xl border border-border bg-surface p-5">
                   <div className="mb-3 flex items-center justify-between">
                     <h2 className="flex items-center gap-2 text-h2">
-                      <IngredientsSectionIcon className="h-4 w-4 text-accent" />
+                      <IngredientsSectionIcon className="h-4 w-4 text-ink-muted" />
                       Ingrédients{" "}
                       <span className="font-normal text-ink-muted">
                         ({recipeIngredients.length})
@@ -715,7 +715,7 @@ function RecipeDetail() {
           {recipeMaterials.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h2 className="mb-3 flex items-center gap-2 text-h2">
-                <MaterialsIcon className="h-4 w-4 text-accent" />
+                <MaterialsIcon className="h-4 w-4 text-ink-muted" />
                 Matériels
               </h2>
               <ul className="flex flex-wrap gap-2">
@@ -734,13 +734,13 @@ function RecipeDetail() {
           {recipe.steps.length > 0 && (
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h2 className="mb-3 flex items-center gap-2 text-h2">
-                <StepsSectionIcon className="h-4 w-4 text-accent" />
+                <StepsSectionIcon className="h-4 w-4 text-ink-muted" />
                 Étapes
               </h2>
               <ol className="flex flex-col gap-3">
                 {recipe.steps.map((step, index) => (
                   <li key={index} className="flex items-start gap-3 text-sm text-ink">
-                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-accent/10 text-xs font-semibold text-accent">
+                    <span className="flex h-6 w-6 shrink-0 items-center justify-center rounded-full bg-background text-xs font-semibold text-ink-muted">
                       {index + 1}
                     </span>
                     <span className="pt-0.5">{step}</span>
@@ -753,7 +753,7 @@ function RecipeDetail() {
           {isOwner && (
             <div className="rounded-2xl border border-border bg-surface p-5">
               <h2 className="mb-3 flex items-center gap-2 text-h2">
-                <NotesSectionIcon className="h-4 w-4 text-accent" />
+                <NotesSectionIcon className="h-4 w-4 text-ink-muted" />
                 Notes
               </h2>
               <form onSubmit={handleAddNote} className="mb-3 flex gap-2">
