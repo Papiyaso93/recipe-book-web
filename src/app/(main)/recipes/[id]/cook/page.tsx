@@ -151,7 +151,7 @@ function CookingMode() {
 
   const CloseButton = (
     <button
-      onClick={() => router.push(`/recipes/${id}`)}
+      onClick={() => router.replace(`/recipes/${id}`)}
       aria-label="Fermer le mode cuisine"
       className="flex h-8 w-8 items-center justify-center rounded-full border border-border bg-surface text-ink-muted shadow-sm"
     >
@@ -293,7 +293,7 @@ function CookingMode() {
           </div>
           <div className="p-4">
             <button
-              onClick={() => router.push(`/recipes/${id}`)}
+              onClick={() => router.replace(`/recipes/${id}`)}
               className="w-full rounded-xl bg-accent py-4 text-base font-semibold text-white"
             >
               Fermer
