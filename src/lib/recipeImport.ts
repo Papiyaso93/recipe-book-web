@@ -1,6 +1,12 @@
 import { getSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
 import { authHeaders } from "@/lib/supabase/client";
 
+// Anthropic downscale de toute façon les images au-delà de cette taille avant lecture —
+// recompresser côté client évite de dépasser la limite de requête de Vercel (4.5 Mo) avec
+// une photo brute de téléphone (qui peut facilement faire plusieurs Mo).
+const MAX_IMAGE_DIMENSION = 1568;
+const JPEG_QUALITY = 0.85;
+
 export interface ExtractedIngredient {
   name: string;
   matchedName: string | null;
@@ -57,17 +63,52 @@ function fileToBase64(file: File): Promise<string> {
   });
 }
 
+function loadImage(file: File): Promise<HTMLImageElement> {
+  return new Promise((resolve, reject) => {
+    const img = new Image();
+    const url = URL.createObjectURL(file);
+    img.onload = () => resolve(img);
+    img.onerror = () => {
+      URL.revokeObjectURL(url);
+      reject(new Error("image decode failed"));
+    };
+    img.src = url;
+  });
+}
+
+async function fileToCompressedImage(file: File): Promise<{ mediaType: string; data: string }> {
+  try {
+    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
+      throw new Error("not a raster image");
+    }
+
+    const img = await loadImage(file);
+    const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(img.width, img.height));
+    const width = Math.round(img.width * scale);
+    const height = Math.round(img.height * scale);
+
+    const canvas = document.createElement("canvas");
+    canvas.width = width;
+    canvas.height = height;
+    const ctx = canvas.getContext("2d");
+    if (!ctx) throw new Error("no 2d context");
+    ctx.drawImage(img, 0, 0, width, height);
+    URL.revokeObjectURL(img.src);
+
+    const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
+    return { mediaType: "image/jpeg", data: dataUrl.split(",")[1] ?? "" };
+  } catch {
+    // Image non décodable côté navigateur (format exotique, etc.) — on retombe sur l'envoi brut.
+    return { mediaType: file.type || "image/jpeg", data: await fileToBase64(file) };
+  }
+}
+
 export async function importRecipeFromPhotos(
   files: File[],
   knownIngredientNames: string[]
 ): Promise<{ draft: ExtractedRecipeDraft } | { error: ImportErrorCode }> {
   try {
-    const images = await Promise.all(
-      files.map(async (file) => ({
-        mediaType: file.type || "image/jpeg",
-        data: await fileToBase64(file),
-      }))
-    );
+    const images = await Promise.all(files.map(fileToCompressedImage));
 
     const apiKey = await getSetting(ANTHROPIC_API_KEY_SETTING);
 
