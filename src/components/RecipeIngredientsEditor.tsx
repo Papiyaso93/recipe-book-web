@@ -28,11 +28,13 @@ function IngredientCombobox({
   value,
   onChange,
   onRequestCreate,
+  fallbackLabel,
 }: {
   ingredients: Ingredient[];
   value: string | null;
   onChange: (id: string) => void;
   onRequestCreate: (name: string) => void;
+  fallbackLabel?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [query, setQuery] = useState("");
@@ -56,14 +58,14 @@ function IngredientCombobox({
     <div ref={containerRef} className="relative flex-1">
       <div className="relative">
         <input
-          value={open ? query : selected?.name ?? ""}
+          value={open ? query : selected?.name ?? fallbackLabel ?? ""}
           onChange={(e) => {
             setQuery(e.target.value);
             if (!open) setOpen(true);
           }}
           onFocus={(e) => {
             setOpen(true);
-            setQuery(selected?.name ?? "");
+            setQuery(selected?.name ?? fallbackLabel ?? "");
             e.target.select();
           }}
           placeholder="Choisir un ingrédient"
@@ -287,19 +289,21 @@ export function RecipeIngredientsEditor({
       {rows.map((row, index) => {
         const isUnknown =
           row.ingredient_id != null && !row.excluded_from_calories && macrosByRow[index] == null;
+        const isUnmatchedImport = row.ingredient_id == null && row.raw_name.trim().length > 0;
         return (
         <div
           key={rowKeys[index]}
           className={`flex flex-col gap-2 rounded-xl border p-3 ${
-            isUnknown ? "border-warning/40 bg-warning/10" : "border-border bg-surface"
+            isUnknown || isUnmatchedImport ? "border-warning/40 bg-warning/10" : "border-border bg-surface"
           }`}
         >
           <div className="flex items-center gap-2">
             <IngredientCombobox
               ingredients={ingredients}
               value={row.ingredient_id}
-              onChange={(id) => updateRow(index, { ingredient_id: id })}
+              onChange={(id) => updateRow(index, { ingredient_id: id, raw_name: "" })}
               onRequestCreate={(name) => setCreatingForRow({ rowIndex: index, name })}
+              fallbackLabel={row.raw_name || undefined}
             />
             <button
               type="button"
@@ -334,6 +338,20 @@ export function RecipeIngredientsEditor({
               {row.unit_id == null
                 ? "Unité non reconnue à l'import : choisis-en une dans la liste pour inclure cette ligne au calcul des calories."
                 : "Pas d'équivalence en grammes pour cette unité avec cet ingrédient, exclue du calcul des calories."}
+            </p>
+          )}
+
+          {isUnmatchedImport && (
+            <p className="flex items-center gap-1.5 text-[11px] text-warning-tint">
+              <WarningIcon className="h-3 w-3 flex-shrink-0" />
+              Ingrédient détecté non reconnu : « {row.raw_name} ».
+              <button
+                type="button"
+                onClick={() => setCreatingForRow({ rowIndex: index, name: row.raw_name })}
+                className="font-medium text-accent underline-offset-2 hover:underline"
+              >
+                Créer « {row.raw_name} »
+              </button>
             </p>
           )}
 
@@ -444,7 +462,7 @@ export function RecipeIngredientsEditor({
           onClose={() => setCreatingForRow(null)}
           onSaved={(_message, ingredient) => {
             onIngredientCreated(ingredient);
-            updateRow(creatingForRow.rowIndex, { ingredient_id: ingredient.id });
+            updateRow(creatingForRow.rowIndex, { ingredient_id: ingredient.id, raw_name: "" });
             setCreatingForRow(null);
           }}
         />
