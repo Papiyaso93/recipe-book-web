@@ -78,7 +78,7 @@ function OnboardingForm({ onDone }: { onDone: () => void }) {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6">
+    <main className="flex min-h-dvh items-center justify-center bg-background px-6">
       <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-7 shadow-[0_4px_16px_rgba(44,44,42,0.06)]">
         <div className="mb-6 flex flex-col items-center text-center">
           <Image src="/logo.svg" alt="" width={44} height={44} className="mb-3 rounded-[10px]" />
@@ -129,7 +129,7 @@ function AuthGateInner({ children, shell }: { children: React.ReactNode; shell: 
 
   if (profileLoading && !profile) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
+      <main className="flex min-h-dvh items-center justify-center">
         <p className="text-caption">Chargement...</p>
       </main>
     );
@@ -160,7 +160,7 @@ export function AuthGate({
 
   if (sessionLoading || !session) {
     return (
-      <main className="flex min-h-screen items-center justify-center">
+      <main className="flex min-h-dvh items-center justify-center">
         <p className="text-caption">Chargement...</p>
       </main>
     );

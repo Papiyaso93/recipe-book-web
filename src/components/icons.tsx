@@ -55,4 +55,6 @@ export {
   Sun as LightThemeIcon,
   Moon as DarkThemeIcon,
   Monitor as SystemThemeIcon,
+  Library as LibraryTabIcon,
+  CircleUserRound as ProfileTabIcon,
 } from "lucide-react";

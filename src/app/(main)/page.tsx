@@ -68,6 +68,7 @@ function RecipesList() {
   const [units, setUnits] = useState<Unit[]>([]);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
+  const [isMobileSearchOpen, setIsMobileSearchOpen] = useState(false);
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>("recentFirst");
@@ -274,13 +275,13 @@ function RecipesList() {
   }
 
   return (
-    <main className="relative mx-auto min-h-screen max-w-4xl px-8 py-10">
+    <main className="relative mx-auto min-h-dvh max-w-4xl px-8 py-10">
       <div className="mb-5">
         <h1 className="text-display">Recettes</h1>
       </div>
 
       <div className="mb-5 flex flex-col gap-2.5">
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="hidden flex-wrap items-center gap-2 md:flex">
           <div className="relative min-w-[220px] flex-1">
             <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
             <input
@@ -357,11 +358,114 @@ function RecipesList() {
             )}
           </Dropdown>
 
-          <Button variant="primary" onClick={() => setShowCreateModal(true)}>
-            <AddIcon className="h-4 w-4" />
-            Nouvelle recette
-          </Button>
+          <div className="hidden md:block">
+            <Button variant="primary" onClick={() => setShowCreateModal(true)}>
+              <AddIcon className="h-4 w-4" />
+              Nouvelle recette
+            </Button>
+          </div>
         </div>
+
+        <div className="flex items-center gap-2 md:hidden">
+          {isMobileSearchOpen ? (
+            <>
+              <div className="relative flex-1">
+                <SearchIcon className="pointer-events-none absolute left-3 top-1/2 h-4 w-4 -translate-y-1/2 text-ink-muted" />
+                <input
+                  autoFocus
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Rechercher une recette"
+                  className="w-full rounded-xl border border-accent bg-surface py-2.5 pl-9 pr-3.5 text-sm text-ink outline-none placeholder:text-ink-muted"
+                />
+              </div>
+              <button
+                onClick={() => {
+                  setIsMobileSearchOpen(false);
+                  setSearch("");
+                }}
+                className="flex-shrink-0 text-[13px] font-semibold text-accent"
+              >
+                Annuler
+              </button>
+            </>
+          ) : (
+            <>
+              <button
+                onClick={() => setIsMobileSearchOpen(true)}
+                aria-label="Rechercher une recette"
+                className="flex h-[38px] w-[38px] flex-shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-ink hover:bg-background"
+              >
+                <SearchIcon className="h-4 w-4" />
+              </button>
+
+              <button
+                onClick={() => setShowFilters((v) => !v)}
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
+                  hasActiveFilters || favoritesOnly || showFilters
+                    ? "border-accent bg-accent/10 text-accent"
+                    : "border-border bg-surface text-ink hover:bg-background"
+                }`}
+              >
+                <FilterIcon className="h-4 w-4" />
+                Filtres
+                {(hasActiveFilters || favoritesOnly) && (
+                  <span className="flex h-4 min-w-4 items-center justify-center rounded-full bg-accent px-1 text-[11px] text-white">
+                    {typeDePlatIds.size +
+                      regimeIds.size +
+                      Object.values(characteristics).filter(Boolean).length +
+                      (favoritesOnly ? 1 : 0)}
+                  </span>
+                )}
+              </button>
+
+              <Dropdown
+                trigger={({ open, toggle }) => (
+                  <button
+                    onClick={toggle}
+                    className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
+                      open
+                        ? "border-accent bg-accent/10 text-accent"
+                        : "border-border bg-surface text-ink hover:bg-background"
+                    }`}
+                  >
+                    <DisplayOptionsIcon className="h-4 w-4" />
+                    Trier
+                  </button>
+                )}
+                panelClassName="right-0 top-[calc(100%+6px)] w-[220px] p-3"
+              >
+                {() => (
+                  <div className="flex flex-col gap-0.5">
+                    {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
+                      <button
+                        key={key}
+                        onClick={() => updateSortOrder(key)}
+                        className={`flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
+                          sortOrder === key
+                            ? "bg-accent/10 font-semibold text-accent"
+                            : "text-ink hover:bg-background"
+                        }`}
+                      >
+                        {SORT_LABELS[key]}
+                        {sortOrder === key && <CheckIcon className="h-3.5 w-3.5" />}
+                      </button>
+                    ))}
+                  </div>
+                )}
+              </Dropdown>
+            </>
+          )}
+        </div>
+
+        <button
+          type="button"
+          onClick={() => setShowCreateModal(true)}
+          aria-label="Nouvelle recette"
+          className="fixed bottom-20 right-4 z-30 flex h-12 w-12 items-center justify-center rounded-full bg-accent text-white shadow-[0_4px_16px_rgba(44,44,42,0.2)] md:hidden"
+        >
+          <AddIcon className="h-5 w-5" />
+        </button>
 
         {showFilters && (
           <RecipeFilterPanel
@@ -380,6 +484,8 @@ function RecipesList() {
               setRegimeIds(new Set());
               setCharacteristics(emptyCharacteristicFilters);
             }}
+            favoritesOnly={favoritesOnly}
+            onToggleFavoritesOnly={() => setFavoritesOnly((v) => !v)}
           />
         )}
       </div>
