@@ -264,7 +264,9 @@ export async function POST(req: NextRequest) {
   }
 
   if (!anthropicRes.ok) {
-    console.error("import-recipe-url: échec de l'appel Anthropic", anthropicRes.status, data);
+    console.error(
+      `import-recipe-url: échec de l'appel Anthropic ${anthropicRes.status} ${JSON.stringify(data)}`
+    );
     return NextResponse.json({ error: "extraction_failed" }, { status: 502 });
   }
 

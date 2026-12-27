@@ -35,7 +35,8 @@ export type ImportErrorCode =
   | "insufficient_credits"
   | "extraction_failed"
   | "network_error"
-  | "unauthorized";
+  | "unauthorized"
+  | "unsupported_image";
 
 export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
   no_api_key: "Aucune clé API Anthropic configurée — ajoute-la dans Réglages.",
@@ -49,57 +50,31 @@ export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
   extraction_failed: "Impossible d'extraire la recette, réessaie.",
   network_error: "Impossible de contacter le service d'import — vérifie ta connexion.",
   unauthorized: "Tu dois être connecté pour importer une recette.",
+  unsupported_image: "Ce format d'image n'a pas pu être lu, essaie une autre photo.",
 };
 
-function fileToBase64(file: File): Promise<string> {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => {
-      const result = reader.result as string;
-      resolve(result.split(",")[1] ?? "");
-    };
-    reader.onerror = () => reject(reader.error);
-    reader.readAsDataURL(file);
-  });
-}
-
-function loadImage(file: File): Promise<HTMLImageElement> {
-  return new Promise((resolve, reject) => {
-    const img = new Image();
-    const url = URL.createObjectURL(file);
-    img.onload = () => resolve(img);
-    img.onerror = () => {
-      URL.revokeObjectURL(url);
-      reject(new Error("image decode failed"));
-    };
-    img.src = url;
-  });
-}
-
+// createImageBitmap() décode via le codec de la plateforme (contrairement à <img>, qui sur
+// certains WebKit ne décode pas toujours le HEIC des photos iPhone) et repasse systématiquement
+// par un canvas, donc tout ce qu'on envoie à l'API est forcément un JPEG — jamais le format
+// d'origine (HEIC, etc.) qu'Anthropic n'accepte pas.
 async function fileToCompressedImage(file: File): Promise<{ mediaType: string; data: string }> {
+  const bitmap = await createImageBitmap(file);
   try {
-    if (!file.type.startsWith("image/") || file.type === "image/svg+xml") {
-      throw new Error("not a raster image");
-    }
-
-    const img = await loadImage(file);
-    const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(img.width, img.height));
-    const width = Math.round(img.width * scale);
-    const height = Math.round(img.height * scale);
+    const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(bitmap.width, bitmap.height));
+    const width = Math.round(bitmap.width * scale);
+    const height = Math.round(bitmap.height * scale);
 
     const canvas = document.createElement("canvas");
     canvas.width = width;
     canvas.height = height;
     const ctx = canvas.getContext("2d");
     if (!ctx) throw new Error("no 2d context");
-    ctx.drawImage(img, 0, 0, width, height);
-    URL.revokeObjectURL(img.src);
+    ctx.drawImage(bitmap, 0, 0, width, height);
 
     const dataUrl = canvas.toDataURL("image/jpeg", JPEG_QUALITY);
     return { mediaType: "image/jpeg", data: dataUrl.split(",")[1] ?? "" };
-  } catch {
-    // Image non décodable côté navigateur (format exotique, etc.) — on retombe sur l'envoi brut.
-    return { mediaType: file.type || "image/jpeg", data: await fileToBase64(file) };
+  } finally {
+    bitmap.close();
   }
 }
 
@@ -107,9 +82,14 @@ export async function importRecipeFromPhotos(
   files: File[],
   knownIngredientNames: string[]
 ): Promise<{ draft: ExtractedRecipeDraft } | { error: ImportErrorCode }> {
+  let images: { mediaType: string; data: string }[];
   try {
-    const images = await Promise.all(files.map(fileToCompressedImage));
+    images = await Promise.all(files.map(fileToCompressedImage));
+  } catch {
+    return { error: "unsupported_image" };
+  }
 
+  try {
     const apiKey = await getSetting(ANTHROPIC_API_KEY_SETTING);
 
     const res = await fetch("/api/import-recipe", {
