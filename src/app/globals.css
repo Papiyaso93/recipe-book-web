@@ -1,8 +1,11 @@
 @import "tailwindcss";
 
-/* Palette "Matcha" reprise de l'app iOS (AppTheme.swift) — mode clair uniquement pour
-   l'instant, le mode sombre viendra dans un second temps. */
-@theme inline {
+/* Palette "Matcha" reprise de l'app iOS (AppTheme.swift). Mode sombre : voir .dark
+   ci-dessous — mêmes variables, valeurs éclaircies/assombries pour rester lisibles.
+   Pas de "inline" ici : ces tokens doivent rester des var() pour que .dark puisse
+   les redéfinir au runtime (avec "inline" Tailwind fige la valeur en dur dans
+   chaque utilitaire au build, ce qui casse le mode sombre). */
+@theme {
   --color-background: #f7f8f3;
   --color-surface: #ffffff;
   --color-border: #e3e6dc;
@@ -17,9 +20,38 @@
   --color-calorie: #ba7517;
   --color-ink: #2c2c2a;
   --color-ink-muted: #6b6d63;
+}
 
+@theme inline {
   --font-sans: var(--font-geist-sans);
   --font-mono: var(--font-geist-mono);
+}
+
+/* Transition douce lors d'un changement de thème (voir applyTheme dans lib/theme.ts,
+   qui ajoute/retire cette classe le temps du changement). Scopé pour ne pas affecter
+   les transitions normales (hover, etc.) du reste de l'app. */
+.theme-transition,
+.theme-transition * {
+  transition: background-color 200ms ease, border-color 200ms ease, color 200ms ease,
+    fill 200ms ease, stroke 200ms ease !important;
+}
+
+.dark {
+  color-scheme: dark;
+  --color-background: #171a12;
+  --color-surface: #1f2318;
+  --color-border: #333829;
+  --color-accent: #8bc34a;
+  --color-accent-tint: #cde9a6;
+  --color-secondary: #e2935f;
+  --color-secondary-tint: #f3c9a8;
+  --color-danger: #e2605a;
+  --color-danger-tint: #f4b3af;
+  --color-warning: #e3a83f;
+  --color-warning-tint: #f3d28f;
+  --color-calorie: #e0954a;
+  --color-ink: #eceee4;
+  --color-ink-muted: #9a9d8d;
 }
 
 /* Échelle typographique du design system — voir docs/design-system.md.
