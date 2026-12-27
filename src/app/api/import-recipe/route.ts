@@ -92,6 +92,7 @@ export async function POST(req: NextRequest) {
   }
 
   if (!anthropicRes.ok) {
+    console.error("import-recipe: échec de l'appel Anthropic", anthropicRes.status, data);
     return NextResponse.json({ error: "extraction_failed" }, { status: 502 });
   }
 
@@ -100,6 +101,7 @@ export async function POST(req: NextRequest) {
     .find((text: string | undefined) => !!text);
 
   if (!rawText) {
+    console.error("import-recipe: réponse Anthropic sans texte exploitable", data);
     return NextResponse.json({ error: "extraction_failed" }, { status: 502 });
   }
 
@@ -113,6 +115,7 @@ export async function POST(req: NextRequest) {
   try {
     extracted = JSON.parse(cleaned);
   } catch {
+    console.error("import-recipe: JSON non parsable depuis la réponse Anthropic", cleaned);
     return NextResponse.json({ error: "extraction_failed" }, { status: 502 });
   }
 
