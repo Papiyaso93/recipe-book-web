@@ -1,6 +1,6 @@
 "use client";
 
-import { Suspense, useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useState } from "react";
 import { useParams, useRouter, useSearchParams } from "next/navigation";
 import Link from "next/link";
 import { FocusedImage } from "@/components/FocusedImage";
@@ -9,7 +9,7 @@ import { Button } from "@/components/Button";
 import { Toast } from "@/components/Toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CHARACTERISTICS } from "@/components/RecipeFilterPanel";
-import { useClickOutside } from "@/lib/useClickOutside";
+import { Dropdown } from "@/components/Dropdown";
 import { useSession } from "@/lib/supabase/useSession";
 import styles from "./recipe-detail.module.css";
 import { supabase } from "@/lib/supabase/client";
@@ -93,11 +93,8 @@ function RecipeDetail() {
   const [shoppingListedIds, setShoppingListedIds] = useState<Set<string>>(new Set());
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [showNutritionTotal, setShowNutritionTotal] = useState(false);
-  const [showActionsMenu, setShowActionsMenu] = useState(false);
   const [showPhotoLightbox, setShowPhotoLightbox] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
-  const actionsMenuRef = useRef<HTMLDivElement>(null);
-  useClickOutside(actionsMenuRef, () => setShowActionsMenu(false), showActionsMenu);
 
   async function loadNotes() {
     const { data } = await supabase
@@ -443,19 +440,24 @@ function RecipeDetail() {
                 </button>
               )}
               {isOwner && (
-                <div ref={actionsMenuRef} className="relative shrink-0">
-                  <button
-                    onClick={() => setShowActionsMenu((v) => !v)}
-                    aria-label="Actions"
-                    className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
-                  >
-                    <MoreIcon className="h-5 w-5 text-ink" />
-                  </button>
-                  {showActionsMenu && (
-                    <div className="absolute right-0 top-9 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
+                <Dropdown
+                  containerClassName="relative shrink-0"
+                  trigger={({ toggle }) => (
+                    <button
+                      onClick={toggle}
+                      aria-label="Actions"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
+                    >
+                      <MoreIcon className="h-5 w-5 text-ink" />
+                    </button>
+                  )}
+                  panelClassName="right-0 top-9 w-44 p-1"
+                >
+                  {(close) => (
+                    <>
                       <Link
                         href={`/recipes/${id}/edit`}
-                        onClick={() => setShowActionsMenu(false)}
+                        onClick={close}
                         className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
                       >
                         <EditIcon className="h-4 w-4" />
@@ -465,12 +467,12 @@ function RecipeDetail() {
                         recipeId={id}
                         recipeName={recipe.name}
                         variant="menuItem"
-                        onTriggered={() => setShowActionsMenu(false)}
+                        onTriggered={close}
                         onStatusChange={(status) => setShareStatus(status === "idle" ? null : status)}
                       />
                       <button
                         onClick={() => {
-                          setShowActionsMenu(false);
+                          close();
                           setShowDeleteConfirm(true);
                         }}
                         className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
@@ -478,9 +480,9 @@ function RecipeDetail() {
                         <DeleteIcon className="h-4 w-4" />
                         Supprimer
                       </button>
-                    </div>
+                    </>
                   )}
-                </div>
+                </Dropdown>
               )}
               {!isOwner && (
                 <button

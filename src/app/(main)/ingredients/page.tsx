@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/supabase/useProfile";
 import type { Ingredient, IngredientGroup } from "@/lib/supabase/types";
@@ -8,7 +8,7 @@ import { resolveIngredientsNutrition } from "@/lib/nutrition";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { IngredientDialog } from "@/components/IngredientDialog";
 import { Toast } from "@/components/Toast";
-import { useClickOutside } from "@/lib/useClickOutside";
+import { Dropdown, DropdownMenuItem } from "@/components/Dropdown";
 import {
   AddIcon,
   ChevronDownIcon,
@@ -76,47 +76,44 @@ function RowActionsMenu({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  useClickOutside(containerRef, () => setOpen(false), open);
-
   return (
-    <div ref={containerRef} className="relative inline-block">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={`Actions pour ${ingredientName}`}
-        className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:bg-background"
-      >
-        <MoreIcon className="h-4 w-4" />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-8 z-10 w-36 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
-          <button
-            type="button"
+    <Dropdown
+      trigger={({ toggle }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={`Actions pour ${ingredientName}`}
+          className="flex h-7 w-7 items-center justify-center rounded-md text-ink-muted hover:bg-background"
+        >
+          <MoreIcon className="h-4 w-4" />
+        </button>
+      )}
+      panelClassName="right-0 top-8 w-36 p-1"
+    >
+      {(close) => (
+        <>
+          <DropdownMenuItem
+            icon={EditIcon}
             onClick={() => {
-              setOpen(false);
+              close();
               onEdit();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-ink hover:bg-background"
           >
-            <EditIcon className="h-4 w-4" />
             Modifier
-          </button>
-          <button
-            type="button"
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            icon={DeleteIcon}
+            danger
             onClick={() => {
-              setOpen(false);
+              close();
               onDelete();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
           >
-            <DeleteIcon className="h-4 w-4" />
             Supprimer
-          </button>
-        </div>
+          </DropdownMenuItem>
+        </>
       )}
-    </div>
+    </Dropdown>
   );
 }
 

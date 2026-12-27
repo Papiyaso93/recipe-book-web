@@ -21,6 +21,7 @@ import {
   WarningIcon,
 } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
+import { InlineSelect } from "@/components/InlineSelect";
 import { useClickOutside } from "@/lib/useClickOutside";
 
 function IngredientCombobox({
@@ -174,45 +175,20 @@ function UnitDropdown({
   value: string | null;
   onChange: (id: string) => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useClickOutside(containerRef, () => setOpen(false), open);
-
   const selected = units.find((u) => u.id === value) ?? null;
 
   return (
-    <div ref={containerRef} className="relative w-24 flex-shrink-0">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-left text-[13px]"
-      >
-        <span className={selected ? "text-ink" : "text-ink-muted"}>{selected ? selected.short_label : "—"}</span>
-        <ChevronDownIcon className="h-3.5 w-3.5 flex-shrink-0 text-ink-muted" />
-      </button>
-
-      {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-56 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
-          {units.map((unit) => (
-            <button
-              key={unit.id}
-              type="button"
-              onClick={() => {
-                onChange(unit.id);
-                setOpen(false);
-              }}
-              className={`flex w-full items-center justify-between px-3 py-2 text-left text-[13px] hover:bg-background ${
-                unit.id === value ? "font-medium text-accent" : "text-ink"
-              }`}
-            >
-              {unit.short_label}
-              {unit.id === value && <CheckIcon className="h-3.5 w-3.5 flex-shrink-0" />}
-            </button>
-          ))}
-        </div>
-      )}
-    </div>
+    <InlineSelect
+      className="w-24 flex-shrink-0"
+      buttonClassName={`flex w-full items-center justify-between gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-left text-[13px] ${
+        selected ? "text-ink" : "text-ink-muted"
+      }`}
+      chevronClassName="h-3.5 w-3.5 flex-shrink-0 text-ink-muted"
+      value={value}
+      placeholder="—"
+      options={units.map((unit) => ({ value: unit.id, label: unit.short_label }))}
+      onChange={onChange}
+    />
   );
 }
 

@@ -1,11 +1,11 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
-import { useClickOutside } from "@/lib/useClickOutside";
 import { Toast } from "@/components/Toast";
 import { EmptyState } from "@/components/EmptyState";
+import { Dropdown } from "@/components/Dropdown";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -58,10 +58,6 @@ function ShoppingList() {
   const [recipes, setRecipes] = useState<Pick<Recipe, "id" | "name">[]>([]);
   const [loading, setLoading] = useState(true);
   const [grouping, setGrouping] = useState<Grouping>("category");
-  const [showDisplayOptions, setShowDisplayOptions] = useState(false);
-  const displayOptionsRef = useRef<HTMLDivElement>(null);
-
-  useClickOutside(displayOptionsRef, () => setShowDisplayOptions(false), showDisplayOptions);
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
@@ -271,21 +267,24 @@ function ShoppingList() {
 
       {!loading && items.length > 0 && (
         <div className="mb-4 flex items-center justify-between">
-          <div className="relative" ref={displayOptionsRef}>
-            <button
-              onClick={() => setShowDisplayOptions((v) => !v)}
-              className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
-                showDisplayOptions
-                  ? "border-accent bg-accent/10 text-accent"
-                  : "border-border bg-surface text-ink hover:bg-background"
-              }`}
-            >
-              <DisplayOptionsIcon className="h-4 w-4" />
-              Affichage
-            </button>
-
-            {showDisplayOptions && (
-              <div className="absolute left-0 top-[calc(100%+6px)] z-10 w-[200px] rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
+          <Dropdown
+            trigger={({ open, toggle }) => (
+              <button
+                onClick={toggle}
+                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
+                  open
+                    ? "border-accent bg-accent/10 text-accent"
+                    : "border-border bg-surface text-ink hover:bg-background"
+                }`}
+              >
+                <DisplayOptionsIcon className="h-4 w-4" />
+                Affichage
+              </button>
+            )}
+            panelClassName="left-0 top-[calc(100%+6px)] w-[200px] p-3"
+          >
+            {() => (
+              <>
                 <p className="mb-1 text-xs font-semibold text-ink">Grouper par</p>
                 <div className="flex flex-col gap-0.5">
                   {(Object.keys(GROUPING_LABELS) as Grouping[]).map((key) => (
@@ -303,9 +302,9 @@ function ShoppingList() {
                     </button>
                   ))}
                 </div>
-              </div>
+              </>
             )}
-          </div>
+          </Dropdown>
           <button
             onClick={handleClearAll}
             className="flex items-center gap-1.5 text-sm text-danger"

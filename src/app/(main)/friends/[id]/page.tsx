@@ -1,13 +1,13 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { useParams } from "next/navigation";
 import { FocusedImage } from "@/components/FocusedImage";
 import { EmptyState } from "@/components/EmptyState";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
-import { useClickOutside } from "@/lib/useClickOutside";
+import { Dropdown } from "@/components/Dropdown";
 import { gramsFor, macrosForGrams, resolveIngredientsNutrition, sumMacros, divideMacros } from "@/lib/nutrition";
 import { computeCharacteristics } from "@/lib/characteristics";
 import {
@@ -52,7 +52,6 @@ function FriendRecipes() {
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState("");
   const [showFilters, setShowFilters] = useState(false);
-  const [showDisplayOptions, setShowDisplayOptions] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>("recentFirst");
   const [typeDePlatIds, setTypeDePlatIds] = useState<Set<string>>(new Set());
   const [regimeIds, setRegimeIds] = useState<Set<string>>(new Set());
@@ -61,8 +60,6 @@ function FriendRecipes() {
   );
   const [tags] = useTags();
   const [tagCategories] = useTagCategories();
-  const displayOptionsRef = useRef<HTMLDivElement>(null);
-  useClickOutside(displayOptionsRef, () => setShowDisplayOptions(false), showDisplayOptions);
 
   useEffect(() => {
     if (!myId || !friendId) return;
@@ -261,43 +258,44 @@ function FriendRecipes() {
               )}
             </button>
 
-            <div className="relative" ref={displayOptionsRef}>
-              <button
-                onClick={() => setShowDisplayOptions((v) => !v)}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
-                  showDisplayOptions
-                    ? "border-accent bg-accent/10 text-accent"
-                    : "border-border bg-surface text-ink hover:bg-background"
-                }`}
-              >
-                <DisplayOptionsIcon className="h-4 w-4" />
-                Trier
-              </button>
-
-              {showDisplayOptions && (
-                <div className="absolute right-0 top-[calc(100%+6px)] z-10 w-[220px] rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
-                  <div className="flex flex-col gap-0.5">
-                    {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
-                      <button
-                        key={key}
-                        onClick={() => {
-                          setSortOrder(key);
-                          setShowDisplayOptions(false);
-                        }}
-                        className={`flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
-                          sortOrder === key
-                            ? "bg-accent/10 font-semibold text-accent"
-                            : "text-ink hover:bg-background"
-                        }`}
-                      >
-                        {SORT_LABELS[key]}
-                        {sortOrder === key && <CheckIcon className="h-3.5 w-3.5" />}
-                      </button>
-                    ))}
-                  </div>
+            <Dropdown
+              trigger={({ open, toggle }) => (
+                <button
+                  onClick={toggle}
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
+                    open
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-border bg-surface text-ink hover:bg-background"
+                  }`}
+                >
+                  <DisplayOptionsIcon className="h-4 w-4" />
+                  Trier
+                </button>
+              )}
+              panelClassName="right-0 top-[calc(100%+6px)] w-[220px] p-3"
+            >
+              {(close) => (
+                <div className="flex flex-col gap-0.5">
+                  {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
+                    <button
+                      key={key}
+                      onClick={() => {
+                        setSortOrder(key);
+                        close();
+                      }}
+                      className={`flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
+                        sortOrder === key
+                          ? "bg-accent/10 font-semibold text-accent"
+                          : "text-ink hover:bg-background"
+                      }`}
+                    >
+                      {SORT_LABELS[key]}
+                      {sortOrder === key && <CheckIcon className="h-3.5 w-3.5" />}
+                    </button>
+                  ))}
                 </div>
               )}
-            </div>
+            </Dropdown>
           </div>
 
           {showFilters && (

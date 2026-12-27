@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/supabase/useProfile";
 import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
@@ -8,7 +8,7 @@ import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { Toast } from "@/components/Toast";
 import { TagDialog } from "@/components/TagDialog";
-import { useClickOutside } from "@/lib/useClickOutside";
+import { Dropdown, DropdownMenuItem } from "@/components/Dropdown";
 import { AddIcon, DeleteIcon, EditIcon, MoreIcon, TagsIcon } from "@/components/icons";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
@@ -25,47 +25,44 @@ function TagActionsMenu({
   onEdit: () => void;
   onDelete: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  useClickOutside(containerRef, () => setOpen(false), open);
-
   return (
-    <div ref={containerRef} className="relative inline-block">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={`Actions pour ${tagName}`}
-        className="flex h-5 w-5 items-center justify-center rounded-md text-ink-muted hover:bg-background"
-      >
-        <MoreIcon className="h-3.5 w-3.5" />
-      </button>
-      {open && (
-        <div className="absolute right-0 top-6 z-10 w-32 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
-          <button
-            type="button"
+    <Dropdown
+      trigger={({ toggle }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={`Actions pour ${tagName}`}
+          className="flex h-5 w-5 items-center justify-center rounded-md text-ink-muted hover:bg-background"
+        >
+          <MoreIcon className="h-3.5 w-3.5" />
+        </button>
+      )}
+      panelClassName="right-0 top-6 w-32 p-1"
+    >
+      {(close) => (
+        <>
+          <DropdownMenuItem
+            icon={EditIcon}
             onClick={() => {
-              setOpen(false);
+              close();
               onEdit();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-ink hover:bg-background"
           >
-            <EditIcon className="h-4 w-4" />
             Modifier
-          </button>
-          <button
-            type="button"
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            icon={DeleteIcon}
+            danger
             onClick={() => {
-              setOpen(false);
+              close();
               onDelete();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
           >
-            <DeleteIcon className="h-4 w-4" />
             Supprimer
-          </button>
-        </div>
+          </DropdownMenuItem>
+        </>
       )}
-    </div>
+    </Dropdown>
   );
 }
 
@@ -78,47 +75,44 @@ function CategoryActionsMenu({
   onRename: () => void;
   onDelete: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-  useClickOutside(containerRef, () => setOpen(false), open);
-
   return (
-    <div ref={containerRef} className="relative inline-block">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        aria-label={`Actions pour la catégorie ${categoryName}`}
-        className="flex h-6 w-6 items-center justify-center rounded-md text-ink-muted hover:bg-background"
-      >
-        <MoreIcon className="h-3.5 w-3.5" />
-      </button>
-      {open && (
-        <div className="absolute left-0 top-7 z-10 w-36 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
-          <button
-            type="button"
+    <Dropdown
+      trigger={({ toggle }) => (
+        <button
+          type="button"
+          onClick={toggle}
+          aria-label={`Actions pour la catégorie ${categoryName}`}
+          className="flex h-6 w-6 items-center justify-center rounded-md text-ink-muted hover:bg-background"
+        >
+          <MoreIcon className="h-3.5 w-3.5" />
+        </button>
+      )}
+      panelClassName="left-0 top-7 w-36 p-1"
+    >
+      {(close) => (
+        <>
+          <DropdownMenuItem
+            icon={EditIcon}
             onClick={() => {
-              setOpen(false);
+              close();
               onRename();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-ink hover:bg-background"
           >
-            <EditIcon className="h-4 w-4" />
             Renommer
-          </button>
-          <button
-            type="button"
+          </DropdownMenuItem>
+          <DropdownMenuItem
+            icon={DeleteIcon}
+            danger
             onClick={() => {
-              setOpen(false);
+              close();
               onDelete();
             }}
-            className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
           >
-            <DeleteIcon className="h-4 w-4" />
             Supprimer
-          </button>
-        </div>
+          </DropdownMenuItem>
+        </>
       )}
-    </div>
+    </Dropdown>
   );
 }
 
