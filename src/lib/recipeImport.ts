@@ -91,6 +91,14 @@ async function fileToCompressedImage(file: File): Promise<{ mediaType: string; d
   }
 }
 
+function errorMessage(err: unknown): string {
+  // heic2any rejette avec un objet { code, message } qui n'est pas une vraie instance d'Error.
+  if (err && typeof err === "object" && "message" in err) {
+    return String((err as { message?: unknown }).message);
+  }
+  return String(err);
+}
+
 export async function importRecipeFromPhotos(
   files: File[],
   knownIngredientNames: string[]
@@ -99,7 +107,7 @@ export async function importRecipeFromPhotos(
   try {
     images = await Promise.all(files.map(fileToCompressedImage));
   } catch (err) {
-    return { error: "unsupported_image", detail: err instanceof Error ? err.message : String(err) };
+    return { error: "unsupported_image", detail: errorMessage(err) };
   }
 
   try {
