@@ -127,7 +127,7 @@ function OnboardingForm({ onDone }: { onDone: () => void }) {
 function AuthGateInner({ children, shell }: { children: React.ReactNode; shell: boolean }) {
   const { profile, loading: profileLoading, refresh } = useProfile();
 
-  if (profileLoading) {
+  if (profileLoading && !profile) {
     return (
       <main className="flex min-h-screen items-center justify-center">
         <p className="text-caption">Chargement...</p>

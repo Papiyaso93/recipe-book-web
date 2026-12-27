@@ -50,6 +50,6 @@ export {
   ChevronUp as ChevronUpIcon,
   TriangleAlert as WarningIcon,
   ClipboardList as PasteTextIcon,
-  UserPlus as FriendsIcon,
+  Users as FriendsIcon,
   Copy as DuplicateIcon,
 } from "lucide-react";
