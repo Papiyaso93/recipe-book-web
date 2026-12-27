@@ -3,8 +3,53 @@
 import { useEffect, useState } from "react";
 import { getSetting, setSetting, deleteSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
 import { authHeaders } from "@/lib/supabase/client";
-import { AiImportIcon, CheckIcon, HideIcon, RevealIcon, WarningIcon } from "@/components/icons";
+import { useTheme } from "@/components/ThemeProvider";
+import type { ThemeMode } from "@/lib/theme";
+import {
+  AiImportIcon,
+  CheckIcon,
+  DarkThemeIcon,
+  HideIcon,
+  LightThemeIcon,
+  RevealIcon,
+  SystemThemeIcon,
+  WarningIcon,
+} from "@/components/icons";
 import { Button } from "@/components/Button";
+
+const THEME_OPTIONS: { value: ThemeMode; label: string; icon: typeof LightThemeIcon }[] = [
+  { value: "system", label: "Système", icon: SystemThemeIcon },
+  { value: "light", label: "Clair", icon: LightThemeIcon },
+  { value: "dark", label: "Sombre", icon: DarkThemeIcon },
+];
+
+function AppearanceCard() {
+  const { mode, setMode } = useTheme();
+
+  return (
+    <div className="mb-4 rounded-2xl border border-border bg-surface p-5">
+      <h2 className="mb-3 flex items-center gap-2 text-h2">
+        <DarkThemeIcon className="h-4 w-4 text-accent" />
+        Apparence
+      </h2>
+      <div className="flex rounded-xl border border-border bg-background p-1">
+        {THEME_OPTIONS.map(({ value, label, icon: Icon }) => (
+          <button
+            key={value}
+            type="button"
+            onClick={() => setMode(value)}
+            className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-1.5 text-[13px] font-medium transition-colors ${
+              mode === value ? "bg-accent text-white" : "text-ink-muted hover:text-ink"
+            }`}
+          >
+            <Icon className="h-3.5 w-3.5" />
+            {label}
+          </button>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 function maskedKeyPreview(key: string): string {
   if (key.length <= 10) return "••••••••";
@@ -163,6 +208,7 @@ export default function SettingsPage() {
   return (
     <main className="mx-auto max-w-4xl px-8 py-10">
       <h1 className="mb-6 text-display">Réglages</h1>
+      <AppearanceCard />
       <SettingsForm />
     </main>
   );

@@ -52,4 +52,7 @@ export {
   ClipboardList as PasteTextIcon,
   Users as FriendsIcon,
   Copy as DuplicateIcon,
+  Sun as LightThemeIcon,
+  Moon as DarkThemeIcon,
+  Monitor as SystemThemeIcon,
 } from "lucide-react";
