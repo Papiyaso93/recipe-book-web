@@ -372,6 +372,7 @@ function AccountSection() {
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
   const [isDeletingAccount, setIsDeletingAccount] = useState(false);
+  const [isSigningOut, setIsSigningOut] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   async function handleAvatarCropped(blob: Blob) {
@@ -418,8 +419,10 @@ function AccountSection() {
   }
 
   async function handleSignOut() {
+    setIsSigningOut(true);
+    sessionStorage.setItem("signedOut", "1");
     await supabase.auth.signOut();
-    router.replace("/login");
+    setTimeout(() => router.replace("/login"), 200);
   }
 
   async function handleDeleteAccount() {
@@ -433,15 +436,16 @@ function AccountSection() {
       return;
     }
     sessionStorage.setItem("accountDeleted", "1");
+    setIsSigningOut(true);
     await supabase.auth.signOut();
-    router.replace("/login");
+    setTimeout(() => router.replace("/login"), 200);
   }
 
   const initial = (profile?.pseudo ?? session?.user.email ?? "?").charAt(0).toUpperCase();
   const hasPassword = Boolean(session?.user.user_metadata?.has_password);
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className={`flex flex-col gap-4 ${isSigningOut ? "animate-fade-out" : ""}`}>
     <div className="rounded-2xl border border-border bg-surface p-5">
       <div className="mb-5 flex items-center gap-4">
         <button
@@ -560,14 +564,14 @@ function AccountSection() {
     </div>
 
     <div className="flex flex-col gap-2">
-      <Button variant="secondary" className="w-full" onClick={handleSignOut}>
-        Se déconnecter
+      <Button variant="secondary" className="w-full" onClick={handleSignOut} disabled={isSigningOut}>
+        {isSigningOut ? "Déconnexion..." : "Se déconnecter"}
       </Button>
       <Button
         variant="destructive"
         className="w-full"
         onClick={() => setShowDeleteConfirm(true)}
-        disabled={isDeletingAccount}
+        disabled={isDeletingAccount || isSigningOut}
       >
         Supprimer mon compte
       </Button>

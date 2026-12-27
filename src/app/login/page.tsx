@@ -2,7 +2,9 @@
 
 import { useEffect, useState } from "react";
 import Image from "next/image";
+import { useRouter } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
+import { useSession } from "@/lib/supabase/useSession";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { Toast } from "@/components/Toast";
@@ -23,12 +25,15 @@ function errorMessageFor(error: { name?: string; status?: number; message: strin
 }
 
 export default function LoginPage() {
+  const router = useRouter();
+  const { session } = useSession();
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [usePassword, setUsePassword] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isLeaving, setIsLeaving] = useState(false);
 
   useEffect(() => {
     if (sessionStorage.getItem("accountDeleted")) {
@@ -36,7 +41,20 @@ export default function LoginPage() {
       // eslint-disable-next-line react-hooks/set-state-in-effect
       setToastMessage("Compte supprimé");
     }
+    if (sessionStorage.getItem("signedOut")) {
+      sessionStorage.removeItem("signedOut");
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setToastMessage("Déconnecté");
+    }
   }, []);
+
+  useEffect(() => {
+    if (session) {
+      setIsLeaving(true);
+      const timeout = setTimeout(() => router.replace("/"), 200);
+      return () => clearTimeout(timeout);
+    }
+  }, [session, router]);
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -80,7 +98,11 @@ export default function LoginPage() {
   }
 
   return (
-    <main className="flex min-h-screen items-center justify-center bg-background px-6">
+    <main
+      className={`flex min-h-screen items-center justify-center bg-background px-6 ${
+        isLeaving ? "animate-fade-out" : "animate-fade-in"
+      }`}
+    >
       <div className="w-full max-w-sm rounded-2xl border border-border bg-surface p-7 shadow-[0_4px_16px_rgba(44,44,42,0.06)]">
         <div className="mb-6 flex flex-col items-center text-center">
           <Image src="/logo.svg" alt="" width={44} height={44} className="mb-3 rounded-[10px]" />
@@ -138,7 +160,13 @@ export default function LoginPage() {
               />
             )}
             <Button type="submit" variant="primary" disabled={status === "sending"} className="w-full">
-              {status === "sending" ? "..." : usePassword ? "Se connecter" : "Recevoir un lien"}
+              {status === "sending"
+                ? usePassword
+                  ? "Connexion..."
+                  : "Envoi..."
+                : usePassword
+                  ? "Se connecter"
+                  : "Recevoir un lien"}
             </Button>
             <button
               type="button"
