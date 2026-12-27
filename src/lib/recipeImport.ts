@@ -94,12 +94,12 @@ async function fileToCompressedImage(file: File): Promise<{ mediaType: string; d
 export async function importRecipeFromPhotos(
   files: File[],
   knownIngredientNames: string[]
-): Promise<{ draft: ExtractedRecipeDraft } | { error: ImportErrorCode }> {
+): Promise<{ draft: ExtractedRecipeDraft } | { error: ImportErrorCode; detail?: string }> {
   let images: { mediaType: string; data: string }[];
   try {
     images = await Promise.all(files.map(fileToCompressedImage));
-  } catch {
-    return { error: "unsupported_image" };
+  } catch (err) {
+    return { error: "unsupported_image", detail: err instanceof Error ? err.message : String(err) };
   }
 
   try {

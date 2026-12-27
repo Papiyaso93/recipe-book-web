@@ -31,7 +31,9 @@ export function ImportFromPhoto({
     e.target.value = "";
 
     if ("error" in result) {
-      setError(IMPORT_ERROR_MESSAGES[result.error]);
+      setError(
+        IMPORT_ERROR_MESSAGES[result.error] + ("detail" in result && result.detail ? ` (${result.detail})` : "")
+      );
       return;
     }
 
