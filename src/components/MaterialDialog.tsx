@@ -9,14 +9,16 @@ import { TextField } from "@/components/TextField";
 
 export function MaterialDialog({
   editing,
+  prefillName,
   onClose,
   onSaved,
 }: {
   editing: Material | null;
+  prefillName?: string;
   onClose: () => void;
   onSaved: (message: string, material: Material) => void;
 }) {
-  const [name, setName] = useState(editing?.name ?? "");
+  const [name, setName] = useState(editing?.name ?? prefillName ?? "");
   const [error, setError] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
 

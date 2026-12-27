@@ -19,7 +19,7 @@ import { ImportFromUrl } from "@/components/ImportFromUrl";
 import { emptyPhotoDraft, resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
 import type { ExtractedRecipeDraft } from "@/lib/recipeImport";
 import type { Ingredient, Material, RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
-import { DeleteIcon, AddIcon } from "@/components/icons";
+import { DeleteIcon, AddIcon, WarningIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -72,6 +72,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [unmatchedMaterials, setUnmatchedMaterials] = useState<string[]>([]);
+  const [creatingMaterialName, setCreatingMaterialName] = useState<string | null>(null);
   const [fieldErrors, setFieldErrors] = useState<{ name?: string; servings?: string }>({});
   const nameRef = useRef<HTMLInputElement>(null);
   const servingsRef = useRef<HTMLDivElement>(null);
@@ -477,18 +478,42 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
             onChange={setMaterialIds}
           />
           {unmatchedMaterials.length > 0 && (
-            <p className="mt-2 text-xs text-warning">
-              Matériel détecté non reconnu : {unmatchedMaterials.join(", ")}. Ajoute-le via
-              &quot;Ajouter un matériel&quot; si besoin.
-            </p>
+            <ul className="mt-2 flex flex-col gap-1">
+              {unmatchedMaterials.map((materialName) => (
+                <li
+                  key={materialName}
+                  className="flex items-center gap-1.5 text-xs text-warning-tint"
+                >
+                  <WarningIcon className="h-3 w-3 flex-shrink-0" />
+                  Matériel détecté non reconnu : « {materialName} ».
+                  <button
+                    type="button"
+                    onClick={() => setCreatingMaterialName(materialName)}
+                    className="font-medium text-accent underline-offset-2 hover:underline"
+                  >
+                    Créer « {materialName} »
+                  </button>
+                </li>
+              ))}
+            </ul>
           )}
         </FormCard>
 
-        {showMaterialDialog && (
+        {(showMaterialDialog || creatingMaterialName) && (
           <MaterialDialog
             editing={null}
-            onClose={() => setShowMaterialDialog(false)}
-            onSaved={(_message, material) => handleMaterialCreated(material)}
+            prefillName={creatingMaterialName ?? undefined}
+            onClose={() => {
+              setShowMaterialDialog(false);
+              setCreatingMaterialName(null);
+            }}
+            onSaved={(_message, material) => {
+              handleMaterialCreated(material);
+              if (creatingMaterialName) {
+                setUnmatchedMaterials((prev) => prev.filter((name) => name !== creatingMaterialName));
+                setCreatingMaterialName(null);
+              }
+            }}
           />
         )}
 
