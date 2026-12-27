@@ -11,6 +11,7 @@ import {
   useImageNaturalSize,
 } from "@/lib/focusedPhoto";
 import { PhotoCreationIcon } from "@/components/icons";
+import { ensureDisplayableImageFile } from "@/lib/heic";
 
 export function PhotoPicker({
   draft,
@@ -39,12 +40,13 @@ export function PhotoPicker({
   } | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
+  async function handleFileChange(e: React.ChangeEvent<HTMLInputElement>) {
     const file = e.target.files?.[0];
     if (!file) return;
+    const displayable = await ensureDisplayableImageFile(file);
     onChange({
-      file,
-      previewUrl: URL.createObjectURL(file),
+      file: displayable,
+      previewUrl: URL.createObjectURL(displayable),
       removed: false,
       focusX: 0.5,
       focusY: 0.5,

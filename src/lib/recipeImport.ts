@@ -1,5 +1,6 @@
 import { getSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
 import { authHeaders } from "@/lib/supabase/client";
+import { isHeic, decodeHeicToCanvas } from "@/lib/heic";
 
 // Anthropic downscale de toute façon les images au-delà de cette taille avant lecture —
 // recompresser côté client évite de dépasser la limite de requête de Vercel (4.5 Mo) avec
@@ -52,72 +53,6 @@ export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
   unauthorized: "Tu dois être connecté pour importer une recette.",
   unsupported_image: "Ce format d'image n'a pas pu être lu, essaie une autre photo.",
 };
-
-const HEIC_TYPES = ["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"];
-// Marques ISOBMFF ("ftyp") des variantes HEIC/HEIF — utilisées quand Safari ne donne ni le bon
-// type MIME ni une extension .heic (ex: photo issue du picker natif avec un nom générique).
-const HEIC_FTYP_BRANDS = new Set(["heic", "heix", "heim", "heis", "hevc", "hevm", "hevs", "hevx", "mif1", "msf1"]);
-
-async function sniffIsHeic(file: File): Promise<boolean> {
-  try {
-    const header = new Uint8Array(await file.slice(0, 12).arrayBuffer());
-    if (header.length < 12 || String.fromCharCode(...header.slice(4, 8)) !== "ftyp") return false;
-    return HEIC_FTYP_BRANDS.has(String.fromCharCode(...header.slice(8, 12)).toLowerCase());
-  } catch {
-    return false;
-  }
-}
-
-async function isHeic(file: File): Promise<boolean> {
-  if (HEIC_TYPES.includes(file.type.toLowerCase()) || /\.hei[cf]$/i.test(file.name)) return true;
-  return sniffIsHeic(file);
-}
-
-interface HeifImage {
-  get_width(): number;
-  get_height(): number;
-  display(imageData: ImageData, callback: (result: ImageData | null) => void): void;
-}
-
-interface HeifDecoderModule {
-  HeifDecoder: new () => { decode(buffer: Uint8Array): HeifImage[] };
-}
-
-// Le décodage HEIC natif (via <img> ou createImageBitmap) n'est pas fiable selon la version
-// de WebKit, et heic2any embarque une vieille version de libheif qui ne supporte pas tous les
-// profils HEIC récents ("ERR_LIBHEIF format not supported" constaté sur une photo iPhone réelle).
-// libheif-js est activement maintenu et décode en JS/WASM, indépendamment du navigateur.
-// Import dynamique : le bundle wasm ne doit pas alourdir le chargement initial de l'app.
-async function decodeHeicToCanvas(file: File): Promise<HTMLCanvasElement> {
-  const mod = await import("libheif-js/wasm-bundle");
-  const libheif = (await mod.default) as unknown as HeifDecoderModule;
-  const decoder = new libheif.HeifDecoder();
-  const images = decoder.decode(new Uint8Array(await file.arrayBuffer()));
-  const image = images[0];
-  if (!image) throw new Error("Aucune image trouvée dans le fichier HEIC");
-
-  const width = image.get_width();
-  const height = image.get_height();
-  const canvas = document.createElement("canvas");
-  canvas.width = width;
-  canvas.height = height;
-  const ctx = canvas.getContext("2d");
-  if (!ctx) throw new Error("no 2d context");
-  const imageData = ctx.createImageData(width, height);
-
-  await new Promise<void>((resolve, reject) => {
-    image.display(imageData, (result) => {
-      if (!result) {
-        reject(new Error("Échec du décodage HEIF"));
-        return;
-      }
-      resolve();
-    });
-  });
-
-  ctx.putImageData(imageData, 0, 0);
-  return canvas;
-}
 
 // Puis on repasse systématiquement par un canvas, donc tout ce qu'on envoie à l'API est
 // forcément un JPEG — jamais le format d'origine (HEIC, etc.) qu'Anthropic n'accepte pas.
