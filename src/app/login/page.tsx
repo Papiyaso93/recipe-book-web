@@ -99,7 +99,7 @@ export default function LoginPage() {
 
   return (
     <main
-      className={`flex min-h-screen items-center justify-center bg-background px-6 ${
+      className={`flex min-h-dvh items-center justify-center bg-background px-6 ${
         isLeaving ? "animate-fade-out" : "animate-fade-in"
       }`}
     >

@@ -3,6 +3,7 @@
 import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
 import {
   FewIngredientsIcon,
+  HeartIcon,
   HighProteinIcon,
   NoCookIcon,
   RapidIcon,
@@ -106,6 +107,8 @@ export function RecipeFilterPanel({
   characteristics,
   onToggleCharacteristic,
   onReset,
+  favoritesOnly,
+  onToggleFavoritesOnly,
 }: {
   tags: Tag[];
   categories: TagCategoryRow[];
@@ -116,6 +119,8 @@ export function RecipeFilterPanel({
   characteristics: CharacteristicFilters;
   onToggleCharacteristic: (key: keyof CharacteristicFilters) => void;
   onReset: () => void;
+  favoritesOnly?: boolean;
+  onToggleFavoritesOnly?: () => void;
 }) {
   const typeDePlatCategoryId = categories.find((c) => c.owner_id === null && c.name === "Type de plat")?.id;
   const regimeCategoryId = categories.find((c) => c.owner_id === null && c.name === "Régime")?.id;
@@ -133,6 +138,31 @@ export function RecipeFilterPanel({
           className="absolute right-4 top-4 text-[13px] font-medium text-danger hover:underline"
         >
           Réinitialiser
+        </button>
+      )}
+
+      {onToggleFavoritesOnly && (
+        <button
+          type="button"
+          onClick={onToggleFavoritesOnly}
+          aria-pressed={favoritesOnly}
+          className="flex items-center justify-between border-b border-border pb-4 text-left md:hidden"
+        >
+          <span className="flex items-center gap-2 text-sm text-ink">
+            <HeartIcon className={`h-4 w-4 ${favoritesOnly ? "fill-current text-accent" : "text-ink-muted"}`} />
+            Favoris uniquement
+          </span>
+          <span
+            className={`relative h-[18px] w-[30px] shrink-0 rounded-full transition-colors ${
+              favoritesOnly ? "bg-accent" : "bg-border"
+            }`}
+          >
+            <span
+              className={`absolute top-0.5 h-[14px] w-[14px] rounded-full bg-white transition-transform ${
+                favoritesOnly ? "translate-x-[14px]" : "translate-x-0.5"
+              }`}
+            />
+          </span>
         </button>
       )}
 

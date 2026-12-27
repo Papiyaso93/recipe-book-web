@@ -373,8 +373,8 @@ function IngredientsLibrary() {
           }
         />
       ) : (
-        <div className="rounded-2xl border border-border bg-surface">
-          <table className="w-full border-collapse text-sm">
+        <div className="overflow-x-auto rounded-2xl border border-border bg-surface">
+          <table className="w-full min-w-[480px] border-collapse text-sm">
             <thead>
               <tr className="border-b border-border">
                 <SortableHeader

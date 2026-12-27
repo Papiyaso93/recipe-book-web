@@ -143,7 +143,7 @@ function CookingMode() {
 
   if (loading || !recipe) {
     return (
-      <main className="flex min-h-screen items-center justify-center bg-background">
+      <main className="flex min-h-dvh items-center justify-center bg-background">
         <p className="text-sm text-ink-muted">Chargement...</p>
       </main>
     );
@@ -160,7 +160,7 @@ function CookingMode() {
   );
 
   return (
-    <main className="flex h-screen flex-col overflow-hidden bg-background">
+    <main className="flex h-dvh flex-col overflow-hidden bg-background">
       {phase.kind === "step" && (
         <>
           <div className="flex items-center justify-between px-4 pb-2.5 pt-4">
