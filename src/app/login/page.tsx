@@ -24,6 +24,8 @@ function errorMessageFor(error: { name?: string; status?: number; message: strin
 
 export default function LoginPage() {
   const [email, setEmail] = useState("");
+  const [password, setPassword] = useState("");
+  const [usePassword, setUsePassword] = useState(false);
   const [status, setStatus] = useState<"idle" | "sending" | "sent">("idle");
   const [errorMessage, setErrorMessage] = useState<string | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -42,6 +44,23 @@ export default function LoginPage() {
       setErrorMessage("Adresse email invalide. Vérifie l'orthographe.");
       return;
     }
+
+    if (usePassword) {
+      setStatus("sending");
+      setErrorMessage(null);
+      const { error } = await supabase.auth.signInWithPassword({ email, password });
+      if (error) {
+        console.error(error);
+        setErrorMessage(
+          /invalid login credentials/i.test(error.message)
+            ? "Email ou mot de passe incorrect."
+            : errorMessageFor(error)
+        );
+        setStatus("idle");
+      }
+      return;
+    }
+
     setStatus("sending");
     setErrorMessage(null);
     const { error } = await supabase.auth.signInWithOtp({
@@ -102,11 +121,35 @@ export default function LoginPage() {
                 setEmail(e.target.value);
                 setErrorMessage(null);
               }}
-              error={errorMessage ?? undefined}
+              error={usePassword ? undefined : errorMessage ?? undefined}
             />
+            {usePassword && (
+              <TextField
+                id="password"
+                type="password"
+                label="Mot de passe"
+                required
+                value={password}
+                onChange={(e) => {
+                  setPassword(e.target.value);
+                  setErrorMessage(null);
+                }}
+                error={errorMessage ?? undefined}
+              />
+            )}
             <Button type="submit" variant="primary" disabled={status === "sending"} className="w-full">
-              {status === "sending" ? "Envoi..." : "Recevoir un lien"}
+              {status === "sending" ? "..." : usePassword ? "Se connecter" : "Recevoir un lien"}
             </Button>
+            <button
+              type="button"
+              onClick={() => {
+                setUsePassword((v) => !v);
+                setErrorMessage(null);
+              }}
+              className="text-xs text-ink-muted underline"
+            >
+              {usePassword ? "Recevoir un lien par email" : "Se connecter avec un mot de passe"}
+            </button>
           </form>
         )}
       </div>

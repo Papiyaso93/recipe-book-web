@@ -6,7 +6,7 @@ import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import Cropper, { type Area } from "react-easy-crop";
-import { PhotoCreationIcon, WarningIcon } from "@/components/icons";
+import { PhotoCreationIcon, WarningIcon, RevealIcon, HideIcon } from "@/components/icons";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/Button";
@@ -187,6 +187,105 @@ function EditEmailDialog({
   );
 }
 
+function EditPasswordDialog({
+  hasPassword,
+  onClose,
+  onSaved,
+}: {
+  hasPassword: boolean;
+  onClose: () => void;
+  onSaved: () => void;
+}) {
+  const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [isPasswordRevealed, setIsPasswordRevealed] = useState(false);
+  const [isConfirmRevealed, setIsConfirmRevealed] = useState(false);
+  const [isSaving, setIsSaving] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+
+  async function handleSave() {
+    if (password.length < 8) {
+      setError("Au moins 8 caractères.");
+      return;
+    }
+    if (password !== confirm) {
+      setError("Les deux mots de passe ne correspondent pas.");
+      return;
+    }
+    setIsSaving(true);
+    const { error: updateError } = await supabase.auth.updateUser({
+      password,
+      data: { has_password: true },
+    });
+    setIsSaving(false);
+    if (updateError) {
+      setError("Impossible d'enregistrer le mot de passe.");
+      return;
+    }
+    onSaved();
+    onClose();
+  }
+
+  return (
+    <ModalBackdrop onClose={onClose}>
+      <p className="text-h2">{hasPassword ? "Modifier le mot de passe" : "Définir un mot de passe"}</p>
+
+      <div className="mt-3 flex flex-col gap-2.5">
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2.5 focus-within:border-accent">
+          <input
+            type={isPasswordRevealed ? "text" : "password"}
+            value={password}
+            onChange={(e) => setPassword(e.target.value)}
+            placeholder="Nouveau mot de passe"
+            className="flex-1 text-sm text-ink outline-none placeholder:text-ink-muted"
+            autoFocus
+          />
+          <button
+            type="button"
+            onClick={() => setIsPasswordRevealed((v) => !v)}
+            aria-label={isPasswordRevealed ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            className="text-ink-muted"
+          >
+            {isPasswordRevealed ? <HideIcon className="h-4 w-4" /> : <RevealIcon className="h-4 w-4" />}
+          </button>
+        </div>
+        <div className="flex items-center gap-2 rounded-xl border border-border bg-surface px-3.5 py-2.5 focus-within:border-accent">
+          <input
+            type={isConfirmRevealed ? "text" : "password"}
+            value={confirm}
+            onChange={(e) => setConfirm(e.target.value)}
+            placeholder="Confirme le mot de passe"
+            className="flex-1 text-sm text-ink outline-none placeholder:text-ink-muted"
+          />
+          <button
+            type="button"
+            onClick={() => setIsConfirmRevealed((v) => !v)}
+            aria-label={isConfirmRevealed ? "Masquer le mot de passe" : "Afficher le mot de passe"}
+            className="text-ink-muted"
+          >
+            {isConfirmRevealed ? <HideIcon className="h-4 w-4" /> : <RevealIcon className="h-4 w-4" />}
+          </button>
+        </div>
+      </div>
+      {error && (
+        <p className="mt-1.5 flex items-center gap-1.5 text-xs text-danger">
+          <WarningIcon className="h-3 w-3 shrink-0" />
+          {error}
+        </p>
+      )}
+
+      <div className="mt-4 flex justify-end gap-2">
+        <Button variant="secondary" onClick={onClose}>
+          Annuler
+        </Button>
+        <Button variant="primary" onClick={handleSave} disabled={isSaving}>
+          {isSaving ? "..." : "Enregistrer"}
+        </Button>
+      </div>
+    </ModalBackdrop>
+  );
+}
+
 function AvatarCropDialog({
   file,
   onClose,
@@ -266,6 +365,7 @@ function AccountSection() {
   const { profile, refresh } = useProfile();
   const [showPseudoDialog, setShowPseudoDialog] = useState(false);
   const [showEmailDialog, setShowEmailDialog] = useState(false);
+  const [showPasswordDialog, setShowPasswordDialog] = useState(false);
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -338,6 +438,7 @@ function AccountSection() {
   }
 
   const initial = (profile?.pseudo ?? session?.user.email ?? "?").charAt(0).toUpperCase();
+  const hasPassword = Boolean(session?.user.user_metadata?.has_password);
 
   return (
     <div className="flex flex-col gap-4">
@@ -427,6 +528,24 @@ function AccountSection() {
           currentEmail={session?.user.email ?? ""}
           onClose={() => setShowEmailDialog(false)}
           onSent={() => setToastMessage("Lien de confirmation envoyé")}
+        />
+      )}
+
+      <div className="mb-4">
+        <p className="mb-1 text-sm font-semibold text-ink">Mot de passe</p>
+        <div className="flex items-center justify-between">
+          <p className="text-sm text-ink">{hasPassword ? "Actif" : "Non défini"}</p>
+          <Button variant="ghost" onClick={() => setShowPasswordDialog(true)}>
+            {hasPassword ? "Modifier" : "Définir"}
+          </Button>
+        </div>
+      </div>
+
+      {showPasswordDialog && (
+        <EditPasswordDialog
+          hasPassword={hasPassword}
+          onClose={() => setShowPasswordDialog(false)}
+          onSaved={() => setToastMessage("Mot de passe enregistré")}
         />
       )}
 
