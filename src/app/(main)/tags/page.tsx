@@ -225,15 +225,23 @@ function TagsLibrary() {
       .from("recipe_tags")
       .select("recipe_id, tag_id")
       .eq("tag_id", id);
-    await supabase.from("tags").delete().eq("id", id);
+    const { error } = await supabase.from("tags").delete().eq("id", id);
     setPendingDelete(null);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     loadData();
     setToastMessage("Tag supprimé");
     setUndoAction(() => () => restoreTag(tag, linkedRecipeTags ?? []));
   }
 
   async function restoreTag(tag: Tag, recipeTags: { recipe_id: string; tag_id: string }[]) {
-    await supabase.from("tags").insert(tag);
+    const { error } = await supabase.from("tags").insert(tag);
+    if (error) {
+      setToastMessage("Échec de la restauration");
+      return;
+    }
     if (recipeTags.length) {
       await supabase.from("recipe_tags").insert(recipeTags);
     }
@@ -249,17 +257,33 @@ function TagsLibrary() {
     const tagsInCategory = tags.filter((t) => t.category_id === category.id);
     const movedTagIds = tagsInCategory.map((t) => t.id);
     if (tagsInCategory.length > 0) {
-      await supabase.from("tags").update({ category_id: defaultCategoryId }).eq("category_id", category.id);
+      const { error } = await supabase
+        .from("tags")
+        .update({ category_id: defaultCategoryId })
+        .eq("category_id", category.id);
+      if (error) {
+        setPendingDeleteCategory(null);
+        setToastMessage("Échec de la suppression");
+        return;
+      }
     }
-    await supabase.from("tag_categories").delete().eq("id", category.id);
+    const { error } = await supabase.from("tag_categories").delete().eq("id", category.id);
     setPendingDeleteCategory(null);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     loadData();
     setToastMessage("Catégorie supprimée");
     setUndoAction(() => () => restoreCategory(category, movedTagIds));
   }
 
   async function restoreCategory(category: TagCategoryRow, movedTagIds: string[]) {
-    await supabase.from("tag_categories").insert(category);
+    const { error } = await supabase.from("tag_categories").insert(category);
+    if (error) {
+      setToastMessage("Échec de la restauration");
+      return;
+    }
     if (movedTagIds.length) {
       await supabase.from("tags").update({ category_id: category.id }).in("id", movedTagIds);
     }

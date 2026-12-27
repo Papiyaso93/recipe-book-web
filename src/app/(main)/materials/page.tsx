@@ -89,8 +89,12 @@ function MaterialsLibrary() {
       .from("recipe_materials")
       .select("recipe_id, material_id")
       .eq("material_id", id);
-    await supabase.from("materials").delete().eq("id", id);
+    const { error } = await supabase.from("materials").delete().eq("id", id);
     setPendingDelete(null);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     loadMaterials();
     setToastMessage("Matériel supprimé");
     setUndoAction(() => () => restoreMaterial(material, linkedRecipeMaterials ?? []));
@@ -100,7 +104,11 @@ function MaterialsLibrary() {
     material: Material,
     recipeMaterials: { recipe_id: string; material_id: string }[]
   ) {
-    await supabase.from("materials").insert(material);
+    const { error } = await supabase.from("materials").insert(material);
+    if (error) {
+      setToastMessage("Échec de la restauration");
+      return;
+    }
     if (recipeMaterials.length) {
       await supabase.from("recipe_materials").insert(recipeMaterials);
     }

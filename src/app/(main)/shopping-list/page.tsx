@@ -195,15 +195,23 @@ function ShoppingList() {
   async function toggleAggregateChecked(agg: Aggregate) {
     const newValue = !agg.isChecked;
     const ids = agg.items.map((i) => i.id);
-    await supabase.from("shopping_list_items").update({ is_checked: newValue }).in("id", ids);
+    const { error } = await supabase.from("shopping_list_items").update({ is_checked: newValue }).in("id", ids);
+    if (error) {
+      setToastMessage("Échec de la mise à jour");
+      return;
+    }
     setItems((prev) => prev.map((i) => (ids.includes(i.id) ? { ...i, is_checked: newValue } : i)));
   }
 
   async function toggleItemChecked(item: ShoppingListItem) {
-    await supabase
+    const { error } = await supabase
       .from("shopping_list_items")
       .update({ is_checked: !item.is_checked })
       .eq("id", item.id);
+    if (error) {
+      setToastMessage("Échec de la mise à jour");
+      return;
+    }
     setItems((prev) =>
       prev.map((i) => (i.id === item.id ? { ...i, is_checked: !i.is_checked } : i))
     );
@@ -215,21 +223,33 @@ function ShoppingList() {
       void id;
       return rest;
     });
-    const { data } = await supabase.from("shopping_list_items").insert(restored).select();
+    const { data, error } = await supabase.from("shopping_list_items").insert(restored).select();
+    if (error) {
+      setToastMessage("Échec de la restauration");
+      return;
+    }
     setItems((prev) => [...prev, ...(data ?? [])]);
   }
 
   async function removeAggregate(agg: Aggregate) {
     const snapshot = agg.items;
     const ids = snapshot.map((i) => i.id);
-    await supabase.from("shopping_list_items").delete().in("id", ids);
+    const { error } = await supabase.from("shopping_list_items").delete().in("id", ids);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     setItems((prev) => prev.filter((i) => !ids.includes(i.id)));
     setUndoAction(() => () => restoreItems(snapshot));
     setToastMessage("Article supprimé");
   }
 
   async function removeItem(item: ShoppingListItem) {
-    await supabase.from("shopping_list_items").delete().eq("id", item.id);
+    const { error } = await supabase.from("shopping_list_items").delete().eq("id", item.id);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     setItems((prev) => prev.filter((i) => i.id !== item.id));
     setUndoAction(() => () => restoreItems([item]));
     setToastMessage("Article supprimé");
@@ -239,7 +259,11 @@ function ShoppingList() {
     const snapshot = items;
     const ids = items.map((i) => i.id);
     if (ids.length === 0) return;
-    await supabase.from("shopping_list_items").delete().in("id", ids);
+    const { error } = await supabase.from("shopping_list_items").delete().in("id", ids);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     setItems([]);
     setToastMessage("Liste de courses vidée");
     setUndoAction(() => () => restoreItems(snapshot));

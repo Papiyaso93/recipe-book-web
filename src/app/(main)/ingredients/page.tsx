@@ -205,8 +205,12 @@ function IngredientsLibrary() {
       supabase.from("recipe_ingredients").select("id").eq("ingredient_id", id),
       supabase.from("shopping_list_items").select("id").eq("ingredient_id", id),
     ]);
-    await supabase.from("ingredients").delete().eq("id", id);
+    const { error } = await supabase.from("ingredients").delete().eq("id", id);
     setPendingDelete(null);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     loadData();
     setToastMessage("Ingrédient supprimé");
     setUndoAction(() => () =>
@@ -223,7 +227,11 @@ function IngredientsLibrary() {
     recipeIngredientIds: string[],
     shoppingListItemIds: string[]
   ) {
-    await supabase.from("ingredients").insert(ingredient);
+    const { error } = await supabase.from("ingredients").insert(ingredient);
+    if (error) {
+      setToastMessage("Échec de la restauration");
+      return;
+    }
     if (recipeIngredientIds.length) {
       await supabase
         .from("recipe_ingredients")

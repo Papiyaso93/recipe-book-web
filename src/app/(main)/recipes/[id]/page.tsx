@@ -209,7 +209,12 @@ function RecipeDetail() {
       materials: recipeMaterials.map((material) => ({ recipe_id: id, material_id: material.id })),
       notes,
     };
-    await supabase.from("recipes").delete().eq("id", id);
+    const { error } = await supabase.from("recipes").delete().eq("id", id);
+    if (error) {
+      setShowDeleteConfirm(false);
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     sessionStorage.setItem(`deletedRecipe:${id}`, JSON.stringify(snapshot));
     router.push(`/?deleted=${id}`);
   }
@@ -244,7 +249,11 @@ function RecipeDetail() {
   async function handleAddNote(e: React.FormEvent) {
     e.preventDefault();
     if (!newNote.trim()) return;
-    await supabase.from("notes").insert({ recipe_id: id, body: newNote.trim() });
+    const { error } = await supabase.from("notes").insert({ recipe_id: id, body: newNote.trim() });
+    if (error) {
+      setToastMessage("Échec de l'ajout de la note");
+      return;
+    }
     setNewNote("");
     loadNotes();
   }
@@ -252,30 +261,40 @@ function RecipeDetail() {
   async function handleDeleteNote(noteId: string) {
     const note = notes.find((n) => n.id === noteId);
     if (!note) return;
-    await supabase.from("notes").delete().eq("id", noteId);
+    const { error } = await supabase.from("notes").delete().eq("id", noteId);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
     loadNotes();
     setToastMessage("Note supprimée");
     setUndoAction(() => () => restoreNote(note));
   }
 
   async function restoreNote(note: Note) {
-    await supabase.from("notes").insert(note);
+    const { error } = await supabase.from("notes").insert(note);
+    if (error) {
+      setToastMessage("Échec de la restauration");
+      return;
+    }
     loadNotes();
     setToastMessage("Note restaurée");
   }
 
   async function toggleIngredientInShoppingList(row: RecipeIngredient) {
     const isListed = shoppingListedIds.has(row.id);
-    if (isListed) {
-      await supabase.from("shopping_list_items").delete().eq("recipe_ingredient_id", row.id);
-    } else {
-      await supabase.from("shopping_list_items").insert({
-        ingredient_id: row.ingredient_id,
-        raw_name: row.raw_name,
-        quantity: row.quantity,
-        unit_id: row.unit_id,
-        recipe_ingredient_id: row.id,
-      });
+    const { error } = isListed
+      ? await supabase.from("shopping_list_items").delete().eq("recipe_ingredient_id", row.id)
+      : await supabase.from("shopping_list_items").insert({
+          ingredient_id: row.ingredient_id,
+          raw_name: row.raw_name,
+          quantity: row.quantity,
+          unit_id: row.unit_id,
+          recipe_ingredient_id: row.id,
+        });
+    if (error) {
+      setToastMessage("Échec de la mise à jour de la liste de courses");
+      return;
     }
     setShoppingListedIds((prev) => {
       const next = new Set(prev);
@@ -291,7 +310,7 @@ function RecipeDetail() {
     if (add) {
       const rowsToAdd = rows.filter((row) => !shoppingListedIds.has(row.id));
       if (rowsToAdd.length > 0) {
-        await supabase.from("shopping_list_items").insert(
+        const { error } = await supabase.from("shopping_list_items").insert(
           rowsToAdd.map((row) => ({
             ingredient_id: row.ingredient_id,
             raw_name: row.raw_name,
@@ -300,15 +319,23 @@ function RecipeDetail() {
             recipe_ingredient_id: row.id,
           }))
         );
+        if (error) {
+          setToastMessage("Échec de la mise à jour de la liste de courses");
+          return;
+        }
       }
     } else {
-      await supabase
+      const { error } = await supabase
         .from("shopping_list_items")
         .delete()
         .in(
           "recipe_ingredient_id",
           rows.map((row) => row.id)
         );
+      if (error) {
+        setToastMessage("Échec de la mise à jour de la liste de courses");
+        return;
+      }
     }
     setShoppingListedIds((prev) => {
       const next = new Set(prev);
