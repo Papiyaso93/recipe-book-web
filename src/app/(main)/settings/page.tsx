@@ -80,7 +80,9 @@ function SettingsForm() {
         <AiImportIcon className="h-4 w-4 text-accent" />
         Import par IA
       </h2>
-      <p className="mb-3 text-sm text-ink">Nécessaire pour importer une recette depuis une photo.</p>
+      <p className="mb-3 text-sm text-ink">
+        Nécessaire pour importer une recette depuis une photo ou un lien.
+      </p>
 
       {savedKey && !isEditing ? (
         <div className="flex flex-col gap-3">
