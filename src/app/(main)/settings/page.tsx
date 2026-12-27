@@ -2,6 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { getSetting, setSetting, deleteSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
+import { authHeaders } from "@/lib/supabase/client";
 import { AiImportIcon, CheckIcon, HideIcon, RevealIcon, WarningIcon } from "@/components/icons";
 import { Button } from "@/components/Button";
 
@@ -38,7 +39,7 @@ function SettingsForm() {
     try {
       const res = await fetch("/api/validate-anthropic-key", {
         method: "POST",
-        headers: { "content-type": "application/json" },
+        headers: { "content-type": "application/json", ...(await authHeaders()) },
         body: JSON.stringify({ apiKey: trimmed }),
       });
       const data = await res.json();

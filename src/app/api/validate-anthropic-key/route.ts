@@ -1,6 +1,12 @@
 import { NextRequest, NextResponse } from "next/server";
+import { getAuthedUserId } from "@/lib/supabase/requireUser";
 
 export async function POST(req: NextRequest) {
+  const userId = await getAuthedUserId(req);
+  if (!userId) {
+    return NextResponse.json({ valid: false, error: "Non authentifié" }, { status: 401 });
+  }
+
   const { apiKey } = (await req.json()) as { apiKey: string };
   if (!apiKey?.trim()) {
     return NextResponse.json({ valid: false, error: "Clé vide" }, { status: 400 });

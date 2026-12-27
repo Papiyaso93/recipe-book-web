@@ -1,12 +1,5 @@
 import { getSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
-import { supabase } from "@/lib/supabase/client";
-
-async function authHeaders(): Promise<Record<string, string>> {
-  const {
-    data: { session },
-  } = await supabase.auth.getSession();
-  return session ? { authorization: `Bearer ${session.access_token}` } : {};
-}
+import { authHeaders } from "@/lib/supabase/client";
 
 export interface ExtractedIngredient {
   name: string;
