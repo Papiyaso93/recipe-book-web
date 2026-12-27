@@ -150,6 +150,12 @@ export default function LoginPage() {
             >
               {usePassword ? "Recevoir un lien par email" : "Se connecter avec un mot de passe"}
             </button>
+            {usePassword && (
+              <p className="text-center text-xs text-ink-muted">
+                Première connexion ? Utilise le lien par email, puis définis un mot de passe
+                depuis la page Compte.
+              </p>
+            )}
           </form>
         )}
       </div>
