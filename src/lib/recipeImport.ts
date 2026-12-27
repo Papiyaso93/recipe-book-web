@@ -1,6 +1,6 @@
 import { getSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
 import { authHeaders } from "@/lib/supabase/client";
-import heic2any from "heic2any";
+import { isHeic, decodeHeicToCanvas } from "@/lib/heic";
 
 // Anthropic downscale de toute façon les images au-delà de cette taille avant lecture —
 // recompresser côté client évite de dépasser la limite de requête de Vercel (4.5 Mo) avec
@@ -54,23 +54,10 @@ export const IMPORT_ERROR_MESSAGES: Record<ImportErrorCode, string> = {
   unsupported_image: "Ce format d'image n'a pas pu être lu, essaie une autre photo.",
 };
 
-const HEIC_TYPES = ["image/heic", "image/heif", "image/heic-sequence", "image/heif-sequence"];
-
-function isHeic(file: File): boolean {
-  return HEIC_TYPES.includes(file.type.toLowerCase()) || /\.hei[cf]$/i.test(file.name);
-}
-
-// Le décodage HEIC natif (via <img> ou createImageBitmap) n'est pas fiable selon la version
-// de WebKit — heic2any décode en JS/WASM, indépendamment du support du navigateur.
-async function convertHeicToJpeg(file: File): Promise<Blob> {
-  const result = await heic2any({ blob: file, toType: "image/jpeg", quality: JPEG_QUALITY });
-  return Array.isArray(result) ? result[0] : result;
-}
-
 // Puis on repasse systématiquement par un canvas, donc tout ce qu'on envoie à l'API est
 // forcément un JPEG — jamais le format d'origine (HEIC, etc.) qu'Anthropic n'accepte pas.
 async function fileToCompressedImage(file: File): Promise<{ mediaType: string; data: string }> {
-  const source = isHeic(file) ? await convertHeicToJpeg(file) : file;
+  const source = (await isHeic(file)) ? await decodeHeicToCanvas(file) : file;
   const bitmap = await createImageBitmap(source);
   try {
     const scale = Math.min(1, MAX_IMAGE_DIMENSION / Math.max(bitmap.width, bitmap.height));

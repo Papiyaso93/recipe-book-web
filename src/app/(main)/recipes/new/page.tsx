@@ -10,6 +10,7 @@ import { useMaterials } from "@/components/MaterialPicker";
 import { ImportFromPhoto } from "@/components/ImportFromPhoto";
 import { ImportFromUrl } from "@/components/ImportFromUrl";
 import { emptyPhotoDraft, type PhotoDraft } from "@/lib/supabase/photos";
+import { ensureDisplayableImageFile } from "@/lib/heic";
 import type { ExtractedRecipeDraft } from "@/lib/recipeImport";
 import { RecipeForm, emptyRecipeFormValues, type RecipeFormValues } from "@/components/RecipeForm";
 
@@ -66,17 +67,19 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
     setStep("form");
   }
 
-  function handlePhotoImported(draft: ExtractedRecipeDraft, files: File[]) {
-    const photo: PhotoDraft = files[0]
-      ? {
-          file: files[0],
-          previewUrl: URL.createObjectURL(files[0]),
-          removed: false,
-          focusX: 0.5,
-          focusY: 0.5,
-          zoomScale: 1,
-        }
-      : emptyPhotoDraft();
+  async function handlePhotoImported(draft: ExtractedRecipeDraft, files: File[]) {
+    let photo = emptyPhotoDraft();
+    if (files[0]) {
+      const displayable = await ensureDisplayableImageFile(files[0]);
+      photo = {
+        file: displayable,
+        previewUrl: URL.createObjectURL(displayable),
+        removed: false,
+        focusX: 0.5,
+        focusY: 0.5,
+        zoomScale: 1,
+      };
+    }
     applyDraft(draft, photo, "");
   }
 
