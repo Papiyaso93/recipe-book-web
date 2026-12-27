@@ -414,8 +414,8 @@ function RecipeDetail() {
               </span>
             </button>
           ) : (
-            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-border">
-              <PlaceholderIcon className="h-7 w-7 text-ink-muted" />
+            <div className="flex h-[72px] w-[72px] shrink-0 items-center justify-center rounded-xl bg-accent/10">
+              <PlaceholderIcon className="h-7 w-7 text-accent/70" />
             </div>
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
