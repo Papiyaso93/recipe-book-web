@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -41,7 +40,7 @@ function TagActionsMenu({
         <MoreIcon className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <div className="absolute right-0 top-6 z-10 w-32 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+        <div className="absolute right-0 top-6 z-10 w-32 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
           <button
             type="button"
             onClick={() => {
@@ -94,7 +93,7 @@ function CategoryActionsMenu({
         <MoreIcon className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <div className="absolute left-0 top-7 z-10 w-36 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+        <div className="absolute left-0 top-7 z-10 w-36 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
           <button
             type="button"
             onClick={() => {
@@ -192,8 +191,7 @@ function RenameCategoryDialog({
 }
 
 function TagsLibrary() {
-  const { session } = useSession();
-  const { profile } = useProfile(session);
+  const { profile } = useProfile();
   const [tags, setTags] = useState<Tag[]>([]);
   const [categories, setCategories] = useState<TagCategoryRow[]>([]);
   const [loading, setLoading] = useState(true);

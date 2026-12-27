@@ -39,7 +39,7 @@ function CategorySelect({
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
           <div className="max-h-56 overflow-y-auto overflow-x-hidden">
             {categories.map((c) => (
               <button

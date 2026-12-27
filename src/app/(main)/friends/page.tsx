@@ -47,7 +47,7 @@ function FriendRow({
           <MoreIcon className="h-4 w-4 text-ink" />
         </button>
         {showMenu && (
-          <div className="absolute right-0 top-8 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+          <div className="absolute right-0 top-8 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
             <button
               onClick={(e) => {
                 e.preventDefault();

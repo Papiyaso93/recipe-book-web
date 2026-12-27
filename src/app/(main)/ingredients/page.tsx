@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import type { Ingredient, IngredientGroup } from "@/lib/supabase/types";
 import { resolveIngredientsNutrition } from "@/lib/nutrition";
@@ -92,7 +91,7 @@ function RowActionsMenu({
         <MoreIcon className="h-4 w-4" />
       </button>
       {open && (
-        <div className="absolute right-0 top-8 z-10 w-36 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+        <div className="absolute right-0 top-8 z-10 w-36 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
           <button
             type="button"
             onClick={() => {
@@ -122,8 +121,7 @@ function RowActionsMenu({
 }
 
 function IngredientsLibrary() {
-  const { session } = useSession();
-  const { profile } = useProfile(session);
+  const { profile } = useProfile();
   const [rawIngredients, setRawIngredients] = useState<Ingredient[]>([]);
   const [groups, setGroups] = useState<IngredientGroup[]>([]);
   const [loading, setLoading] = useState(true);

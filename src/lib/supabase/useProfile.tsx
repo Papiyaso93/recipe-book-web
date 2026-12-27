@@ -1,11 +1,11 @@
 "use client";
 
-import { useCallback, useEffect, useState } from "react";
+import { createContext, useCallback, useContext, useEffect, useState } from "react";
 import type { Session } from "@supabase/supabase-js";
 import { supabase } from "@/lib/supabase/client";
 import type { Profile } from "@/lib/supabase/types";
 
-export function useProfile(session: Session | null) {
+function useProfileState(session: Session | null) {
   const [profile, setProfile] = useState<Profile | null>(null);
   const [loading, setLoading] = useState(true);
 
@@ -26,4 +26,23 @@ export function useProfile(session: Session | null) {
   }, [refresh]);
 
   return { profile, loading, refresh };
+}
+
+const ProfileContext = createContext<ReturnType<typeof useProfileState> | null>(null);
+
+export function ProfileProvider({
+  session,
+  children,
+}: {
+  session: Session | null;
+  children: React.ReactNode;
+}) {
+  const value = useProfileState(session);
+  return <ProfileContext.Provider value={value}>{children}</ProfileContext.Provider>;
+}
+
+export function useProfile() {
+  const context = useContext(ProfileContext);
+  if (!context) throw new Error("useProfile must be used within a ProfileProvider");
+  return context;
 }
