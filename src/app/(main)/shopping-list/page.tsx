@@ -285,7 +285,7 @@ function ShoppingList() {
             </button>
 
             {showDisplayOptions && (
-              <div className="absolute left-0 top-[calc(100%+6px)] z-10 w-[200px] rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+              <div className="absolute left-0 top-[calc(100%+6px)] z-10 w-[200px] rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
                 <p className="mb-1 text-xs font-semibold text-ink">Grouper par</p>
                 <div className="flex flex-col gap-0.5">
                   {(Object.keys(GROUPING_LABELS) as Grouping[]).map((key) => (

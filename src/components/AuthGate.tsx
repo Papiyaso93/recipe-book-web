@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import Image from "next/image";
 import { useSession } from "@/lib/supabase/useSession";
-import { useProfile } from "@/lib/supabase/useProfile";
+import { ProfileProvider, useProfile } from "@/lib/supabase/useProfile";
 import { supabase } from "@/lib/supabase/client";
 import { AppShell } from "@/components/AppShell";
 import { Button } from "@/components/Button";
@@ -124,24 +124,10 @@ function OnboardingForm({ onDone }: { onDone: () => void }) {
   );
 }
 
-export function AuthGate({
-  children,
-  shell = true,
-}: {
-  children: React.ReactNode;
-  shell?: boolean;
-}) {
-  const { session, loading: sessionLoading } = useSession();
-  const { profile, loading: profileLoading, refresh } = useProfile(session);
-  const router = useRouter();
+function AuthGateInner({ children, shell }: { children: React.ReactNode; shell: boolean }) {
+  const { profile, loading: profileLoading, refresh } = useProfile();
 
-  useEffect(() => {
-    if (!sessionLoading && !session) {
-      router.replace("/login");
-    }
-  }, [sessionLoading, session, router]);
-
-  if (sessionLoading || !session || profileLoading) {
+  if (profileLoading) {
     return (
       <main className="flex min-h-screen items-center justify-center">
         <p className="text-caption">Chargement...</p>
@@ -154,4 +140,35 @@ export function AuthGate({
   }
 
   return shell ? <AppShell>{children}</AppShell> : <>{children}</>;
+}
+
+export function AuthGate({
+  children,
+  shell = true,
+}: {
+  children: React.ReactNode;
+  shell?: boolean;
+}) {
+  const { session, loading: sessionLoading } = useSession();
+  const router = useRouter();
+
+  useEffect(() => {
+    if (!sessionLoading && !session) {
+      router.replace("/login");
+    }
+  }, [sessionLoading, session, router]);
+
+  if (sessionLoading || !session) {
+    return (
+      <main className="flex min-h-screen items-center justify-center">
+        <p className="text-caption">Chargement...</p>
+      </main>
+    );
+  }
+
+  return (
+    <ProfileProvider session={session}>
+      <AuthGateInner shell={shell}>{children}</AuthGateInner>
+    </ProfileProvider>
+  );
 }

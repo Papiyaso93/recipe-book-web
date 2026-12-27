@@ -275,7 +275,7 @@ function FriendRecipes() {
               </button>
 
               {showDisplayOptions && (
-                <div className="absolute right-0 top-[calc(100%+6px)] z-10 w-[220px] rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+                <div className="absolute right-0 top-[calc(100%+6px)] z-10 w-[220px] rounded-xl border border-border bg-surface p-3 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
                   <div className="flex flex-col gap-0.5">
                     {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
                       <button

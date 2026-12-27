@@ -2,7 +2,6 @@
 
 import { useEffect, useRef, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
-import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import type { Material } from "@/lib/supabase/types";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -37,7 +36,7 @@ function MaterialActionsMenu({
         <MoreIcon className="h-3.5 w-3.5" />
       </button>
       {open && (
-        <div className="absolute right-0 top-6 z-10 w-32 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)]">
+        <div className="absolute right-0 top-6 z-10 w-32 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
           <button
             type="button"
             onClick={() => {
@@ -67,8 +66,7 @@ function MaterialActionsMenu({
 }
 
 function MaterialsLibrary() {
-  const { session } = useSession();
-  const { profile } = useProfile(session);
+  const { profile } = useProfile();
   const [materials, setMaterials] = useState<Material[]>([]);
   const [loading, setLoading] = useState(true);
   const [showDialog, setShowDialog] = useState(false);

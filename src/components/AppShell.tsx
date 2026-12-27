@@ -47,7 +47,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
   const [collapsed, setCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const { session } = useSession();
-  const { profile } = useProfile(session);
+  const { profile } = useProfile();
   const displayName = profile?.pseudo ?? session?.user.email ?? "";
   const initial = displayName.charAt(0).toUpperCase();
   const [pendingFriendRequests, setPendingFriendRequests] = useState(0);

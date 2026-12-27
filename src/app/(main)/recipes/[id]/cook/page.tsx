@@ -248,7 +248,10 @@ function CookingMode() {
 
       {phase.kind === "step" && (
         <div className="flex flex-1 flex-col">
-          <div className="flex flex-1 flex-col items-center justify-center gap-6 px-7 text-center">
+          <div
+            key={phase.index}
+            className="flex flex-1 flex-col items-center justify-center gap-6 px-7 text-center animate-fade-slide-in"
+          >
             <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10">
               <span className="text-xl font-bold text-accent">{phase.index + 1}</span>
             </div>
@@ -333,35 +336,44 @@ function ChecklistSection({
           </span>
         </button>
         <div className="flex-1" />
-        {!isCollapsed && (
-          <button onClick={onCheckAll} className="text-sm font-semibold text-accent">
-            Tout cocher
-          </button>
-        )}
+        <button
+          onClick={onCheckAll}
+          className={`text-sm font-semibold text-accent transition-opacity duration-200 ${
+            isCollapsed ? "pointer-events-none opacity-0" : "opacity-100"
+          }`}
+        >
+          Tout cocher
+        </button>
       </div>
-      {!isCollapsed && (
-        <div className="flex flex-col">
-          {rows.map((row) => {
-            const isChecked = checked.has(row.id);
-            return (
-              <button
-                key={row.id}
-                onClick={() => onToggleRow(row.id)}
-                className="flex items-center gap-3 border-b border-border py-3 text-left last:border-b-0"
-              >
-                <span
-                  className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border ${
-                    isChecked ? "border-accent bg-accent" : "border-border"
-                  }`}
+      <div
+        className={`grid transition-[grid-template-rows] duration-300 ease-in-out ${
+          isCollapsed ? "grid-rows-[0fr]" : "grid-rows-[1fr]"
+        }`}
+      >
+        <div className="overflow-hidden">
+          <div className="flex flex-col">
+            {rows.map((row) => {
+              const isChecked = checked.has(row.id);
+              return (
+                <button
+                  key={row.id}
+                  onClick={() => onToggleRow(row.id)}
+                  className="flex items-center gap-3 border-b border-border py-3 text-left last:border-b-0"
                 >
-                  {isChecked && <span className="text-xs font-bold text-white">✓</span>}
-                </span>
-                <span className="text-base text-ink">{row.label}</span>
-              </button>
-            );
-          })}
+                  <span
+                    className={`flex h-[22px] w-[22px] shrink-0 items-center justify-center rounded-md border transition-colors ${
+                      isChecked ? "border-accent bg-accent" : "border-border"
+                    }`}
+                  >
+                    {isChecked && <span className="text-xs font-bold text-white">✓</span>}
+                  </span>
+                  <span className="text-base text-ink">{row.label}</span>
+                </button>
+              );
+            })}
+          </div>
         </div>
-      )}
+      </div>
     </div>
   );
 }

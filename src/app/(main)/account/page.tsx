@@ -263,7 +263,7 @@ function AvatarCropDialog({
 function AccountSection() {
   const router = useRouter();
   const { session } = useSession();
-  const { profile, refresh } = useProfile(session);
+  const { profile, refresh } = useProfile();
   const [showPseudoDialog, setShowPseudoDialog] = useState(false);
   const [showEmailDialog, setShowEmailDialog] = useState(false);
   const [pendingAvatarFile, setPendingAvatarFile] = useState<File | null>(null);
