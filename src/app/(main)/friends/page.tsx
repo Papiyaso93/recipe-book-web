@@ -171,34 +171,48 @@ function FriendsPage() {
   async function sendRequest(targetId: string) {
     if (!myId) return;
     setPendingActionId(targetId);
-    await supabase.from("friendships").insert({ requester_id: myId, addressee_id: targetId });
-    await loadFriendships();
+    const { error } = await supabase
+      .from("friendships")
+      .insert({ requester_id: myId, addressee_id: targetId });
     setPendingActionId(null);
+    if (error) {
+      setToastMessage("Échec de l'envoi de la demande");
+      return;
+    }
+    await loadFriendships();
     setQuery("");
     setToastMessage("Demande envoyée");
   }
 
   async function acceptRequest(f: Friendship) {
     setPendingActionId(f.requester_id);
-    await supabase
+    const { error } = await supabase
       .from("friendships")
       .update({ status: "accepted", responded_at: new Date().toISOString() })
       .eq("requester_id", f.requester_id)
       .eq("addressee_id", f.addressee_id);
-    await loadFriendships();
     setPendingActionId(null);
+    if (error) {
+      setToastMessage("Échec de l'acceptation");
+      return;
+    }
+    await loadFriendships();
     setToastMessage("Demande acceptée");
   }
 
   async function removeFriendship(f: Friendship, toastOnRemove?: string) {
     setPendingActionId(otherIdOf(f));
-    await supabase
+    const { error } = await supabase
       .from("friendships")
       .delete()
       .eq("requester_id", f.requester_id)
       .eq("addressee_id", f.addressee_id);
-    await loadFriendships();
     setPendingActionId(null);
+    if (error) {
+      setToastMessage("Échec de la suppression");
+      return;
+    }
+    await loadFriendships();
     if (toastOnRemove) setToastMessage(toastOnRemove);
   }
 

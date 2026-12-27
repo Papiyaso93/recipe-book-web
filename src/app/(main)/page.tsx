@@ -99,7 +99,11 @@ function RecipesList() {
   }, [searchParams]);
 
   async function restoreRecipe(snapshot: DeletedRecipeSnapshot) {
-    await supabase.from("recipes").insert(snapshot.recipe);
+    const { error } = await supabase.from("recipes").insert(snapshot.recipe);
+    if (error) {
+      setToastMessage("Échec de la restauration");
+      return;
+    }
     if (snapshot.ingredients.length) {
       await supabase.from("recipe_ingredients").insert(snapshot.ingredients);
     }
