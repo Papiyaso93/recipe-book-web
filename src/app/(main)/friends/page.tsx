@@ -1,15 +1,15 @@
 "use client";
 
 import Link from "next/link";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
-import { useClickOutside } from "@/lib/useClickOutside";
 import type { Friendship, Profile } from "@/lib/supabase/types";
 import { Button } from "@/components/Button";
 import { EmptyState } from "@/components/EmptyState";
 import { Toast } from "@/components/Toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
+import { Dropdown } from "@/components/Dropdown";
 import { MoreIcon, SearchIcon } from "@/components/icons";
 
 function FriendRow({
@@ -21,10 +21,6 @@ function FriendRow({
   pending: boolean;
   onRemove: () => void;
 }) {
-  const [showMenu, setShowMenu] = useState(false);
-  const menuRef = useRef<HTMLDivElement>(null);
-  useClickOutside(menuRef, () => setShowMenu(false), showMenu);
-
   return (
     <Link
       href={`/friends/${profile.id}`}
@@ -34,33 +30,35 @@ function FriendRow({
         <Avatar profile={profile} />
         <span className="text-sm text-ink">{profile.pseudo}</span>
       </div>
-      <div ref={menuRef} className="relative">
-        <button
-          onClick={(e) => {
-            e.preventDefault();
-            setShowMenu((v) => !v);
-          }}
-          aria-label="Actions"
-          disabled={pending}
-          className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface"
-        >
-          <MoreIcon className="h-4 w-4 text-ink" />
-        </button>
-        {showMenu && (
-          <div className="absolute right-0 top-8 z-10 w-44 rounded-lg border border-border bg-surface p-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
-            <button
-              onClick={(e) => {
-                e.preventDefault();
-                setShowMenu(false);
-                onRemove();
-              }}
-              className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
-            >
-              Retirer cet ami
-            </button>
-          </div>
+      <Dropdown
+        trigger={({ toggle }) => (
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              toggle();
+            }}
+            aria-label="Actions"
+            disabled={pending}
+            className="flex h-7 w-7 items-center justify-center rounded-lg border border-border bg-surface"
+          >
+            <MoreIcon className="h-4 w-4 text-ink" />
+          </button>
         )}
-      </div>
+        panelClassName="right-0 top-8 w-44 p-1"
+      >
+        {(close) => (
+          <button
+            onClick={(e) => {
+              e.preventDefault();
+              close();
+              onRemove();
+            }}
+            className="flex w-full items-center rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
+          >
+            Retirer cet ami
+          </button>
+        )}
+      </Dropdown>
     </Link>
   );
 }

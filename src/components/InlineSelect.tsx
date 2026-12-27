@@ -9,11 +9,19 @@ export function InlineSelect<T extends string>({
   options,
   onChange,
   className,
+  buttonClassName,
+  chevronClassName,
+  placeholder,
+  footer,
 }: {
-  value: T;
+  value: T | null;
   options: { value: T; label: string }[];
   onChange: (value: T) => void;
   className?: string;
+  buttonClassName?: string;
+  chevronClassName?: string;
+  placeholder?: string;
+  footer?: (close: () => void) => React.ReactNode;
 }) {
   const [open, setOpen] = useState(false);
   const containerRef = useRef<HTMLDivElement>(null);
@@ -26,30 +34,38 @@ export function InlineSelect<T extends string>({
       <button
         type="button"
         onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-sm text-ink outline-none focus:border-accent"
+        className={
+          buttonClassName ??
+          "flex w-full items-center justify-between gap-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-sm text-ink outline-none focus:border-accent"
+        }
       >
-        <span className="truncate">{selected?.label}</span>
-        <ChevronDownIcon className="h-4 w-4 flex-shrink-0 text-ink-muted" />
+        <span className={selected ? "truncate" : "truncate text-ink-muted"}>
+          {selected?.label ?? placeholder ?? ""}
+        </span>
+        <ChevronDownIcon className={chevronClassName ?? "h-4 w-4 flex-shrink-0 text-ink-muted"} />
       </button>
 
       {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 max-h-56 overflow-y-auto overflow-x-hidden rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
-          {options.map((o) => (
-            <button
-              key={o.value}
-              type="button"
-              onClick={() => {
-                onChange(o.value);
-                setOpen(false);
-              }}
-              className={`flex w-full items-center justify-between px-3 py-2 text-left text-[13px] hover:bg-background ${
-                o.value === value ? "font-medium text-accent" : "text-ink"
-              }`}
-            >
-              {o.label}
-              {o.value === value && <CheckIcon className="h-3.5 w-3.5 flex-shrink-0" />}
-            </button>
-          ))}
+        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
+          <div className="max-h-56 overflow-y-auto overflow-x-hidden">
+            {options.map((o) => (
+              <button
+                key={o.value}
+                type="button"
+                onClick={() => {
+                  onChange(o.value);
+                  setOpen(false);
+                }}
+                className={`flex w-full items-center justify-between px-3 py-2 text-left text-[13px] hover:bg-background ${
+                  o.value === value ? "font-medium text-accent" : "text-ink"
+                }`}
+              >
+                {o.label}
+                {o.value === value && <CheckIcon className="h-3.5 w-3.5 flex-shrink-0" />}
+              </button>
+            ))}
+          </div>
+          {footer?.(() => setOpen(false))}
         </div>
       )}
     </div>

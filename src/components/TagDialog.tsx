@@ -1,11 +1,11 @@
 "use client";
 
-import { useRef, useState } from "react";
+import { useState } from "react";
 import { supabase } from "@/lib/supabase/client";
 import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
-import { useClickOutside } from "@/lib/useClickOutside";
-import { AddIcon, CheckIcon, ChevronDownIcon, CloseIcon } from "@/components/icons";
+import { InlineSelect } from "@/components/InlineSelect";
+import { AddIcon, CheckIcon, CloseIcon } from "@/components/icons";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 
@@ -20,58 +20,25 @@ function CategorySelect({
   onChange: (id: string) => void;
   onRequestCreate: () => void;
 }) {
-  const [open, setOpen] = useState(false);
-  const containerRef = useRef<HTMLDivElement>(null);
-
-  useClickOutside(containerRef, () => setOpen(false), open);
-
-  const selected = categories.find((c) => c.id === value) ?? null;
-
   return (
-    <div ref={containerRef} className="relative">
-      <button
-        type="button"
-        onClick={() => setOpen((v) => !v)}
-        className="flex w-full items-center justify-between gap-1 rounded-xl border border-border bg-surface px-3.5 py-2.5 text-left text-sm text-ink outline-none focus:border-accent"
-      >
-        <span className="truncate">{selected?.name ?? ""}</span>
-        <ChevronDownIcon className="h-4 w-4 flex-shrink-0 text-ink-muted" />
-      </button>
-
-      {open && (
-        <div className="absolute left-0 right-0 top-full z-20 mt-1.5 rounded-xl border border-border bg-surface py-1 shadow-[0_8px_24px_rgba(44,44,42,0.12)] animate-dropdown-in">
-          <div className="max-h-56 overflow-y-auto overflow-x-hidden">
-            {categories.map((c) => (
-              <button
-                key={c.id}
-                type="button"
-                onClick={() => {
-                  onChange(c.id);
-                  setOpen(false);
-                }}
-                className={`flex w-full items-center justify-between px-3 py-2 text-left text-[13px] hover:bg-background ${
-                  c.id === value ? "font-medium text-accent" : "text-ink"
-                }`}
-              >
-                {c.name}
-                {c.id === value && <CheckIcon className="h-3.5 w-3.5 flex-shrink-0" />}
-              </button>
-            ))}
-          </div>
-          <button
-            type="button"
-            onClick={() => {
-              setOpen(false);
-              onRequestCreate();
-            }}
-            className="flex w-full items-center gap-1.5 border-t border-border px-3 py-2 text-left text-[13px] text-accent hover:bg-background"
-          >
-            <AddIcon className="h-3.5 w-3.5" />
-            Nouvelle catégorie
-          </button>
-        </div>
+    <InlineSelect
+      value={value}
+      options={categories.map((c) => ({ value: c.id, label: c.name }))}
+      onChange={onChange}
+      footer={(close) => (
+        <button
+          type="button"
+          onClick={() => {
+            close();
+            onRequestCreate();
+          }}
+          className="flex w-full items-center gap-1.5 border-t border-border px-3 py-2 text-left text-[13px] text-accent hover:bg-background"
+        >
+          <AddIcon className="h-3.5 w-3.5" />
+          Nouvelle catégorie
+        </button>
       )}
-    </div>
+    />
   );
 }
 
