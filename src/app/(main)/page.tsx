@@ -12,6 +12,7 @@ import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
 import { useTagCategories, useTags } from "@/components/TagPicker";
 import { Dropdown } from "@/components/Dropdown";
+import { ModalBackdrop } from "@/components/ModalBackdrop";
 import {
   RecipeFilterPanel,
   emptyCharacteristicFilters,
@@ -70,6 +71,7 @@ function RecipesList() {
   const [search, setSearch] = useState("");
   const [favoritesOnly, setFavoritesOnly] = useState(false);
   const [showFilters, setShowFilters] = useState(false);
+  const [showSortSheet, setShowSortSheet] = useState(false);
   const [sortOrder, setSortOrder] = useState<SortOrder>("recentFirst");
   const [showCreateModal, setShowCreateModal] = useState(false);
   const [typeDePlatIds, setTypeDePlatIds] = useState<Set<string>>(new Set());
@@ -325,42 +327,77 @@ function RecipesList() {
             <HeartIcon className={`h-4 w-4 ${favoritesOnly ? "fill-current" : ""}`} />
           </button>
 
-          <Dropdown
-            trigger={({ open, toggle }) => (
-              <button
-                onClick={toggle}
-                aria-label="Trier"
-                className={`flex h-[38px] w-[38px] items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors md:w-auto ${
-                  open
-                    ? "border-accent bg-accent/10 text-accent"
-                    : "border-border bg-surface text-ink hover:bg-background"
-                }`}
-              >
-                <DisplayOptionsIcon className="h-4 w-4" />
-                <span className="hidden md:inline">Trier</span>
-              </button>
-            )}
-            panelClassName="right-0 top-[calc(100%+6px)] w-[220px] p-3"
+          <button
+            onClick={() => setShowSortSheet(true)}
+            aria-label="Trier"
+            className="flex h-[38px] w-[38px] flex-shrink-0 items-center justify-center rounded-xl border border-border bg-surface text-ink transition-colors hover:bg-background md:hidden"
           >
-            {() => (
+            <DisplayOptionsIcon className="h-4 w-4" />
+          </button>
+
+          <div className="hidden md:block">
+            <Dropdown
+              trigger={({ open, toggle }) => (
+                <button
+                  onClick={toggle}
+                  aria-label="Trier"
+                  className={`flex h-[38px] w-auto items-center justify-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
+                    open
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-border bg-surface text-ink hover:bg-background"
+                  }`}
+                >
+                  <DisplayOptionsIcon className="h-4 w-4" />
+                  Trier
+                </button>
+              )}
+              panelClassName="right-0 top-[calc(100%+6px)] w-[220px] p-3"
+            >
+              {() => (
+                <div className="flex flex-col gap-0.5">
+                  {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
+                    <button
+                      key={key}
+                      onClick={() => updateSortOrder(key)}
+                      className={`flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
+                        sortOrder === key
+                          ? "bg-accent/10 font-semibold text-accent"
+                          : "text-ink hover:bg-background"
+                      }`}
+                    >
+                      {SORT_LABELS[key]}
+                      {sortOrder === key && <CheckIcon className="h-3.5 w-3.5" />}
+                    </button>
+                  ))}
+                </div>
+              )}
+            </Dropdown>
+          </div>
+
+          {showSortSheet && (
+            <ModalBackdrop onClose={() => setShowSortSheet(false)} maxWidth="max-w-sm">
+              <p className="mb-3 text-h2">Trier par</p>
               <div className="flex flex-col gap-0.5">
                 {(Object.keys(SORT_LABELS) as SortOrder[]).map((key) => (
                   <button
                     key={key}
-                    onClick={() => updateSortOrder(key)}
-                    className={`flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
+                    onClick={() => {
+                      updateSortOrder(key);
+                      setShowSortSheet(false);
+                    }}
+                    className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm ${
                       sortOrder === key
                         ? "bg-accent/10 font-semibold text-accent"
                         : "text-ink hover:bg-background"
                     }`}
                   >
                     {SORT_LABELS[key]}
-                    {sortOrder === key && <CheckIcon className="h-3.5 w-3.5" />}
+                    {sortOrder === key && <CheckIcon className="h-4 w-4" />}
                   </button>
                 ))}
               </div>
-            )}
-          </Dropdown>
+            </ModalBackdrop>
+          )}
 
           <div className="hidden md:block">
             <Button variant="primary" onClick={() => setShowCreateModal(true)}>
