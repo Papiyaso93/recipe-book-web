@@ -118,6 +118,9 @@ function ShoppingList() {
   }
 
   function recipeNameForItem(item: ShoppingListItem): string {
+    if (item.recipe_id) {
+      return recipeNameById.get(item.recipe_id) ?? DELETED_RECIPE_LABEL;
+    }
     if (!item.recipe_ingredient_id) return DELETED_RECIPE_LABEL;
     const recipeId = recipeIdByRecipeIngredientId.get(item.recipe_ingredient_id);
     if (!recipeId) return DELETED_RECIPE_LABEL;

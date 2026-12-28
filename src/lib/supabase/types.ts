@@ -124,4 +124,5 @@ export interface ShoppingListItem {
   is_checked: boolean;
   created_at: string;
   recipe_ingredient_id: string | null;
+  recipe_id: string | null;
 }
