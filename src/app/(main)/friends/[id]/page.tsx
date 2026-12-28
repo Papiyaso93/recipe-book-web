@@ -196,7 +196,7 @@ function FriendRecipes() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-4xl px-8 py-10">
+      <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
         <p className="text-caption">Chargement...</p>
       </main>
     );
@@ -204,7 +204,7 @@ function FriendRecipes() {
 
   if (!isFriend) {
     return (
-      <main className="mx-auto max-w-4xl px-8 py-10">
+      <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
         <EmptyState
           icon={EmptyLibraryIcon}
           title="Introuvable"
@@ -215,7 +215,7 @@ function FriendRecipes() {
   }
 
   return (
-    <main className="mx-auto max-w-4xl px-8 py-10">
+    <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
       <Link
         href="/friends"
         className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-accent"

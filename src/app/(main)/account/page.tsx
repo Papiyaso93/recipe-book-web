@@ -592,7 +592,7 @@ function AccountSection() {
 
 export default function AccountPage() {
   return (
-    <main className="mx-auto max-w-4xl px-8 py-10">
+    <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
       <h1 className="mb-6 text-display">Compte</h1>
       <AccountSection />
     </main>

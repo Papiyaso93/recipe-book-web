@@ -92,7 +92,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
 
   if (step === "import") {
     return (
-      <main className="mx-auto max-w-md px-8 py-10">
+      <main className="mx-auto max-w-md px-4 py-10 md:px-8">
         <h1 className="mb-6 text-display">Nouvelle recette</h1>
         {importMode === "url" ? (
           <ImportFromUrl
