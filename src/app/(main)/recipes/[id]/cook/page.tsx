@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { useParams, useRouter } from "next/navigation";
 import Image from "next/image";
 import { supabase } from "@/lib/supabase/client";
@@ -141,6 +141,33 @@ function CookingMode() {
     }
   }
 
+  function goToNextStep(index: number) {
+    if (index + 1 < steps.length) {
+      setPhase({ kind: "step", index: index + 1 });
+    } else {
+      setPhase({ kind: "finished" });
+    }
+  }
+
+  const touchStartRef = useRef<{ x: number; y: number } | null>(null);
+
+  function handleStepTouchStart(e: React.TouchEvent) {
+    const t = e.touches[0];
+    touchStartRef.current = { x: t.clientX, y: t.clientY };
+  }
+
+  function handleStepTouchEnd(e: React.TouchEvent, index: number) {
+    const start = touchStartRef.current;
+    touchStartRef.current = null;
+    if (!start) return;
+    const t = e.changedTouches[0];
+    const dx = t.clientX - start.x;
+    const dy = t.clientY - start.y;
+    if (Math.abs(dx) < 60 || Math.abs(dx) < Math.abs(dy) * 1.5) return;
+    if (dx < 0) goToNextStep(index);
+    else goToPreviousStep(index);
+  }
+
   if (loading || !recipe) {
     return (
       <main className="flex min-h-dvh items-center justify-center bg-background">
@@ -163,7 +190,7 @@ function CookingMode() {
     <main className="flex h-dvh flex-col overflow-hidden bg-background">
       {phase.kind === "step" && (
         <>
-          <div className="flex items-center justify-between px-4 pb-2.5 pt-4">
+          <div className="flex items-center justify-between px-4 pb-2.5 pt-[calc(env(safe-area-inset-top)+16px)]">
             {CloseButton}
             <p className="text-sm font-semibold text-ink-muted">
               Étape {phase.index + 1} sur {totalSegments}
@@ -183,7 +210,7 @@ function CookingMode() {
 
       {phase.kind === "beginning" && (
         <div className="flex min-h-0 flex-1 flex-col">
-          <div className="flex justify-start px-4 pb-5 pt-4">{CloseButton}</div>
+          <div className="flex justify-start px-4 pb-5 pt-[calc(env(safe-area-inset-top)+16px)]">{CloseButton}</div>
 
           {!showingChecklist ? (
             <div className="flex flex-1 flex-col items-center justify-center gap-3.5 px-8 text-center">
@@ -231,7 +258,7 @@ function CookingMode() {
             </div>
           )}
 
-          <div className="p-4">
+          <div className="px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <button
               onClick={() => {
                 if (showingChecklist) setPhase({ kind: "step", index: 0 });
@@ -247,20 +274,24 @@ function CookingMode() {
       )}
 
       {phase.kind === "step" && (
-        <div className="flex flex-1 flex-col">
+        <div className="flex min-h-0 flex-1 flex-col">
           <div
             key={phase.index}
-            className="flex flex-1 flex-col items-center justify-center gap-6 px-7 text-center animate-fade-slide-in"
+            className="min-h-0 flex-1 overflow-y-auto animate-fade-slide-in"
+            onTouchStart={handleStepTouchStart}
+            onTouchEnd={(e) => handleStepTouchEnd(e, phase.index)}
           >
-            <div className="flex h-14 w-14 items-center justify-center rounded-full bg-accent/10">
-              <span className="text-xl font-bold text-accent">{phase.index + 1}</span>
+            <div className="flex min-h-full flex-col items-center justify-center gap-6 px-7 py-6 text-center">
+              <div className="flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-accent/10">
+                <span className="text-xl font-bold text-accent">{phase.index + 1}</span>
+              </div>
+              {steps[phase.index] && (
+                <p className="text-xl font-semibold leading-snug text-ink">{steps[phase.index]}</p>
+              )}
             </div>
-            {steps[phase.index] && (
-              <p className="text-2xl font-semibold leading-snug text-ink">{steps[phase.index]}</p>
-            )}
           </div>
 
-          <div className="flex gap-2.5 p-4">
+          <div className="flex gap-2.5 px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <button
               onClick={() => goToPreviousStep(phase.index)}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl border border-border bg-surface py-4 text-base font-semibold text-ink"
@@ -269,10 +300,7 @@ function CookingMode() {
               Précédent
             </button>
             <button
-              onClick={() => {
-                if (phase.index + 1 < steps.length) setPhase({ kind: "step", index: phase.index + 1 });
-                else setPhase({ kind: "finished" });
-              }}
+              onClick={() => goToNextStep(phase.index)}
               className="flex flex-1 items-center justify-center gap-1.5 rounded-xl bg-accent py-4 text-base font-semibold text-white"
             >
               {phase.index + 1 < steps.length ? (
@@ -294,7 +322,7 @@ function CookingMode() {
             <Image src="/illustrations/eating-pasta.svg" alt="" width={220} height={190} className="h-auto w-56" />
             <h1 className="text-3xl font-bold text-ink">Bon appétit !</h1>
           </div>
-          <div className="p-4">
+          <div className="px-4 pt-4 pb-[calc(env(safe-area-inset-bottom)+16px)]">
             <button
               onClick={() => router.replace(`/recipes/${id}`)}
               className="w-full rounded-xl bg-accent py-4 text-base font-semibold text-white"
