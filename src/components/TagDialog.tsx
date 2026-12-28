@@ -141,7 +141,6 @@ export function TagDialog({
             setError(null);
           }}
           error={error ?? undefined}
-          autoFocus
         />
 
         <label className="flex flex-col gap-1">
