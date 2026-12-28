@@ -61,7 +61,7 @@ function Chip({
       onClick={onClick}
       className={`rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
         selected
-          ? "border-transparent bg-accent text-white"
+          ? "border-transparent bg-secondary text-white"
           : "border-border text-ink hover:bg-background"
       }`}
     >
@@ -87,7 +87,7 @@ function RuleChip({
       onClick={onClick}
       className={`flex items-center gap-1.5 rounded-full border border-dashed px-3 py-1.5 text-[13px] font-medium transition-colors ${
         selected
-          ? "border-accent bg-accent/10 text-accent"
+          ? "border-secondary bg-secondary/10 text-secondary-tint"
           : "border-border text-ink-muted hover:bg-background"
       }`}
     >

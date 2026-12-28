@@ -6,6 +6,7 @@ import { supabase } from "@/lib/supabase/client";
 import { Toast } from "@/components/Toast";
 import { EmptyState } from "@/components/EmptyState";
 import { Dropdown } from "@/components/Dropdown";
+import { ModalBackdrop } from "@/components/ModalBackdrop";
 import {
   CheckIcon,
   ChevronDownIcon,
@@ -58,6 +59,7 @@ function ShoppingList() {
   const [recipes, setRecipes] = useState<Pick<Recipe, "id" | "name">[]>([]);
   const [loading, setLoading] = useState(true);
   const [grouping, setGrouping] = useState<Grouping>("category");
+  const [showDisplaySheet, setShowDisplaySheet] = useState(false);
   const [expandedKeys, setExpandedKeys] = useState<Set<string>>(new Set());
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [undoAction, setUndoAction] = useState<(() => void) | null>(null);
@@ -291,44 +293,80 @@ function ShoppingList() {
 
       {!loading && items.length > 0 && (
         <div className="mb-4 flex items-center justify-between">
-          <Dropdown
-            trigger={({ open, toggle }) => (
-              <button
-                onClick={toggle}
-                className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
-                  open
-                    ? "border-accent bg-accent/10 text-accent"
-                    : "border-border bg-surface text-ink hover:bg-background"
-                }`}
-              >
-                <GroupByIcon className="h-4 w-4" />
-                Affichage
-              </button>
-            )}
-            panelClassName="left-0 top-[calc(100%+6px)] w-[200px] p-3"
+          <button
+            onClick={() => setShowDisplaySheet(true)}
+            className="flex items-center gap-1.5 rounded-xl border border-border bg-surface px-3 py-2 text-[13px] font-semibold text-ink transition-colors hover:bg-background md:hidden"
           >
-            {() => (
-              <>
-                <p className="mb-1 text-xs font-semibold text-ink">Grouper par</p>
-                <div className="flex flex-col gap-0.5">
-                  {(Object.keys(GROUPING_LABELS) as Grouping[]).map((key) => (
-                    <button
-                      key={key}
-                      onClick={() => updateGrouping(key)}
-                      className={`flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
-                        grouping === key
-                          ? "bg-accent/10 font-semibold text-accent"
-                          : "text-ink hover:bg-background"
-                      }`}
-                    >
-                      {GROUPING_LABELS[key]}
-                      {grouping === key && <CheckIcon className="h-3.5 w-3.5" />}
-                    </button>
-                  ))}
-                </div>
-              </>
-            )}
-          </Dropdown>
+            <GroupByIcon className="h-4 w-4" />
+            Affichage
+          </button>
+
+          <div className="hidden md:block">
+            <Dropdown
+              trigger={({ open, toggle }) => (
+                <button
+                  onClick={toggle}
+                  className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-[13px] font-semibold transition-colors ${
+                    open
+                      ? "border-accent bg-accent/10 text-accent"
+                      : "border-border bg-surface text-ink hover:bg-background"
+                  }`}
+                >
+                  <GroupByIcon className="h-4 w-4" />
+                  Affichage
+                </button>
+              )}
+              panelClassName="left-0 top-[calc(100%+6px)] w-[200px] p-3"
+            >
+              {() => (
+                <>
+                  <p className="mb-1 text-xs font-semibold text-ink">Grouper par</p>
+                  <div className="flex flex-col gap-0.5">
+                    {(Object.keys(GROUPING_LABELS) as Grouping[]).map((key) => (
+                      <button
+                        key={key}
+                        onClick={() => updateGrouping(key)}
+                        className={`flex items-center justify-between rounded-md px-2 py-1.5 text-left text-[13px] ${
+                          grouping === key
+                            ? "bg-accent/10 font-semibold text-accent"
+                            : "text-ink hover:bg-background"
+                        }`}
+                      >
+                        {GROUPING_LABELS[key]}
+                        {grouping === key && <CheckIcon className="h-3.5 w-3.5" />}
+                      </button>
+                    ))}
+                  </div>
+                </>
+              )}
+            </Dropdown>
+          </div>
+
+          {showDisplaySheet && (
+            <ModalBackdrop onClose={() => setShowDisplaySheet(false)} maxWidth="max-w-sm">
+              <p className="mb-3 text-h2">Grouper par</p>
+              <div className="flex flex-col gap-0.5">
+                {(Object.keys(GROUPING_LABELS) as Grouping[]).map((key) => (
+                  <button
+                    key={key}
+                    onClick={() => {
+                      updateGrouping(key);
+                      setShowDisplaySheet(false);
+                    }}
+                    className={`flex items-center justify-between rounded-xl px-3 py-2.5 text-left text-sm ${
+                      grouping === key
+                        ? "bg-accent/10 font-semibold text-accent"
+                        : "text-ink hover:bg-background"
+                    }`}
+                  >
+                    {GROUPING_LABELS[key]}
+                    {grouping === key && <CheckIcon className="h-4 w-4" />}
+                  </button>
+                ))}
+              </div>
+            </ModalBackdrop>
+          )}
+
           <button
             onClick={handleClearAll}
             className="flex items-center gap-1.5 text-sm text-danger"

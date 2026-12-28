@@ -56,7 +56,7 @@ export function MaterialPicker({
             onClick={() => toggle(material.id)}
             className={`rounded-full border px-3 py-1.5 text-[13px] font-medium transition-colors ${
               selected
-                ? "border-transparent bg-accent text-white"
+                ? "border-transparent bg-secondary text-white"
                 : "border-border text-ink hover:bg-background"
             }`}
           >
