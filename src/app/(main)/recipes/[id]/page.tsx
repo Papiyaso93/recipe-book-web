@@ -10,6 +10,7 @@ import { Toast } from "@/components/Toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { CHARACTERISTICS } from "@/components/RecipeFilterPanel";
 import { Dropdown } from "@/components/Dropdown";
+import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { useSession } from "@/lib/supabase/useSession";
 import styles from "./recipe-detail.module.css";
 import { supabase } from "@/lib/supabase/client";
@@ -92,6 +93,7 @@ function RecipeDetail() {
   const [loading, setLoading] = useState(true);
   const [shoppingListedIds, setShoppingListedIds] = useState<Set<string>>(new Set());
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
+  const [showActionsSheet, setShowActionsSheet] = useState(false);
   const [showNutritionTotal, setShowNutritionTotal] = useState(false);
   const [showPhotoLightbox, setShowPhotoLightbox] = useState(false);
   const [duplicating, setDuplicating] = useState(false);
@@ -433,49 +435,95 @@ function RecipeDetail() {
             </button>
           )}
           {isOwner && (
-            <Dropdown
-              containerClassName="relative shrink-0"
-              trigger={({ toggle }) => (
-                <button
-                  onClick={toggle}
-                  aria-label="Actions"
-                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
+            <>
+              <button
+                onClick={() => setShowActionsSheet(true)}
+                aria-label="Actions"
+                className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface md:hidden"
+              >
+                <MoreIcon className="h-5 w-5 text-ink" />
+              </button>
+
+              <div className="hidden md:block">
+                <Dropdown
+                  containerClassName="relative shrink-0"
+                  trigger={({ toggle }) => (
+                    <button
+                      onClick={toggle}
+                      aria-label="Actions"
+                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
+                    >
+                      <MoreIcon className="h-5 w-5 text-ink" />
+                    </button>
+                  )}
+                  panelClassName="right-0 top-9 w-44 p-1"
                 >
-                  <MoreIcon className="h-5 w-5 text-ink" />
-                </button>
-              )}
-              panelClassName="right-0 top-9 w-44 p-1"
-            >
-              {(close) => (
-                <>
-                  <Link
-                    href={`/recipes/${id}/edit`}
-                    onClick={close}
-                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
-                  >
-                    <EditIcon className="h-4 w-4" />
-                    Modifier
-                  </Link>
-                  <ShareRecipeButton
-                    recipeId={id}
-                    recipeName={recipe.name}
-                    variant="menuItem"
-                    onTriggered={close}
-                    onStatusChange={(status) => setShareStatus(status === "idle" ? null : status)}
-                  />
+                  {(close) => (
+                    <>
+                      <Link
+                        href={`/recipes/${id}/edit`}
+                        onClick={close}
+                        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
+                      >
+                        <EditIcon className="h-4 w-4" />
+                        Modifier
+                      </Link>
+                      <ShareRecipeButton
+                        recipeId={id}
+                        recipeName={recipe.name}
+                        variant="menuItem"
+                        onTriggered={close}
+                        onStatusChange={(status) => setShareStatus(status === "idle" ? null : status)}
+                      />
+                      <button
+                        onClick={() => {
+                          close();
+                          setShowDeleteConfirm(true);
+                        }}
+                        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
+                      >
+                        <DeleteIcon className="h-4 w-4" />
+                        Supprimer
+                      </button>
+                    </>
+                  )}
+                </Dropdown>
+              </div>
+
+              {showActionsSheet && (
+                <ModalBackdrop onClose={() => setShowActionsSheet(false)} maxWidth="max-w-sm">
+                  <p className="mb-3 text-h2">Actions</p>
+                  <div className="flex flex-col gap-0.5">
+                    <Link
+                      href={`/recipes/${id}/edit`}
+                      onClick={() => setShowActionsSheet(false)}
+                      className="flex items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-ink"
+                    >
+                      <EditIcon className="h-4 w-4" />
+                      Modifier
+                    </Link>
+                    <ShareRecipeButton
+                      recipeId={id}
+                      recipeName={recipe.name}
+                      variant="menuItem"
+                      onTriggered={() => setShowActionsSheet(false)}
+                      onStatusChange={(status) => setShareStatus(status === "idle" ? null : status)}
+                    />
+                  </div>
+                  <div className="my-2 h-px bg-border" />
                   <button
                     onClick={() => {
-                      close();
+                      setShowActionsSheet(false);
                       setShowDeleteConfirm(true);
                     }}
-                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
+                    className="flex w-full items-center gap-2 rounded-xl px-3 py-2.5 text-left text-sm text-danger"
                   >
                     <DeleteIcon className="h-4 w-4" />
                     Supprimer
                   </button>
-                </>
+                </ModalBackdrop>
               )}
-            </Dropdown>
+            </>
           )}
           {!isOwner && (
             <button
