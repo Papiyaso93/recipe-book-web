@@ -287,7 +287,7 @@ function RecipesList() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Rechercher une recette"
-              className="w-full rounded-xl border border-border bg-surface py-2.5 pl-9 pr-3.5 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent"
+              className="h-[38px] w-full rounded-xl border border-border bg-surface pl-9 pr-3.5 text-sm text-ink outline-none placeholder:text-ink-muted focus:border-accent"
             />
           </div>
 

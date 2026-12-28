@@ -120,7 +120,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
                 }`}
               />
               {collapsed && (
-                <span className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-accent-tint text-[#F3F5EC] opacity-0 transition-opacity duration-150 group-hover:opacity-100">
+                <span className="absolute inset-0 flex items-center justify-center rounded-[8px] bg-accent text-white opacity-0 transition-opacity duration-150 group-hover:opacity-100">
                   <PanelOpenIcon className="h-5 w-5" />
                 </span>
               )}

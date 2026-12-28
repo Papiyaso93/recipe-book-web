@@ -101,6 +101,17 @@ body {
   font-family: Arial, Helvetica, sans-serif;
 }
 
+/* iOS Safari zoome la page au focus sur tout champ dont le texte fait moins de
+   16px, et ne dézoome pas tout seul ensuite — on force 16px en dessous du
+   breakpoint md (où nos champs sont le plus souvent en text-sm/14px). */
+@media (max-width: 767px) {
+  input,
+  textarea,
+  select {
+    font-size: 16px !important;
+  }
+}
+
 @keyframes toast-in {
   from {
     opacity: 0;
