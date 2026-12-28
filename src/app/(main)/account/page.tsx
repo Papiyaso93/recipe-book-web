@@ -102,11 +102,11 @@ function EditPseudoDialog({
         </p>
       )}
 
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
+      <div className="mt-4 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+        <Button variant="secondary" className="w-full md:w-auto" onClick={onClose}>
           Annuler
         </Button>
-        <Button variant="primary" onClick={handleSave}>
+        <Button variant="primary" className="w-full md:w-auto" onClick={handleSave}>
           Enregistrer
         </Button>
       </div>
@@ -173,12 +173,12 @@ function EditEmailDialog({
         </>
       )}
 
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
+      <div className="mt-4 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+        <Button variant="secondary" className="w-full md:w-auto" onClick={onClose}>
           {sent ? "Fermer" : "Annuler"}
         </Button>
         {!sent && (
-          <Button variant="primary" onClick={handleSend}>
+          <Button variant="primary" className="w-full md:w-auto" onClick={handleSend}>
             Envoyer
           </Button>
         )}
@@ -274,11 +274,11 @@ function EditPasswordDialog({
         </p>
       )}
 
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
+      <div className="mt-4 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+        <Button variant="secondary" className="w-full md:w-auto" onClick={onClose}>
           Annuler
         </Button>
-        <Button variant="primary" onClick={handleSave} disabled={isSaving}>
+        <Button variant="primary" className="w-full md:w-auto" onClick={handleSave} disabled={isSaving}>
           {isSaving ? "..." : "Enregistrer"}
         </Button>
       </div>
@@ -347,11 +347,11 @@ function AvatarCropDialog({
         className="mt-3 w-full accent-accent"
       />
 
-      <div className="mt-4 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
+      <div className="mt-4 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+        <Button variant="secondary" className="w-full md:w-auto" onClick={onClose}>
           Annuler
         </Button>
-        <Button variant="primary" onClick={handleConfirm} disabled={isProcessing}>
+        <Button variant="primary" className="w-full md:w-auto" onClick={handleConfirm} disabled={isProcessing}>
           {isProcessing ? "..." : "Valider"}
         </Button>
       </div>

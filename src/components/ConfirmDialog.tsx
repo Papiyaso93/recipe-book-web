@@ -23,11 +23,11 @@ export function ConfirmDialog({
       <p className="text-h2">{title}</p>
       <p className="mt-1.5 text-body">{description}</p>
 
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onCancel}>
+      <div className="mt-5 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+        <Button variant="secondary" className="w-full md:w-auto" onClick={onCancel}>
           {cancelLabel}
         </Button>
-        <Button variant="destructive" onClick={onConfirm}>
+        <Button variant="destructive" className="w-full md:w-auto" onClick={onConfirm}>
           {confirmLabel}
         </Button>
       </div>
