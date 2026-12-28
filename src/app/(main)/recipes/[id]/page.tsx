@@ -410,14 +410,85 @@ function RecipeDetail() {
 
   return (
     <main className="mx-auto max-w-5xl px-4 py-10 md:px-8">
-      <button
-        type="button"
-        onClick={() => router.back()}
-        className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-accent"
-      >
-        <BackIcon className="h-4 w-4" />
-        Retour
-      </button>
+      <div className="mb-4 flex items-center justify-between gap-3">
+        <button
+          type="button"
+          onClick={() => router.back()}
+          className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent"
+        >
+          <BackIcon className="h-4 w-4" />
+          Retour
+        </button>
+
+        <div className="flex shrink-0 items-center gap-2">
+          {isOwner && (
+            <button
+              onClick={toggleFavorite}
+              aria-label="Basculer favori"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
+            >
+              <HeartIcon
+                className={`h-5 w-5 ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
+              />
+            </button>
+          )}
+          {isOwner && (
+            <Dropdown
+              containerClassName="relative shrink-0"
+              trigger={({ toggle }) => (
+                <button
+                  onClick={toggle}
+                  aria-label="Actions"
+                  className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
+                >
+                  <MoreIcon className="h-5 w-5 text-ink" />
+                </button>
+              )}
+              panelClassName="right-0 top-9 w-44 p-1"
+            >
+              {(close) => (
+                <>
+                  <Link
+                    href={`/recipes/${id}/edit`}
+                    onClick={close}
+                    className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
+                  >
+                    <EditIcon className="h-4 w-4" />
+                    Modifier
+                  </Link>
+                  <ShareRecipeButton
+                    recipeId={id}
+                    recipeName={recipe.name}
+                    variant="menuItem"
+                    onTriggered={close}
+                    onStatusChange={(status) => setShareStatus(status === "idle" ? null : status)}
+                  />
+                  <button
+                    onClick={() => {
+                      close();
+                      setShowDeleteConfirm(true);
+                    }}
+                    className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
+                  >
+                    <DeleteIcon className="h-4 w-4" />
+                    Supprimer
+                  </button>
+                </>
+              )}
+            </Dropdown>
+          )}
+          {!isOwner && (
+            <button
+              onClick={duplicateRecipe}
+              disabled={duplicating}
+              aria-label="Ajouter à ma collection"
+              className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface disabled:opacity-50"
+            >
+              <DuplicateIcon className="h-4 w-4 text-ink" />
+            </button>
+          )}
+        </div>
+      </div>
 
       <div className="mb-6 flex items-start gap-4">
           {recipe.photo_url ? (
@@ -443,83 +514,15 @@ function RecipeDetail() {
             </div>
           )}
           <div className="flex min-w-0 flex-1 flex-col gap-2">
-            <div className="flex min-w-0 items-center gap-3">
-              <div className="flex min-w-0 flex-1 items-center gap-2 overflow-hidden">
-                <h1 className="min-w-0 truncate text-display">{recipe.name}</h1>
-                {!isOwner && ownerProfile && (
-                  <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary-tint">
-                    <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-secondary text-[9px] font-bold text-white">
-                      {ownerProfile.pseudo.charAt(0).toUpperCase()}
-                    </span>
-                    {ownerProfile.pseudo}
+            <div className="flex min-w-0 flex-wrap items-center gap-2">
+              <h1 className="min-w-0 text-display">{recipe.name}</h1>
+              {!isOwner && ownerProfile && (
+                <span className="flex shrink-0 items-center gap-1.5 rounded-full bg-secondary/10 px-3 py-1 text-xs font-semibold text-secondary-tint">
+                  <span className="flex h-3.5 w-3.5 items-center justify-center rounded-full bg-secondary text-[9px] font-bold text-white">
+                    {ownerProfile.pseudo.charAt(0).toUpperCase()}
                   </span>
-                )}
-              </div>
-              {isOwner && (
-                <button
-                  onClick={toggleFavorite}
-                  aria-label="Basculer favori"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface"
-                >
-                  <HeartIcon
-                    className={`h-5 w-5 ${recipe.is_favorite ? "fill-accent text-accent" : "text-ink-muted"}`}
-                  />
-                </button>
-              )}
-              {isOwner && (
-                <Dropdown
-                  containerClassName="relative shrink-0"
-                  trigger={({ toggle }) => (
-                    <button
-                      onClick={toggle}
-                      aria-label="Actions"
-                      className="flex h-8 w-8 items-center justify-center rounded-lg border border-border bg-surface"
-                    >
-                      <MoreIcon className="h-5 w-5 text-ink" />
-                    </button>
-                  )}
-                  panelClassName="right-0 top-9 w-44 p-1"
-                >
-                  {(close) => (
-                    <>
-                      <Link
-                        href={`/recipes/${id}/edit`}
-                        onClick={close}
-                        className="flex items-center gap-2 rounded-md px-2 py-1.5 text-sm text-ink hover:bg-background"
-                      >
-                        <EditIcon className="h-4 w-4" />
-                        Modifier
-                      </Link>
-                      <ShareRecipeButton
-                        recipeId={id}
-                        recipeName={recipe.name}
-                        variant="menuItem"
-                        onTriggered={close}
-                        onStatusChange={(status) => setShareStatus(status === "idle" ? null : status)}
-                      />
-                      <button
-                        onClick={() => {
-                          close();
-                          setShowDeleteConfirm(true);
-                        }}
-                        className="flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-sm text-danger hover:bg-background"
-                      >
-                        <DeleteIcon className="h-4 w-4" />
-                        Supprimer
-                      </button>
-                    </>
-                  )}
-                </Dropdown>
-              )}
-              {!isOwner && (
-                <button
-                  onClick={duplicateRecipe}
-                  disabled={duplicating}
-                  aria-label="Ajouter à ma collection"
-                  className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg border border-border bg-surface disabled:opacity-50"
-                >
-                  <DuplicateIcon className="h-4 w-4 text-ink" />
-                </button>
+                  {ownerProfile.pseudo}
+                </span>
               )}
             </div>
 

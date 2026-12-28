@@ -1,6 +1,7 @@
 "use client";
 
 import { Suspense, useState } from "react";
+import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
@@ -93,7 +94,10 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   if (step === "import") {
     return (
       <main className="mx-auto max-w-md px-4 py-10 md:px-8">
-        <h1 className="mb-6 text-display">Nouvelle recette</h1>
+        <Link href="/" className="text-sm text-ink-muted underline">
+          ← Retour
+        </Link>
+        <h1 className="mb-6 mt-4 text-display">Nouvelle recette</h1>
         {importMode === "url" ? (
           <ImportFromUrl
             knownIngredientNames={ingredients.map((i) => i.name)}
@@ -119,6 +123,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   return (
     <RecipeForm
       heading="Nouvelle recette"
+      backLink={{ href: "/", label: "← Retour" }}
       submitLabel="Créer la recette"
       savingLabel="Enregistrement..."
       leaveDescription="Les informations saisies seront perdues."
