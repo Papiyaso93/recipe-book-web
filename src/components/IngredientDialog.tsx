@@ -238,6 +238,7 @@ export function IngredientDialog({
             value={values.groupId}
             options={groups.map((g) => ({ value: g.id, label: g.name }))}
             onChange={(groupId) => update("groupId", groupId)}
+            title="Catégorie"
           />
         </label>
 
@@ -281,6 +282,7 @@ export function IngredientDialog({
                   value={sourceId}
                   options={baseIngredients.map((i) => ({ value: i.id, label: i.name }))}
                   onChange={setSourceId}
+                  title="Ingrédient de référence"
                 />
               </label>
 
@@ -376,6 +378,7 @@ export function IngredientDialog({
                           className="w-44"
                           value={entry.type}
                           options={availableForThisRow.map((t) => ({ value: t, label: CONVERSION_UNIT_LABELS[t] }))}
+                          title="Unité"
                           onChange={(type) => {
                             const next = [...values.conversions];
                             next[index] = { ...entry, type };

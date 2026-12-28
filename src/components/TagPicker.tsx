@@ -96,13 +96,13 @@ export function TagPicker({
   }
 
   return (
-    <div className="flex flex-col gap-3">
+    <div className="flex flex-col gap-5">
       {categories.map((category) => {
         const tagsInCategory = tags.filter((t) => t.category_id === category.id);
         if (tagsInCategory.length === 0) return null;
         return (
           <div key={category.id}>
-            <p className="mb-2 text-xs font-semibold text-ink">{category.name}</p>
+            <p className="mb-2.5 text-xs font-semibold text-ink">{category.name}</p>
             <ChipGroup tags={tagsInCategory} selectedIds={selectedIds} onToggle={toggle} />
           </div>
         );

@@ -25,6 +25,7 @@ function CategorySelect({
       value={value}
       options={categories.map((c) => ({ value: c.id, label: c.name }))}
       onChange={onChange}
+      title="Catégorie"
       footer={(close) => (
         <button
           type="button"
