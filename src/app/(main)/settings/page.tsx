@@ -206,7 +206,7 @@ function SettingsForm() {
 
 export default function SettingsPage() {
   return (
-    <main className="mx-auto max-w-4xl px-8 py-10">
+    <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
       <h1 className="mb-6 text-display">Réglages</h1>
       <AppearanceCard />
       <SettingsForm />

@@ -3,7 +3,7 @@ import { NavListRow } from "@/components/NavListRow";
 
 export default function LibraryPage() {
   return (
-    <main className="mx-auto max-w-4xl px-8 py-10">
+    <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
       <h1 className="mb-6 text-display">Bibliothèque</h1>
 
       <div className="flex flex-col gap-1 rounded-2xl border border-border bg-surface p-2">

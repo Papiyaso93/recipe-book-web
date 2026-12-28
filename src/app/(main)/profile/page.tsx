@@ -25,7 +25,7 @@ export default function ProfilePage() {
   }, [session]);
 
   return (
-    <main className="mx-auto max-w-4xl px-8 py-10">
+    <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
       <h1 className="mb-6 text-display">Profil</h1>
 
       <div className="mb-5 flex items-center gap-3 rounded-2xl border border-border bg-surface p-4">

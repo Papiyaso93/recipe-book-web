@@ -197,7 +197,7 @@ export function AppShell({ children }: { children: React.ReactNode }) {
         </div>
       </aside>
 
-      <div className="h-full min-w-0 flex-1 overflow-y-auto pb-16 md:pb-0">{children}</div>
+      <div className="h-full min-w-0 flex-1 overflow-y-auto pb-24 md:pb-0">{children}</div>
 
       <MobileTabBar pendingFriendRequests={pendingFriendRequests} />
     </div>

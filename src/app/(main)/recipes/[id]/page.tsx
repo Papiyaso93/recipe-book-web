@@ -350,7 +350,7 @@ function RecipeDetail() {
 
   if (loading) {
     return (
-      <main className="mx-auto max-w-4xl px-8 py-10">
+      <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
         <p className="text-caption">Chargement...</p>
       </main>
     );
@@ -358,7 +358,7 @@ function RecipeDetail() {
 
   if (!recipe) {
     return (
-      <main className="mx-auto max-w-4xl px-8 py-10">
+      <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
         <p className="text-caption">Recette introuvable.</p>
       </main>
     );
@@ -409,7 +409,7 @@ function RecipeDetail() {
   })();
 
   return (
-    <main className="mx-auto max-w-5xl px-8 py-10">
+    <main className="mx-auto max-w-5xl px-4 py-10 md:px-8">
       <button
         type="button"
         onClick={() => router.back()}

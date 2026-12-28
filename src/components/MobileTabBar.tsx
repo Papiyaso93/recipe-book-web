@@ -41,7 +41,7 @@ export function MobileTabBar({ pendingFriendRequests }: { pendingFriendRequests:
 
   return (
     <nav
-      className="fixed inset-x-0 bottom-0 z-40 flex border-t border-border bg-surface pb-[env(safe-area-inset-bottom)] md:hidden"
+      className="fixed inset-x-3 bottom-[calc(env(safe-area-inset-bottom)+12px)] z-40 flex items-center gap-1 rounded-full border border-border bg-surface p-1.5 shadow-[0_8px_24px_rgba(44,44,42,0.16)] md:hidden"
       aria-label="Navigation principale"
     >
       {TAB_ITEMS.map(({ href, label, Icon, isActive }) => {
@@ -51,8 +51,8 @@ export function MobileTabBar({ pendingFriendRequests }: { pendingFriendRequests:
           <Link
             key={href}
             href={href}
-            className={`relative flex flex-1 flex-col items-center gap-0.5 py-2 text-[10px] font-medium ${
-              active ? "text-accent" : "text-ink-muted"
+            className={`relative flex flex-1 flex-col items-center gap-0.5 rounded-full py-2 text-[10px] font-medium transition-colors ${
+              active ? "bg-accent/10 text-accent" : "text-ink-muted"
             }`}
           >
             <span className="relative">
