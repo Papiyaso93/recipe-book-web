@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/supabase/useProfile";
 import type { Ingredient, IngredientGroup } from "@/lib/supabase/types";
@@ -11,6 +12,7 @@ import { Toast } from "@/components/Toast";
 import { Dropdown, DropdownMenuItem } from "@/components/Dropdown";
 import {
   AddIcon,
+  BackIcon,
   ChevronDownIcon,
   ChevronUpIcon,
   DeleteIcon,
@@ -250,6 +252,13 @@ function IngredientsLibrary() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
+      <Link
+        href="/library"
+        className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-accent md:hidden"
+      >
+        <BackIcon className="h-4 w-4" />
+        Retour
+      </Link>
       <div className="mb-5">
         <h1 className="text-display">Ingrédients</h1>
       </div>

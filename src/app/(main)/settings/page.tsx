@@ -1,12 +1,14 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { getSetting, setSetting, deleteSetting, ANTHROPIC_API_KEY_SETTING } from "@/lib/supabase/settings";
 import { authHeaders } from "@/lib/supabase/client";
 import { useTheme } from "@/components/ThemeProvider";
 import type { ThemeMode } from "@/lib/theme";
 import {
   AiImportIcon,
+  BackIcon,
   CheckIcon,
   DarkThemeIcon,
   HideIcon,
@@ -207,6 +209,13 @@ function SettingsForm() {
 export default function SettingsPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
+      <Link
+        href="/library"
+        className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-accent md:hidden"
+      >
+        <BackIcon className="h-4 w-4" />
+        Retour
+      </Link>
       <h1 className="mb-6 text-display">Réglages</h1>
       <AppearanceCard />
       <SettingsForm />

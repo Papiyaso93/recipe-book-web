@@ -2,11 +2,12 @@
 
 import { useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
 import { useProfile } from "@/lib/supabase/useProfile";
 import Cropper, { type Area } from "react-easy-crop";
-import { PhotoCreationIcon, WarningIcon, RevealIcon, HideIcon } from "@/components/icons";
+import { BackIcon, PhotoCreationIcon, WarningIcon, RevealIcon, HideIcon } from "@/components/icons";
 import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { Toast } from "@/components/Toast";
 import { Button } from "@/components/Button";
@@ -593,6 +594,13 @@ function AccountSection() {
 export default function AccountPage() {
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
+      <Link
+        href="/profile"
+        className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-accent md:hidden"
+      >
+        <BackIcon className="h-4 w-4" />
+        Retour
+      </Link>
       <h1 className="mb-6 text-display">Compte</h1>
       <AccountSection />
     </main>
