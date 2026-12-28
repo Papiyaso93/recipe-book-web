@@ -40,6 +40,7 @@ export const viewport: Viewport = {
     { media: "(prefers-color-scheme: light)", color: "#f7f8f3" },
     { media: "(prefers-color-scheme: dark)", color: "#171a12" },
   ],
+  viewportFit: "cover",
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {
