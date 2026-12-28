@@ -272,7 +272,7 @@ export function RecipeForm({
   }
 
   return (
-    <main className="mx-auto max-w-2xl px-8 py-10">
+    <main className="mx-auto max-w-2xl px-4 py-10 md:px-8">
       {backLink && (
         <a
           href={backLink.href}
@@ -325,12 +325,36 @@ export function RecipeForm({
                 )}
               </div>
               <div className="flex-1">
-                <div className="mb-1.5 text-xs font-semibold text-ink">Préparation (min)</div>
-                <NumberField value={prepTimeMinutes} onChange={setPrepTimeMinutes} />
+                <div className="mb-1.5 text-xs font-semibold text-ink">
+                  <span className="md:hidden">Préparation</span>
+                  <span className="hidden md:inline">Préparation (min)</span>
+                </div>
+                <div className="relative">
+                  <NumberField
+                    value={prepTimeMinutes}
+                    onChange={setPrepTimeMinutes}
+                    className="w-full rounded-xl border border-border bg-surface py-2.5 pl-3.5 pr-10 text-[15px] text-ink outline-none focus:border-accent md:pr-3.5"
+                  />
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted md:hidden">
+                    min
+                  </span>
+                </div>
               </div>
               <div className="flex-1">
-                <div className="mb-1.5 text-xs font-semibold text-ink">Cuisson (min)</div>
-                <NumberField value={cookTimeMinutes} onChange={setCookTimeMinutes} />
+                <div className="mb-1.5 text-xs font-semibold text-ink">
+                  <span className="md:hidden">Cuisson</span>
+                  <span className="hidden md:inline">Cuisson (min)</span>
+                </div>
+                <div className="relative">
+                  <NumberField
+                    value={cookTimeMinutes}
+                    onChange={setCookTimeMinutes}
+                    className="w-full rounded-xl border border-border bg-surface py-2.5 pl-3.5 pr-10 text-[15px] text-ink outline-none focus:border-accent md:pr-3.5"
+                  />
+                  <span className="pointer-events-none absolute right-3.5 top-1/2 -translate-y-1/2 text-[13px] text-ink-muted md:hidden">
+                    min
+                  </span>
+                </div>
               </div>
             </div>
           </div>
@@ -498,11 +522,11 @@ export function RecipeForm({
         </FormCard>
 
         <FormCard title="Source">
-          <input
+          <AutoGrowTextarea
             value={source}
-            onChange={(e) => setSource(e.target.value)}
+            onChange={setSource}
             placeholder="Lien ou référence (livre, page...)"
-            className="w-full rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[13px] text-ink outline-none focus:border-accent"
+            className="w-full resize-none overflow-hidden rounded-xl border border-border bg-surface px-3.5 py-2.5 text-[13px] text-ink outline-none focus:border-accent"
           />
         </FormCard>
 

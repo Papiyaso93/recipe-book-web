@@ -186,6 +186,7 @@ function UnitDropdown({
       chevronClassName="h-3.5 w-3.5 flex-shrink-0 text-ink-muted"
       value={value}
       placeholder="—"
+      title="Unité"
       options={units.map((unit) => ({ value: unit.id, label: unit.short_label }))}
       onChange={onChange}
     />

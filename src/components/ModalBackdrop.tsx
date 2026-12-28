@@ -1,5 +1,7 @@
 "use client";
 
+import { useEffect, useState } from "react";
+
 export function ModalBackdrop({
   onClose,
   maxWidth = "max-w-sm",
@@ -9,9 +11,27 @@ export function ModalBackdrop({
   maxWidth?: string;
   children: React.ReactNode;
 }) {
+  const [viewport, setViewport] = useState<{ top: number; height: number } | null>(null);
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    function update() {
+      setViewport({ top: vv!.offsetTop, height: vv!.height });
+    }
+    update();
+    vv.addEventListener("resize", update);
+    vv.addEventListener("scroll", update);
+    return () => {
+      vv.removeEventListener("resize", update);
+      vv.removeEventListener("scroll", update);
+    };
+  }, []);
+
   return (
     <div
       className="fixed inset-0 z-50 flex items-end justify-center bg-ink/50 animate-fade-in md:items-center md:p-4"
+      style={viewport ? { top: viewport.top, height: viewport.height } : undefined}
       onClick={onClose}
     >
       <div
