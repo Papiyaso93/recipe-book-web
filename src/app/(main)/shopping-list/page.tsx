@@ -10,7 +10,7 @@ import {
   CheckIcon,
   ChevronDownIcon,
   DeleteIcon,
-  DisplayOptionsIcon,
+  GroupByIcon,
   RecipesIcon,
 } from "@/components/icons";
 import type {
@@ -301,7 +301,7 @@ function ShoppingList() {
                     : "border-border bg-surface text-ink hover:bg-background"
                 }`}
               >
-                <DisplayOptionsIcon className="h-4 w-4" />
+                <GroupByIcon className="h-4 w-4" />
                 Affichage
               </button>
             )}

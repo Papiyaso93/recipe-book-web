@@ -33,6 +33,7 @@ export {
   Link2 as UrlCreationIcon,
   ChevronRight as ChevronRightIcon,
   ArrowUpDown as DisplayOptionsIcon,
+  Layers as GroupByIcon,
   Check as CheckIcon,
   Flame as CookTimeIcon,
   Trash2 as DeleteIcon,
