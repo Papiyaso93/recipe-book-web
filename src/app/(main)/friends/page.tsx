@@ -10,7 +10,7 @@ import { EmptyState } from "@/components/EmptyState";
 import { Toast } from "@/components/Toast";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
 import { Dropdown } from "@/components/Dropdown";
-import { MoreIcon, SearchIcon } from "@/components/icons";
+import { BackIcon, MoreIcon, SearchIcon } from "@/components/icons";
 
 function FriendRow({
   profile,
@@ -218,6 +218,13 @@ function FriendsPage() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
+      <Link
+        href="/profile"
+        className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-accent md:hidden"
+      >
+        <BackIcon className="h-4 w-4" />
+        Retour
+      </Link>
       <div className="mb-5">
         <h1 className="text-display">Amis</h1>
       </div>

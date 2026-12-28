@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
+import Link from "next/link";
 import { supabase } from "@/lib/supabase/client";
 import { useProfile } from "@/lib/supabase/useProfile";
 import type { Tag, TagCategoryRow } from "@/lib/supabase/types";
@@ -9,7 +10,7 @@ import { ModalBackdrop } from "@/components/ModalBackdrop";
 import { Toast } from "@/components/Toast";
 import { TagDialog } from "@/components/TagDialog";
 import { Dropdown, DropdownMenuItem } from "@/components/Dropdown";
-import { AddIcon, DeleteIcon, EditIcon, MoreIcon, TagsIcon } from "@/components/icons";
+import { AddIcon, BackIcon, DeleteIcon, EditIcon, MoreIcon, TagsIcon } from "@/components/icons";
 import { Button } from "@/components/Button";
 import { TextField } from "@/components/TextField";
 import { EmptyState } from "@/components/EmptyState";
@@ -293,6 +294,13 @@ function TagsLibrary() {
 
   return (
     <main className="mx-auto max-w-4xl px-4 py-10 md:px-8">
+      <Link
+        href="/library"
+        className="mb-4 inline-flex items-center gap-1 text-[13px] font-semibold text-accent md:hidden"
+      >
+        <BackIcon className="h-4 w-4" />
+        Retour
+      </Link>
       <div className="mb-5">
         <h1 className="text-display">Tags</h1>
       </div>
