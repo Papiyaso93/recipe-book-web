@@ -834,7 +834,7 @@ function RecipeDetail() {
         <div className="pointer-events-none fixed inset-x-0 bottom-6 z-50 flex justify-center">
           <div
             className={`pointer-events-auto flex items-center gap-2 rounded-full px-5 py-3 text-sm font-medium shadow-lg ${
-              shareStatus === "error" ? "bg-danger text-white" : "bg-accent-tint text-white"
+              shareStatus === "error" ? "bg-danger text-white" : "bg-accent text-white"
             }`}
           >
             {shareStatus === "generating" && (
