@@ -64,7 +64,6 @@ export function MaterialDialog({
             setError(null);
           }}
           error={error ?? undefined}
-          autoFocus
         />
       </div>
 

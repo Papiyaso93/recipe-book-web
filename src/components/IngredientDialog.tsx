@@ -222,7 +222,6 @@ export function IngredientDialog({
             value={values.name}
             onChange={(e) => update("name", e.target.value)}
             className="rounded-xl border border-border bg-surface px-3.5 py-2.5 text-sm text-ink outline-none focus:border-accent"
-            autoFocus
           />
           {nameError && <p className="text-xs text-danger">{nameError}</p>}
           {!nameError && nameStatus === "checking" && <p className="text-xs text-ink-muted">Vérification...</p>}
