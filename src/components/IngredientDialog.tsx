@@ -435,11 +435,11 @@ export function IngredientDialog({
         )}
       </div>
 
-      <div className="mt-5 flex justify-end gap-2">
-        <Button variant="secondary" onClick={onClose}>
+      <div className="mt-5 flex flex-col-reverse gap-2 md:flex-row md:justify-end">
+        <Button variant="secondary" className="w-full md:w-auto" onClick={onClose}>
           Annuler
         </Button>
-        <Button variant="primary" onClick={handleSave} disabled={saving}>
+        <Button variant="primary" className="w-full md:w-auto" onClick={handleSave} disabled={saving}>
           {saving ? "..." : "Enregistrer"}
         </Button>
       </div>

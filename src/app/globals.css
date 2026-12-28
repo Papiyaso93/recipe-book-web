@@ -198,6 +198,19 @@ body {
   animation: scale-in 0.18s ease-out;
 }
 
+@keyframes sheet-up {
+  from {
+    transform: translateY(100%);
+  }
+  to {
+    transform: translateY(0);
+  }
+}
+
+.animate-sheet-up {
+  animation: sheet-up 0.22s ease-out;
+}
+
 @keyframes dropdown-in {
   from {
     opacity: 0;
