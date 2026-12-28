@@ -293,6 +293,7 @@ function RecipeDetail() {
           quantity: row.quantity,
           unit_id: row.unit_id,
           recipe_ingredient_id: row.id,
+          recipe_id: id,
         });
     if (error) {
       setToastMessage("Échec de la mise à jour de la liste de courses");
@@ -319,6 +320,7 @@ function RecipeDetail() {
             quantity: row.quantity,
             unit_id: row.unit_id,
             recipe_ingredient_id: row.id,
+            recipe_id: id,
           }))
         );
         if (error) {
