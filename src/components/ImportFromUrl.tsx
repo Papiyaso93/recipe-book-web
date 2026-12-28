@@ -7,7 +7,7 @@ import {
   IMPORT_ERROR_MESSAGES,
   type ExtractedRecipeDraft,
 } from "@/lib/recipeImport";
-import { AiImportIcon, PasteTextIcon, UrlCreationIcon } from "@/components/icons";
+import { AiImportIcon, PasteTextIcon } from "@/components/icons";
 import { Button } from "@/components/Button";
 
 export function ImportFromUrl({
@@ -100,9 +100,8 @@ export function ImportFromUrl({
             className="w-full overflow-y-auto rounded-xl border border-border bg-surface px-3 py-2.5 text-sm text-ink outline-none focus:border-accent"
           />
 
-          <Button type="submit" variant="primary" disabled={pasteLoading}>
-            <PasteTextIcon className="h-4 w-4" />
-            {pasteLoading ? "Lecture du texte..." : "Importer ce texte"}
+          <Button type="submit" variant="primary" disabled={pasteLoading} className="w-full">
+            {pasteLoading ? "Lecture du texte..." : "Importer la recette"}
           </Button>
 
           {pasteError && <p className="text-sm text-danger">{pasteError}</p>}
@@ -137,9 +136,8 @@ export function ImportFromUrl({
             />
           </div>
 
-          <Button type="submit" variant="primary" disabled={loading}>
-            <UrlCreationIcon className="h-4 w-4" />
-            {loading ? "Lecture de la page..." : "Importer depuis ce lien"}
+          <Button type="submit" variant="primary" disabled={loading} className="w-full">
+            {loading ? "Lecture de la page..." : "Importer la recette"}
           </Button>
 
           {error && <p className="text-sm text-danger">{error}</p>}
