@@ -14,7 +14,7 @@ import { MaterialDialog } from "@/components/MaterialDialog";
 import { PhotoPicker } from "@/components/PhotoPicker";
 import { resolvePhotoFields, type PhotoDraft } from "@/lib/supabase/photos";
 import type { Ingredient, Material, RecipeIngredientDraft, Tag } from "@/lib/supabase/types";
-import { DeleteIcon, AddIcon, WarningIcon } from "@/components/icons";
+import { DeleteIcon, AddIcon, WarningIcon, BackIcon } from "@/components/icons";
 import { NumberField } from "@/components/NumberField";
 import { AutoGrowTextarea } from "@/components/AutoGrowTextarea";
 import { ConfirmDialog } from "@/components/ConfirmDialog";
@@ -274,7 +274,11 @@ export function RecipeForm({
   return (
     <main className="mx-auto max-w-2xl px-8 py-10">
       {backLink && (
-        <a href={backLink.href} className="text-sm text-ink-muted underline">
+        <a
+          href={backLink.href}
+          className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent"
+        >
+          <BackIcon className="h-4 w-4" />
           {backLink.label}
         </a>
       )}

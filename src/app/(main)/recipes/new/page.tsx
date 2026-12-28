@@ -2,6 +2,7 @@
 
 import { Suspense, useState } from "react";
 import Link from "next/link";
+import { BackIcon } from "@/components/icons";
 import { useSearchParams } from "next/navigation";
 import { supabase } from "@/lib/supabase/client";
 import { useSession } from "@/lib/supabase/useSession";
@@ -94,8 +95,9 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   if (step === "import") {
     return (
       <main className="mx-auto max-w-md px-4 py-10 md:px-8">
-        <Link href="/" className="text-sm text-ink-muted underline">
-          ← Retour
+        <Link href="/" className="inline-flex items-center gap-1 text-[13px] font-semibold text-accent">
+          <BackIcon className="h-4 w-4" />
+          Retour
         </Link>
         <h1 className="mb-6 mt-4 text-display">Nouvelle recette</h1>
         {importMode === "url" ? (
@@ -123,7 +125,7 @@ function NewRecipeForm({ importMode }: { importMode: "photo" | "url" | null }) {
   return (
     <RecipeForm
       heading="Nouvelle recette"
-      backLink={{ href: "/", label: "← Retour" }}
+      backLink={{ href: "/", label: "Retour" }}
       submitLabel="Créer la recette"
       savingLabel="Enregistrement..."
       leaveDescription="Les informations saisies seront perdues."

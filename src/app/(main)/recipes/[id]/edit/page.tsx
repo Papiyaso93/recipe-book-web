@@ -78,7 +78,7 @@ function EditRecipeForm() {
   return (
     <RecipeForm
       heading="Modifier la recette"
-      backLink={{ href: `/recipes/${id}`, label: "← Retour à la recette" }}
+      backLink={{ href: `/recipes/${id}`, label: "Retour à la recette" }}
       submitLabel="Modifier la recette"
       savingLabel="Enregistrement..."
       leaveDescription="Les modifications non enregistrées seront perdues."
