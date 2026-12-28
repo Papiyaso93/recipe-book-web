@@ -445,7 +445,7 @@ function IngredientsLibrary() {
                       <div className="flex items-center gap-2">
                         <span className="text-ink">{ingredient.name}</span>
                         {isMine && (
-                          <span className="shrink-0 rounded-full bg-secondary/10 px-2 py-0.5 text-[11px] font-semibold text-secondary-tint">
+                          <span className="shrink-0 whitespace-nowrap rounded-full bg-secondary/10 px-2 py-0.5 text-[11px] font-semibold text-secondary-tint">
                             {OWN_LABEL}
                           </span>
                         )}
@@ -453,7 +453,7 @@ function IngredientsLibrary() {
                     </td>
                     <td className="px-4 py-2.5">
                       {ingredient.group_id && groupById.get(ingredient.group_id) ? (
-                        <span className="rounded-full bg-secondary/10 px-2.5 py-1 text-[11px] font-semibold text-secondary-tint">
+                        <span className="whitespace-nowrap rounded-full bg-secondary/10 px-2.5 py-1 text-[11px] font-semibold text-secondary-tint">
                           {groupById.get(ingredient.group_id)?.name}
                         </span>
                       ) : (
