@@ -26,6 +26,7 @@ function CookingMode() {
   const [loading, setLoading] = useState(true);
 
   const [phase, setPhase] = useState<Phase>({ kind: "beginning" });
+  const [stepDirection, setStepDirection] = useState<"next" | "prev">("next");
   const [showingChecklist, setShowingChecklist] = useState(false);
   const [checkedIngredients, setCheckedIngredients] = useState<Set<string>>(new Set());
   const [checkedMaterials, setCheckedMaterials] = useState<Set<string>>(new Set());
@@ -133,6 +134,7 @@ function CookingMode() {
   }
 
   function goToPreviousStep(index: number) {
+    setStepDirection("prev");
     if (index > 0) {
       setPhase({ kind: "step", index: index - 1 });
     } else {
@@ -142,6 +144,7 @@ function CookingMode() {
   }
 
   function goToNextStep(index: number) {
+    setStepDirection("next");
     if (index + 1 < steps.length) {
       setPhase({ kind: "step", index: index + 1 });
     } else {
@@ -277,7 +280,9 @@ function CookingMode() {
         <div className="flex min-h-0 flex-1 flex-col">
           <div
             key={phase.index}
-            className="min-h-0 flex-1 overflow-y-auto animate-fade-slide-in"
+            className={`min-h-0 flex-1 overflow-y-auto ${
+              stepDirection === "next" ? "animate-step-slide-next" : "animate-step-slide-prev"
+            }`}
             onTouchStart={handleStepTouchStart}
             onTouchEnd={(e) => handleStepTouchEnd(e, phase.index)}
           >
